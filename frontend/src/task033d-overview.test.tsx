@@ -20,12 +20,13 @@ it('plots saved rounds and adopted candidates and shows the earliest observed re
   const a = entry(2, 'A', ['Q01', 'Q04'], false, false, { top_k: 6 }, ['Q01']);
   const b = entry(7, 'B', ['Q01', 'Q02', 'Q04'], true, true, rewrite, ['Q01', 'Q02']);
   const c = entry(7, 'C', ['Q01', 'Q02', 'Q04'], true, false, rewrite, ['Q01', 'Q02']);
-  const d = entry(7, 'D', ['Q01', 'Q02', 'Q03', 'Q04'], true, true, { top_k: 6 }, ['Q03'], b.id);
+  const hold = entry(8, 'A', ['Q01', 'Q02', 'Q03', 'Q04'], false, false, {}, [], b.id);
+  const d = entry(8, 'D', ['Q01', 'Q02', 'Q03', 'Q04'], true, true, { top_k: 6 }, ['Q03'], b.id);
   const data = {
     evaluation: { id: 'base', status: 'completed', config, result: { total: 5, bad_case_count: 4 } },
     optimization: {
       id: 'exp', baseline_run_id: 'base', evaluation_budget: { used: 4, max: null },
-      result: { strategy126c: { ledger: [a, b, c, d] } },
+      result: { strategy126c: { ledger: [a, b, c, hold, d] } },
       candidates: [{ id: d.id, status: 'evaluated', reasoning: { candidate_label: 'D' },
         result: { total: 5, bad_case_count: 1, evaluation_complete: true, all_fixed_question_ids: ['Q01', 'Q02', 'Q03'], continued_failure_question_ids: ['Q05'], evaluation_run_id: 'after' } }],
       recommendation: { recommended_candidate: d.id },
@@ -44,16 +45,20 @@ it('plots saved rounds and adopted candidates and shows the earliest observed re
   const points = [...chart.querySelectorAll<HTMLElement>('.ui-ovs-point')];
   expect(points.map(node => node.getAttribute('title'))).toEqual([
     'Baseline · 1 题', '第 2 轮 A · 2 题 · 不合格', '第 7 轮 B · 3 题 · 合格 · 已采用',
-    '第 7 轮 C · 3 题 · 合格', 'Candidate D · 4 题 · 合格 · 已采用',
+    '第 7 轮 C · 3 题 · 合格', '第 8 轮 A · 4 题 · 不合格', 'Candidate D · 4 题 · 合格 · 已采用',
   ]);
-  expect(chart.querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(3);
+  const path = chart.querySelector('polyline')?.getAttribute('points')?.split(' ');
+  expect(path).toHaveLength(5);
+  expect(path?.[1].split(',')[1]).toBe(path?.[0].split(',')[1]);
+  expect(path?.[3].split(',')[1]).toBe(path?.[2].split(',')[1]);
+  expect(path?.[3].split(',')[1]).not.toBe(path?.[4].split(',')[1]);
   expect(points[2].style.left).not.toBe(points[3].style.left);
   const rows = [...document.querySelectorAll('.ui-ovs-fixed li')];
   expect(rows.map(row => [...row.querySelectorAll('.ui-tag')].map(n => n.textContent)))
     .toEqual([['Top-K 4→6'], ['Query Rewrite + Multi-Query'], ['Top-K 4→6']]);
   expect(rows[0].textContent).toContain('保存的Q01完整题目');
   expect(document.querySelector('[aria-label="修好的题目"] header')?.textContent).toContain('Q05');
-  expect(document.querySelector('.ui-ov-side')?.textContent).toMatch(/评测预算.*0.*→.*4/);
+  expect(document.querySelector('.ui-ov-side')?.textContent).toMatch(/评测预算已用 4 次/);
   expect(fetch.mock.calls).toHaveLength(2);
   expect(JSON.stringify(data)).toBe(original);
 });

@@ -13,40 +13,52 @@ const data = { workspace: { current_baseline_id: "E1" }, evaluation: { id: "E1",
 async function mount(value: any = data) { vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ search_space: {} })))); root = createRoot(document.body.appendChild(document.createElement("div"))); await act(async () => root.render(<EvolutionPage data={value} />)); }
 async function click(label: string) { await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === label)!.click()); }
 
-it("places the 128a terminal D after the rounds and displays its saved evidence", async () => {
-  const [a, b, c] = candidates.map(candidate => ({ ...candidate, status: "evaluated" }));
+it("renders the terminal workbench from structured facts and keeps saved rationale off-screen", async () => {
+  const [a, b, c] = candidates.map(candidate => ({ ...candidate, status: "evaluated",
+    result: { evaluation_complete: true, total: 50, bad_case_count: 5, qualification: { qualified: true } },
+  }));
   const trigger = { reason: "two_qualified", qualified_ids: [a.id, b.id] };
   const d = {
     id: "EXP-R1-D", status: "evaluated",
     reasoning: {
       round: 1, candidate_label: "D", winner_id: a.id, d_trigger: trigger,
-      qualified_ideas: { [a.id]: "保留主线送证据的方式", [b.id]: "采用支线扩大候选池的思路" },
-      changes: { candidate_k: 24, rerank: false, generation_thinking: "low" },
-      sources: { candidate_k: b.id, rerank: c.id },
-      source_mitigations: { [c.id]: "收窄噪声范围" },
-      tuning: { parameter: "generation_thinking", value: "low", purpose: "补足证据分析" },
-      predicted_fixed_question_ids: ["Q02"], predicted_regression_question_ids: ["Q09"],
+      core_idea: "S10 私有推理原文",
+      qualified_ideas: { [a.id]: "保留主线送证据的方式" },
+      changes: { candidate_k: 24, prompt_strategy: "Safe" },
+      sources: { candidate_k: b.id },
+      source_mitigations: { [b.id]: "审计里的自由文本" },
+      tuning: { parameter: "prompt_strategy", value: "Safe", purpose: "策略自由文本" },
+      observed_evidence: ["Q02"],
     },
     result: {
-      qualification: { qualified: true }, evaluation_complete: true,
-      strategy126c_labels: { qualified: true, vs_winner: { fixed: ["Q02"], broken: [] } },
+      qualification: { qualified: true }, evaluation_complete: true, total: 50, bad_case_count: 3,
+      all_fixed_question_ids: ["Q02"], new_regression_question_ids: [],
+      gates: { total: 1, passed_count: 1, gates: [{ metric: "prompt_injection_resistance", passed: true }] },
     },
   };
-  const final = { winner_id: d.id, d_outcome: "promoted", reason: "D 保住主线成果且有严格增量，推荐 D" };
-  await mount({ ...data, optimization: { ...data.optimization, candidates: [a, b, c, d], result: {
-    decision_contract_version: "128a", strategy126c: { rounds: { 1: { review: { d_trigger: trigger } } }, final },
-    optimization_cycle: { status: "completed", phase: "published" },
-  } } });
+  await mount({ ...data, overview: { production: { provenance: "published", snapshot: { candidate_id: d.id } } },
+    evaluation: { ...data.evaluation, result: { total: 50, bad_case_count: 8 } },
+    optimization: { ...data.optimization, candidates: [a, b, c, d], recommendation: { recommended_candidate: d.id },
+      result: { decision_contract_version: "128a", strategy126c: { rounds: { 1: { review: { d_trigger: trigger, winner_id: a.id } } },
+        final: { winner_id: d.id, d_outcome: "promoted" } },
+        optimization_cycle: { status: "completed", phase: "published" },
+      },
+    },
+  });
+  expect(document.querySelector(".wb-summary")?.textContent).toContain("42 → 47/50");
+  expect(document.querySelector(".wb-summary")?.textContent).toContain("0/12 次");
   await click("进化路线");
-  expect([...document.querySelectorAll(".route-round-switch button")].map(button => button.textContent))
-    .toEqual(["Round 1", "Candidate D · 终点"]);
-  expect(document.querySelector(".ui-evo-round tbody")?.textContent).not.toContain("Candidate D");
-  await click("Candidate D · 终点");
-  const text = document.querySelector(".ui-evo-final")?.textContent;
-  for (const part of ["R1-A", "R1-B", "R1-C", "采用支线扩大候选池的思路", "收窄噪声范围", "补足证据分析",
-    "预计修好", "Q02", "Q09", "推荐 D", "已发布"]) expect(text).toContain(part);
-  await click("查看 D 详情");
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("补足证据分析");
+  expect(document.querySelectorAll(".wb-switch > *")).toHaveLength(3);
+  expect(document.querySelectorAll(".wb-schemes article")).toHaveLength(3);
+  expect(document.querySelector(".wb-retrieval")).toBeNull();
+  await act(async () => document.querySelector<HTMLButtonElement>(".wb-switch button:last-child")!.click());
+  expect(document.querySelectorAll(".wb-schemes article")).toHaveLength(3);
+  const text = document.querySelector(".wb-route")?.textContent;
+  for (const part of ["R1-A", "R1-B", "触发条件", "底座", "调节参数效果", "Q02", "已发布"])
+    expect(text).toContain(part);
+  expect(text).not.toMatch(/S10|自由文本|保留主线送证据/);
+  await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="查看 Candidate D 详情"]')!.click());
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toMatch(/S10|自由文本|保留主线送证据/);
 });
 
 it("restores stages and complete generated plans without inventing evaluated results", async () => {

@@ -20,7 +20,7 @@ export type CandidateView = {
   regression?: { new_critical_failures: number; new_ordinary_failures: number; limits?: { critical: number; ordinary: number | null } };
 };
 export type RoundView = { round: number; candidates: CandidateView[]; summary: string; fastestId: string | null; thought?: string; lesson?: { text: string; source: string } };
-export type EvolutionModel = { rounds: RoundView[]; winnerId: string | null; d: CandidateView | null; budget: { used: number; max: number } | null };
+export type EvolutionModel = { rounds: RoundView[]; winnerId: string | null; d: CandidateView | null; budget: { used: number; max?: number | null } | null };
 
 export const PARAM_LABELS = parameterNames;
 

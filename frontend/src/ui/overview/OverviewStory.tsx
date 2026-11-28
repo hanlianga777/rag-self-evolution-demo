@@ -10,7 +10,7 @@ export type LedgerEntry = {
   passed: string[];
   config?: Record<string, unknown>;
   changes?: Record<string, unknown>;
-  labels?: { qualified?: boolean; promoted?: boolean; vs_parent?: { fixed?: string[] }; vs_baseline?: { fixed?: string[] } };
+  labels?: { qualified?: boolean; promoted?: boolean; vs_parent?: { fixed?: string[]; broken?: string[] }; vs_baseline?: { fixed?: string[]; broken?: string[] }; vs_winner?: { fixed?: string[]; broken?: string[] } };
 };
 export type FixedItem = { id: string; question?: string; change?: string; questionLoading?: boolean };
 
@@ -36,10 +36,20 @@ export function firstRepairChanges(ledger: LedgerEntry[], baselineId?: string, b
 
 const candidateLetter = (row: LedgerEntry) => row.id.split("-").at(-1) || row.id;
 
+export function roundAdoptions(ledger: LedgerEntry[]) {
+  const rounds = [...new Set(ledger.filter(row => candidateLetter(row) !== "D").map(row => row.round))].sort((a, b) => a - b);
+  let winner: LedgerEntry | undefined;
+  return rounds.map(round => {
+    winner = ledger.filter(row => row.round === round && candidateLetter(row) !== "D" && row.labels?.promoted === true).at(-1) ?? winner;
+    return { round, winner };
+  });
+}
+
 function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger: LedgerEntry[] }) {
   const entries = ledger.filter(row => typeof row.id === "string" && Number.isInteger(row.round) && Array.isArray(row.passed) && typeof row.labels?.qualified === "boolean");
   if (baseline == null || !entries.length) return <Card variant="secondary" className="ui-ovs-empty">暂无可对照的实验轮次记录。</Card>;
-  const rounds = [...new Set(entries.filter(row => candidateLetter(row) !== "D").map(row => row.round))].sort((a, b) => a - b);
+  const adoptions = roundAdoptions(entries);
+  const rounds = adoptions.map(({ round }) => round);
   const columns = ["Baseline", ...rounds.map(round => `第 ${round} 轮`)];
   if (entries.some(row => candidateLetter(row) === "D")) columns.push("Candidate D");
   const lane = (column: number) => 100 * (column + 0.5) / columns.length;
@@ -61,10 +71,22 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
   const y = (value: number) => 100 * (high + step / 2 - value) / (high - low + step);
   const positioned = points.map(point => {
     const peers = points.filter(peer => peer.column === point.column && peer.value === point.value);
-    const offset = (peers.indexOf(point) - (peers.length - 1) / 2) * Math.min(5, 60 / columns.length / peers.length);
+    const adoption = adoptions[point.column - 1];
+    const carryAtThisScore = adoption && !peers.some(peer => peer.adopted) && point.value === (adoption.winner?.passed.length ?? baseline);
+    const separation = Math.min(5, 60 / columns.length / peers.length);
+    const offset = carryAtThisScore ? (peers.indexOf(point) + 1) * separation : (peers.indexOf(point) - (peers.length - 1) / 2) * separation;
     return { ...point, x: lane(point.column) + offset, y: y(point.value) };
   });
-  const adopted = positioned.filter(point => point.adopted).map(point => `${point.x},${point.y}`).join(" ");
+  const retained: { x: number; y: number }[] = [];
+  const adopted = [positioned[0], ...adoptions.map(({ winner }, index) => {
+    const column = index + 1;
+    const point = positioned.find(item => item.id === winner?.id && item.column === column);
+    if (point) return point;
+    const carry = { x: lane(column), y: y(winner?.passed.length ?? baseline) };
+    retained.push(carry);
+    return carry;
+  }), ...positioned.filter(point => point.dot === "d" && point.adopted)]
+    .map(point => `${point.x},${point.y}`).join(" ");
   return <figure className="ui-ovs-chart" aria-label="Candidate 答对题数">
     <div className="ui-ovs-chart-scroll">
       <div className="ui-ovs-axes" style={{ minWidth: columns.length * 67 }}>
@@ -72,6 +94,7 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
         <div className="ui-ovs-plot">
           {ticks.map(tick => <i key={tick} className="ui-ovs-gridline" style={{ top: `${y(tick)}%` }} />)}
           {adopted.includes(" ") && <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={adopted} fill="none" vectorEffect="non-scaling-stroke" /></svg>}
+          {retained.map(point => <i key={point.x} className="ui-ovs-retained" style={{ left: `${point.x}%`, top: `${point.y}%` }} aria-hidden="true" />)}
           {positioned.map(point => {
             const label = point.dot ? columns[point.column] : `${columns[point.column]} ${point.label}`;
             const qualification = point.qualified == null ? "" : point.qualified ? " · 合格" : " · 不合格";
@@ -84,7 +107,7 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
         <div className="ui-ovs-x">{columns.map((label, index) => <span key={label} style={{ left: `${lane(index)}%` }}>{label}</span>)}</div>
       </div>
     </div>
-    <figcaption><span><i className="line" />采用的方案</span><span><i className="filled" />合格</span><span><i />不合格</span></figcaption>
+    <figcaption><span><i className="line" />每轮当前最优</span><span><i className="filled" />合格</span><span><i />不合格</span></figcaption>
   </figure>;
 }
 

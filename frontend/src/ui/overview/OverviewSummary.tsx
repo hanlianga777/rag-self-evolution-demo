@@ -11,10 +11,13 @@ import { Card, StatTransition, StatusBadge, type StatusKind } from "../Primitive
  */
 export type FlowStep = { label: string; fact: string; tips?: string[]; onClick?: () => void };
 export type Pair = { from: number | null; to: number | null };
+export type EvaluationBudget = { used: number; max?: number | null };
+export const evaluationBudgetText = ({ used, max }: EvaluationBudget) =>
+  Number.isFinite(max) ? `${used}/${max} 次` : `已用 ${used} 次`;
 
 export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates, p99, p50, safeRefusal, budget, status, flow, primaryAction, destination }: {
   correct: Pair; total: number; fixedCount: number | null; newBadCount: number | null; gates: { passed: number; total: number } | null;
-  p99: Pair; p50: Pair; safeRefusal: Pair; budget: { used: number; max: number | null } | null;
+  p99: Pair; p50: Pair; safeRefusal: Pair; budget: EvaluationBudget | null;
   status: { kind?: StatusKind; candidate: string; online?: string };
   flow: FlowStep[];
   destination?: string;
@@ -41,7 +44,7 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
         <div><dt>回答耗时 P50</dt><dd><StatTransition from={p50.from} to={p50.to} unit=" 秒" better="lower" digits={1} /></dd></div>
         <div><dt>回答耗时 P99</dt><dd><StatTransition from={p99.from} to={p99.to} unit=" 秒" better="lower" digits={1} /></dd></div>
         <div><dt>安全拒答率</dt><dd><StatTransition from={safeRefusal.from} to={safeRefusal.to} unit="%" className="ui-ov-percent" /></dd></div>
-        <div><dt>评测预算{budget?.max != null && `（上限 ${budget.max} 次）`}</dt><dd><StatTransition from={budget ? 0 : null} to={budget?.used} unit=" 次" /></dd></div>
+        {budget && <div><dt>评测预算</dt><dd className="ui-num">{evaluationBudgetText(budget)}</dd></div>}
       </dl>
     </Card>
 
@@ -61,7 +64,7 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
 }
 
 /** Agent 工作台顶部的紧凑统计，替换原来六张同样的绿色"已完成"卡。 */
-export function AgentStats({ rounds, candidates, budget, status }: { rounds: number; candidates: number; budget: { used: number; max: number } | null; status: { kind?: StatusKind; text: string } }) {
+export function AgentStats({ rounds, candidates, budget, status }: { rounds: number; candidates: number; budget: EvaluationBudget | null; status: { kind?: StatusKind; text: string } }) {
   return <dl className="ui-agent-stats">
     <div><dt><IconLabel name="rounds">轮次</IconLabel></dt><dd className="ui-num">{rounds}</dd></div>
     <div><dt><IconLabel name="candidate">Candidate</IconLabel></dt><dd className="ui-num">{candidates}</dd></div>

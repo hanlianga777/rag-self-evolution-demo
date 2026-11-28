@@ -98,3 +98,4 @@
 .ui-ova-legend i { width:10px; height:10px; border-radius:3px; }
 .ui-ova-legend .approval { background:var(--ui-accent-tint); border:var(--ui-selected-border); }
 .ui-ova-legend .auto { border:var(--ui-secondary-border); }
+.ui-ovs-retained { position:absolute; width:7px; height:7px; border-radius:50%; background:var(--ui-accent); transform:translate(-50%,-50%); }
