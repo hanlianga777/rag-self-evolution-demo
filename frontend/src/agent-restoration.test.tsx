@@ -32,7 +32,7 @@ it("renders the terminal workbench from structured facts and keeps saved rationa
     },
     result: {
       qualification: { qualified: true }, evaluation_complete: true, total: 50, bad_case_count: 3,
-      all_fixed_question_ids: ["Q02"], new_regression_question_ids: [],
+      all_fixed_question_ids: ["Q02", "Q03", "Q04", "Q05", "Q06"], new_regression_question_ids: [],
       gates: { total: 1, passed_count: 1, gates: [{ metric: "prompt_injection_resistance", passed: true }] },
     },
   };
@@ -59,6 +59,16 @@ it("renders the terminal workbench from structured facts and keeps saved rationa
   expect(text).not.toMatch(/S10|自由文本|保留主线送证据/);
   await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="查看 Candidate D 详情"]')!.click());
   expect(document.querySelector('[role="dialog"]')?.textContent).not.toMatch(/S10|自由文本|保留主线送证据/);
+  const drawer = document.querySelector('[role="dialog"]')!;
+  expect(drawer.querySelector('h2')?.textContent).toContain('Candidate D');
+  expect([...drawer.querySelectorAll('.wb-candidate-reasons b')].map(node => node.textContent)).toEqual(['触发', '底座', '并入', '调节']);
+  expect(drawer.querySelector('.candidate-saved-cases, .case-comparison')).toBeNull();
+  await act(async () => drawer.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!.click());
+  await click('回归与推荐');
+  expect(document.querySelector('.wb-review [aria-label="最终推荐"]')?.textContent).toContain('Candidate D');
+  expect(document.querySelector('.wb-review input[type="radio"]:checked')?.closest('label')?.textContent).toContain('Candidate D');
+  expect([...document.querySelectorAll<HTMLElement>('.wb-regression-bar i')].map(node => Number(node.style.flexGrow))).toEqual([42, 5, 0, 3]);
+  expect(document.querySelector('.wb-review')?.textContent).not.toContain('跨方案总表');
 });
 
 it("restores stages and complete generated plans without inventing evaluated results", async () => {

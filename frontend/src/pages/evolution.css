@@ -202,8 +202,9 @@
 .wb-matrix table, .wb-comparison table { width:100%; border-collapse:separate; border-spacing:0 4px; }
 .wb-matrix th, .wb-matrix td { padding:0 4px; text-align:center; font-size:var(--ui-fs-meta); }
 .wb-matrix tbody th { text-align:left; white-space:nowrap; }
-.wb-matrix tbody td { background:var(--ui-rule-2); border:2px solid var(--ui-surface); border-radius:8px; }
-.wb-matrix tbody td:last-child { background:var(--ui-accent-tint); }
+.wb-matrix tbody td { border:1px solid var(--ui-rule-2); border-radius:8px; }
+.wb-matrix tbody .is-correct { background:var(--ui-page); }
+.wb-matrix tbody .is-wrong { background:var(--ui-surface); }
 .wb-matrix tbody span { display:grid; place-items:center; min-height:23px; }
 .wb-matrix p { font-size:var(--ui-fs-meta); color:var(--ui-ink-2); }
 .agent-workbench :is(.wb-correct,.wb-correct svg) { color:var(--ui-green); }
@@ -214,7 +215,7 @@
 .wb-switch span { min-width:0; }
 .wb-switch small { display:block; }
 .wb-switch strong { font-size:var(--ui-fs-section); white-space:nowrap; }
-.wb-switch button[aria-pressed="true"] { border:1px solid var(--ui-red); background:var(--ui-surface); }
+.wb-switch button[aria-pressed="true"] { border:var(--ui-selected-border); background:var(--ui-accent-tint); }
 .wb-conclusion { display:grid; gap:4px; }
 .wb-conclusion strong { font-size:var(--ui-fs-section); }
 .wb-findings, .wb-schemes, .wb-retrieval, .wb-comparison { display:grid; gap:10px; }
@@ -273,4 +274,103 @@
   .wb-stage { display:grid; align-content:start; font-size:11px; gap:4px; min-height:57px; padding:4px; }
   .wb-loss.recall, .wb-loss.ranking { grid-column:1 / -1; }
   .wb-schemes > div { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Agent 方案抽屉与回归推荐 */
+.drawer.wb-candidate-drawer { width:min(800px,100vw); }
+.drawer.wb-candidate-drawer .drawer-head { padding:16px 28px; align-items:center; }
+.wb-candidate-drawer .drawer-heading h2 { margin:0 0 4px; }
+.wb-candidate-drawer .drawer-heading .ui-tag-row { margin-top:4px; }
+.wb-candidate-drawer .detail-content { padding:0 28px; background:var(--ui-page); }
+.wb-candidate-drawer .detail-footer:empty { display:none; }
+.wb-candidate-badge { white-space:nowrap; border:1px solid var(--ui-rule); border-radius:var(--ui-r-btn); color:var(--ui-ink-2); padding:4px 9px; font-size:var(--ui-fs-meta); font-weight:600; }
+.wb-candidate-badge.is-qualified { border:var(--ui-selected-border); background:var(--ui-accent-tint); color:var(--ui-accent); }
+.wb-candidate-body { display:grid; gap:14px; padding:18px 0 28px; font-size:var(--ui-fs-body); }
+.wb-candidate-body > .ui-card { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:14px 18px; min-width:0; }
+.wb-candidate-body :is(h3,p,dl,dd) { margin:0; }
+.wb-candidate-body h3, .wb-review h2 { font-size:var(--ui-fs-section); }
+.wb-candidate-body small, .wb-candidate-body dt { color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
+.wb-candidate-body > .ui-card > header, .wb-review :is(.wb-regression,.wb-review-side) > header { display:flex; align-items:baseline; justify-content:space-between; gap:6px 14px; flex-wrap:wrap; }
+.wb-empty { border:1px dashed var(--ui-rule); border-radius:var(--ui-r-btn); padding:8px 10px; color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
+.wb-candidate-facts, .wb-candidate-reasons, .wb-question-groups, .wb-candidate-gates { display:grid; gap:8px; align-items:start; }
+.wb-candidate-facts { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.wb-candidate-facts dd { font-weight:650; font-size:20px; line-height:1.3; margin-top:4px; }
+.wb-candidate-facts dd small { font-size:inherit; font-weight:400; }
+.wb-candidate-reasons { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.wb-candidate-reasons > div { background:var(--ui-page); border-radius:var(--ui-r-btn); padding:8px 12px; }
+.wb-candidate-reasons p { margin-top:3px; color:var(--ui-ink-2); }
+.wb-candidate-params { width:100%; min-width:345px; border-collapse:collapse; }
+.wb-candidate-params :is(th,td) { text-align:left; padding:5px 6px 5px 0; border-bottom:1px solid var(--ui-rule-2); }
+.wb-candidate-params thead { color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
+.wb-candidate-params tbody th { font-weight:500; }
+.wb-candidate-params tbody tr:last-child > * { border-bottom:0; }
+.wb-question-groups, .wb-candidate-gates { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.wb-question-groups section, .wb-candidate-gates section { display:grid; gap:5px; min-width:0; padding:7px 9px; border:1px solid var(--ui-rule); border-radius:var(--ui-r-btn); }
+.wb-question-groups section > div:first-child { display:flex; justify-content:space-between; align-items:center; }
+.wb-question-groups strong { font-size:18px; }
+.wb-question-tags { display:flex; gap:4px; overflow-x:auto; scrollbar-width:thin; }
+.wb-question-tags .ui-tag { flex:none; padding-inline:5px; }
+.wb-question-grid { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; }
+.wb-question-grid button { padding:0; min-width:0; display:flex; justify-content:center; align-items:center; gap:2px; min-height:28px; border:1px solid var(--ui-rule); border-radius:6px; color:var(--ui-ink); background:var(--ui-page); font-size:var(--ui-fs-meta); font-variant-numeric:tabular-nums; }
+.wb-question-grid button[data-tone="1"] { border:var(--ui-selected-border); }
+.wb-question-grid button[data-tone="1"] svg { color:var(--ui-green); }
+.wb-question-grid button:is([data-tone="2"],[data-tone="3"],[data-tone="4"]) { background:var(--ui-surface); }
+.wb-question-grid button:is([data-tone="2"],[data-tone="3"]) svg { color:var(--ui-red); }
+.wb-question-grid button[aria-pressed="true"] { border-color:var(--ui-accent); box-shadow:inset 0 0 0 1px var(--ui-accent); }
+.wb-question-selected { display:flex; gap:10px; align-items:center; border-radius:var(--ui-r-btn); padding:7px 10px; background:var(--ui-page); }
+.wb-question-selected > span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wb-question-selected > :is(small,button) { white-space:nowrap; font-size:var(--ui-fs-meta); }
+.wb-question-selected .text-button { min-height:0; padding:0; color:var(--ui-accent); }
+.wb-gate-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(60px,1fr) auto; gap:8px; align-items:center; font-size:var(--ui-fs-meta); }
+.wb-gate-row > span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ui-ink-2); }
+.wb-gate-row > strong { text-align:right; white-space:nowrap; }
+.wb-gate-row > strong small { font-weight:400; }
+.wb-candidate-gates .wb-gate-row { grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; }
+.wb-candidate-gates .wb-gate-track { grid-area:2 / 1 / 3 / -1; margin:0 0 3px; }
+.wb-gate-track { position:relative; height:6px; border-radius:4px; background:var(--ui-rule-2); }
+.wb-gate-track > i { display:block; height:100%; border-radius:inherit; background:var(--ui-accent); }
+.wb-gate-track > i.wb-gate-fail { background:var(--ui-red); }
+.wb-gate-track > b, .wb-threshold-note::before { background:var(--ui-ink); width:2px; }
+.wb-gate-track > b { position:absolute; top:-3px; height:12px; transform:translateX(-50%); }
+.wb-threshold-note::before { display:inline-block; height:10px; content:""; margin-right:5px; vertical-align:middle; }
+
+.wb-recommendation { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.wb-recommendation > div { min-width:0; }
+.wb-recommendation h2 { white-space:normal; }
+.wb-recommendation a { display:inline-flex; flex:none; text-decoration:none; padding:7px 12px; background:var(--ui-accent); color:var(--ui-surface); font-weight:600; }
+.wb-regression, .wb-review-side, .wb-review-options { display:grid; gap:10px; min-width:0; }
+.wb-regression-legend { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
+.wb-regression-legend span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.wb-regression-legend i { width:10px; height:10px; border:1px solid var(--ui-rule); border-radius:3px; }
+.wb-regression-row { display:grid; grid-template-columns:minmax(90px,10%) minmax(60px,1fr) 222px; align-items:center; gap:10px; }
+.wb-regression-row > button { justify-self:start; white-space:nowrap; padding:0; min-height:24px; }
+.wb-regression-row > small { grid-column:-2; }
+.wb-regression-bar { display:flex; height:20px; border:1px solid var(--ui-rule); border-radius:6px; overflow:hidden; }
+.wb-regression-bar i { flex-basis:0; }
+.wb-regression-legend .wb-retained, .wb-regression-bar .wb-retained { background:#d2d2d7; }
+.wb-regression-legend .wb-fixed, .wb-regression-bar .wb-fixed { background:var(--ui-accent); }
+.wb-regression-legend .wb-broken, .wb-regression-bar .wb-broken { background:var(--ui-red); }
+.wb-regression-legend .wb-unfixed, .wb-regression-bar .wb-unfixed { background:var(--ui-surface); }
+.wb-review-bottom { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+.wb-review-bottom > .ui-card { padding:16px 20px; }
+.wb-review-options label { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; min-width:0; padding:7px 10px; border:1px solid var(--ui-rule); border-radius:var(--ui-r-btn); cursor:pointer; }
+.wb-review-options label.is-recommended { border:var(--ui-selected-border); background:var(--ui-accent-tint); }
+.wb-review-options input { margin:0; accent-color:var(--ui-accent); }
+.wb-review-options label > div { min-width:0; }
+.wb-review-options .ui-tag-row { margin-top:4px; }
+.wb-review-options label > strong { font-size:18px; }
+
+@media (max-width:760px) {
+  .wb-review-bottom { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:540px) {
+  .drawer.wb-candidate-drawer .drawer-head, .wb-candidate-drawer .detail-content { padding-inline:12px; }
+  .wb-candidate-body > .ui-card, .wb-review-bottom > .ui-card { padding:10px; }
+  .wb-candidate-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wb-candidate-gates { grid-template-columns:minmax(0,1fr); }
+  .wb-question-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .wb-question-selected { flex-wrap:wrap; }
+  .wb-question-selected > span { flex-basis:75%; }
+  .wb-question-selected > button { margin-left:auto; }
+  .wb-regression-row { grid-template-columns:minmax(80px,24%) minmax(0,1fr); gap:2px 10px; }
 }

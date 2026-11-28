@@ -14,6 +14,8 @@ import { AgentOverview, LegacyAgentOverview } from "../ui/evolution/AgentOvervie
 import { FinalRecommendation } from "../ui/evolution/FinalRecommendation";
 import { EvolutionTimeline } from "../ui/evolution/EvolutionTimeline";
 import { WorkbenchRoute } from "../ui/evolution/WorkbenchRoute";
+import { WorkbenchCandidate } from "../ui/evolution/WorkbenchCandidate";
+import { WorkbenchReview } from "../ui/evolution/WorkbenchReview";
 import { workbenchData } from "../ui/evolution/workbenchData";
 import { QuestionBadge, QuestionList, LoadingSkeleton, StatusBadge, ConclusionCard, Section, TableVerdict, Status, TruncatedText } from "../ui/Primitives";
 import { buildEvolutionModel } from "../ui/evolution/model";
@@ -66,14 +68,15 @@ function EvolutionWorkspace({ data }: { data: any }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [searchSpace, setSearchSpace] = useState<any>(null);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null), [candidateReport, setCandidateReport] = useState<any>(null);
+  const v128 = experiment?.result?.decision_contract_version === "128a";
   const [reportError,setReportError]=useState('');
   useEffect(()=>{
     setReportError('');const id=selectedCandidate?.result?.evaluation_run_id;
-    setCandidateReport(id && selectedCandidate.status==='evaluated'?cachedJson<any>(`/api/evaluations/${id}`) || null:null);
-    if(!id || selectedCandidate.status!=='evaluated')return;
+    setCandidateReport(!v128 && id && selectedCandidate.status==='evaluated'?cachedJson<any>(`/api/evaluations/${id}`) || null:null);
+    if(v128 || !id || selectedCandidate.status!=='evaluated')return;
     let active=true;void detailJson(`/api/evaluations/${id}`).then(value=>{if(active)setCandidateReport(value);}).catch(reason=>{if(active)setReportError(errorMessage(reason));});
     return()=>{active=false;};
-  },[selectedCandidate]);
+  },[selectedCandidate,v128]);
   const [selectedBadCase, setSelectedBadCase] = useState<any>(null);
   useEffect(() => {
     if (!selectedBadCase?.id || selectedBadCase.details_loaded !== false) return;
@@ -99,7 +102,8 @@ function EvolutionWorkspace({ data }: { data: any }) {
   const hover = useHoverPrefetch();
   useDetailPrefetch([
     ...(evaluation.id ? [`/api/evaluations/${evaluation.id}`] : []),
-    ...candidates.filter(candidate => candidate.status === "evaluated" && candidate.result?.evaluation_run_id).map(candidate => `/api/evaluations/${candidate.result.evaluation_run_id}`),
+    ...candidates.filter(candidate => candidate.status === "evaluated" && candidate.result?.evaluation_run_id).map(candidate =>
+      `/api/evaluations/${candidate.result.evaluation_run_id}${v128 ? "/comparison-cases" : ""}`),
     ...badCases.filter((row: any) => row.id && row.details_loaded === false).map((row: any) => `/api/bad-cases/${encodeURIComponent(row.id)}`),
   ]);
   const abc = candidates.filter(candidate => ["A", "B", "C"].includes(candidate.reasoning?.candidate_label)).sort((a, b) => (a.reasoning?.round || 1) - (b.reasoning?.round || 1) || String(a.reasoning?.candidate_label).localeCompare(String(b.reasoning?.candidate_label)));
@@ -128,7 +132,6 @@ function EvolutionWorkspace({ data }: { data: any }) {
   const reviewCandidates = [...abc, ...(d ? [d] : [])];
   const budget = experiment?.evaluation_budget || data.optimization?.evaluation_budget || {};
   const v127 = experiment?.result?.decision_contract_version === '127a';
-  const v128 = experiment?.result?.decision_contract_version === '128a';
   const v126 = usesRoundStrategy(experiment);
   const strategy126 = experiment?.result?.strategy126c;
   const dTrigger = strategy126?.rounds?.[roundNumber]?.review?.d_trigger;
@@ -269,6 +272,7 @@ function EvolutionWorkspace({ data }: { data: any }) {
   const agentStatus = hasRunning || busy ? `${activeCandidate ? `${schemeName(activeCandidate)} · ${candidateProgress(activeCandidate, activeOperation(activeCandidate.id), sandboxPause)}` : "Agent 评测中"} · ${dStatus}${savedRecommended ? ` · 当前保存推荐：${schemeName(savedRecommended)}` : ""}` : keepBaseline ? '评测已完成，保持 Baseline' : productionReleased ? schemeName(savedRecommended).replace(/^Round \d+ · /, "") : savedRecommended ? `推荐 ${schemeName(savedRecommended)}，${v128 ? '待自动发布' : '待人工发布'} · ${dStatus}` : sandboxPause ? "已暂停，进度已保存" : `${latestRound ? `Round ${latestRound.round} · ${latestRound.evaluated ?? "—"}/${latestRound.total ?? "—"} · ` : ""}${phaseDetails || "等待生成优化 Candidate"}${!budgetKnown && experiment && !v126 ? " · 预算尚未同步" : ""}`;
 
   const workbench = v128 ? workbenchData(experiment, evaluation, evolutionModel) : null;
+  const drawerRun = selectedCandidate && workbench?.byId.get(selectedCandidate.id);
   const sandboxCandidates = [...displayedCandidates, ...(!v128 && d ? [d] : [])];
   const comparisonSources = [evaluation, ...sandboxCandidates];
   const compareValue = (source: any, key: string): number | string | null => {
@@ -357,7 +361,9 @@ function EvolutionWorkspace({ data }: { data: any }) {
       </Section>}<DStory experiment={experiment} evaluation={evaluation} badCases={badCases} onReport={d ? ()=>setSelectedCandidate(d) : undefined} onRecommendation={()=>setStage("review")}/>{d?.status === "evaluated" && experiment?.result?.round_conclusions?.D && <RoundConclusion experiment={experiment} round="D"/>}{d && d.status !== "evaluated" && <CandidateAction primary candidate={d} running={activeOperation(d.id)} busy={busy || policyBlocked || hasRunning} onRun={()=>void run(d)}/>}</section>}
     </EvolutionTimeline></div>}
 
-    {stage === "review" && <>
+    {stage === "review" && workbench && <WorkbenchReview data={workbench} chosenId={chosenView?.id} fallback={recommendationTitle}
+      onOpen={id => setSelectedCandidate(candidates.find(candidate => candidate.id === id))} />}
+    {stage === "review" && !workbench && <>
       <CandidateOverviewTable evaluation={evaluation} candidates={reviewCandidates} rounds={experiment?.rounds || []}/>
       {chosenView ? <><FinalRecommendation chosen={chosenView} runnerUp={runnerUpView}
         baselineCorrect={typeof evaluation.result?.total === "number" && typeof evaluation.result?.bad_case_count === "number" ? evaluation.result.total - evaluation.result.bad_case_count : null}
@@ -379,9 +385,31 @@ function EvolutionWorkspace({ data }: { data: any }) {
 {!chosenView && confirmation && <p>人工报告确认已完成。</p>}{confirmation && !d && (!composite || composite.status === 'failed') && !compositeWaiting && <button className="secondary" disabled={busy || policyBlocked || hasRunning} onClick={()=>requestPaid("生成智能组合建议","在 Winner 基础上融合",()=>void action("生成智能组合建议",()=>postJson(`/api/experiments/${experiment.id}/composite`,{authorize_provider:true})))}>{composite?.status === 'failed' ? '重新生成 Candidate D' : '生成智能组合建议'}</button>}
 {!v126 && !confirmation && qualified.length > 0 && abc.every(item => item.status === "skipped" || item.status === "evaluated" && item.result?.evaluation_complete !== false) && <div className="review-batch"><label>人工确认 · 确认 A/B/C 报告并选择合格 Winner<FilterButtons label="选择合格 Winner" value={selectedWinner} onChange={setWinnerId} options={qualified.map(candidate=>({value:candidate.id,label:candidateName(candidate)}))} /></label><button className="primary" disabled={busy || policyBlocked} onClick={() => requestPaid("确认报告与 Winner", "确认已保存的 A/B/C 报告并记录人工选择。", () => void action("确认 A/B/C 报告", () => postJson(`/api/experiments/${experiment.id}/recommendation`, { candidate_id: selectedWinner, actor: "human" })))}>确认报告与 Winner</button></div>}
 </>}
-    <DrawerShell className="workbench-drawer" open={!!comparisonCase} onOpenChange={open=>!open && setComparisonCase(null)} title="Regression Check · 前后对比"><div className="drawer-body bad-case-details">{comparisonCase && <><section className="candidate-card drawer-section"><h3>业务问题与 Regression 结论</h3><CaseAnswer text={comparisonCase.question || "—"}/><p>Baseline {comparisonCase.before?.passed===true?"通过":comparisonCase.before?.passed===false?"未通过":"未采集"} → Candidate {comparisonCase.after?.passed===true?"通过":comparisonCase.after?.passed===false?"未通过":"未采集"} · {comparisonCase.after?.severity==="critical"?"严重":comparisonCase.after?.severity==="ordinary"?"普通":"严重程度未采集"}</p></section><section className="candidate-card drawer-section"><h3>Baseline 回答</h3><CaseAnswer text={comparisonCase.before?.model_answer || "—"} final={comparisonCase.before?.programmatic_metrics?.retrieval_trace?.final ?? comparisonCase.before?.retrieved_chunks ?? []}/><p>{coreEvidence(comparisonCase.before || {})}</p></section><section className="candidate-card drawer-section"><h3>Candidate 回答</h3><CaseAnswer text={comparisonCase.after?.model_answer || "—"} final={comparisonCase.after?.programmatic_metrics?.retrieval_trace?.final ?? comparisonCase.after?.retrieved_chunks ?? []}/><p>{coreEvidence(comparisonCase.after || {})}</p></section>{[["Baseline",comparisonCase.before,comparisonCase.baseline],["Candidate",comparisonCase.after,comparisonCase.current]].map(([label,item,run])=><StoryDisclosure className="candidate-card drawer-section" key={label} label={<>{label} · 逐题证据</>}><CaseDetails item={item || {}} snapshot={run?.dataset_snapshot || {}} config={run?.config || {}} gates={run?.gate_details || []}/></StoryDisclosure>)}</>}</div></DrawerShell>
+    <DrawerShell className="workbench-drawer" open={!!comparisonCase} onOpenChange={open => !open && setComparisonCase(null)}
+      title={comparisonCase?.candidateName ? `回答对比 · ${comparisonCase.candidateName}` : "Regression Check · 前后对比"}>
+      <div className="drawer-body bad-case-details">{comparisonCase && <>
+        <section className="candidate-card drawer-section">
+          <h3>业务问题与 Regression 结论</h3>
+          <CaseAnswer text={comparisonCase.question || "—"} />
+          <p>Baseline {comparisonCase.before?.passed === true ? "通过" : comparisonCase.before?.passed === false ? "未通过" : "未采集"} → {comparisonCase.candidateName ?? "Candidate"} {comparisonCase.after?.passed === true ? "通过" : comparisonCase.after?.passed === false ? "未通过" : "未采集"} · {comparisonCase.after?.severity === "critical" ? "严重" : comparisonCase.after?.severity === "ordinary" ? "普通" : "严重程度未采集"}</p>
+        </section>
+        {[["Baseline", comparisonCase.before], [comparisonCase.candidateName ?? "Candidate", comparisonCase.after]].map(([label, item]) =>
+          <section className="candidate-card drawer-section" key={label}>
+            <h3>{label} 回答</h3>
+            <CaseAnswer text={item?.model_answer || "—"} final={item?.programmatic_metrics?.retrieval_trace?.final ?? item?.retrieved_chunks ?? []} />
+            <p>{coreEvidence(item || {})}</p>
+          </section>)}
+        {!comparisonCase.candidateName && [["Baseline", comparisonCase.before, comparisonCase.baseline], ["Candidate", comparisonCase.after, comparisonCase.current]].map(([label, item, run]) =>
+          <StoryDisclosure className="candidate-card drawer-section" key={label} label={<>{label} · 逐题证据</>}>
+            <CaseDetails item={item || {}} snapshot={run?.dataset_snapshot || {}} config={run?.config || {}} gates={run?.gate_details || []} />
+          </StoryDisclosure>)}
+      </>}</div>
+    </DrawerShell>
     <DrawerShell className="workbench-drawer" open={advancedOpen} onOpenChange={setAdvancedOpen} title="Sandbox · 高级指标"><div className="drawer-body"><p>诊断与比较指标不替代 Hard Gate / Regression Check 资格判定。</p><div className="table-scroll"><DataTable><thead><tr><th>指标</th><th className="num">Baseline</th>{orderedCandidates.map(candidate => <th className="num" key={candidate.id}>{schemeName(candidate)}</th>)}</tr></thead><tbody>{[["Positive", "positive_correctness"], ["Ablation", "ablation_correctness"], ["综合分", "overall_score"], ["TTFT", "ttft_seconds"], ["Input Tokens", "input_tokens"], ["Output Tokens", "output_tokens"], ["Recall@K", "recall_at_k"], ["Precision@K", "precision_at_k"], ["MRR", "mrr"], ...( [evaluation,...orderedCandidates].some(source=>billedCostText(source.result?.comparison_metrics).startsWith("¥")) ? [["费用（保存估算）","token_cost"]] : [])].filter(([,key])=>[evaluation,...orderedCandidates].some(source=>{const result=source.result;return key==='token_cost' || typeof (result?.comparison_metrics?.[key] ?? result?.metrics?.[key] ?? result?.[key])==='number';})).map(([label, key]) => <tr key={key}><td>{label}</td><td className="num">{key==="token_cost" && !metricText(evaluation.result,key).startsWith("¥") ? "—" : metricText(evaluation.result, key)}</td>{orderedCandidates.map(candidate => <td className="num" key={candidate.id}>{key==="token_cost" && !metricText(candidate.result,key).startsWith("¥") ? "—" : metricText(candidate.result, key)}</td>)}</tr>)}</tbody></DataTable></div></div></DrawerShell>
-    <DrawerShell className="workbench-drawer" open={!!selectedCandidate} onOpenChange={open=>!open && setSelectedCandidate(null)} title="Candidate 详情" identity={selectedCandidate && {
+    {workbench && drawerRun && <WorkbenchCandidate key={drawerRun.id} data={workbench} run={drawerRun} cases={badCases}
+      released={production?.provenance === "published" && production.snapshot?.candidate_id === drawerRun.id}
+      onClose={() => setSelectedCandidate(null)} onCompare={setComparisonCase} />}
+    <DrawerShell className="workbench-drawer" open={!workbench && !!selectedCandidate} onOpenChange={open=>!open && setSelectedCandidate(null)} title="Candidate 详情" identity={selectedCandidate && {
       id: candidateName(selectedCandidate), category: !workbench && selectedCandidate.reasoning?.direction ? displayText(selectedCandidate.reasoning.direction) : undefined,
       status: currentQualification(selectedCandidate.result)?.qualified === true ? "qualified" : currentQualification(selectedCandidate.result)?.qualified === false ? "not_qualified" : undefined,
     }}><div className="drawer-body story-details">{selectedCandidate && <>

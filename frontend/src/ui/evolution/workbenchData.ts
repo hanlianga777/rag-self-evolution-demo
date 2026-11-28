@@ -3,7 +3,7 @@ import { parameterNames } from "../../presentation/terms";
 import { roundAdoptions, type LedgerEntry } from "../overview/OverviewStory";
 import { shortId, type EvolutionModel } from "./model";
 
-export type GateResult = { metric: string; passed: boolean };
+export type GateResult = { metric: string; passed?: boolean; actual?: number; threshold?: number; operator?: string };
 export type BadCaseDiagnosis = {
   run_id: string;
   question_id: string;
@@ -29,6 +29,7 @@ export type Run = {
   parentId?: string;
   changes?: Record<string, unknown>;
   targets?: string[];
+  predicted?: string[];
   status: string;
 };
 export type DTrigger = { reason?: string; qualified_ids?: string[] };
@@ -87,8 +88,9 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
       comparison: labels?.vs_baseline ?? (Array.isArray(raw?.result?.all_fixed_question_ids) && Array.isArray(raw?.result?.new_regression_question_ids)
         ? { fixed: raw.result.all_fixed_question_ids, broken: raw.result.new_regression_question_ids } : undefined),
       fromWinner: labels?.vs_winner,
-      changes: row?.changes ?? reasoning?.changes ?? reasoning?.changed_parameters,
+      changes: row?.changes ?? reasoning?.changed_parameters ?? reasoning?.changes,
       targets: Array.isArray(targets) ? targets.filter((id: unknown) => typeof id === "string") : undefined,
+      predicted: Array.isArray(reasoning?.predicted_fixed_question_ids) ? reasoning.predicted_fixed_question_ids.filter((id: unknown) => typeof id === "string") : undefined,
     };
   });
   const byId = new Map([baseline, ...runs].map(run => [run.id, run]));
@@ -122,3 +124,25 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
 }
 
 export type WorkbenchData = ReturnType<typeof workbenchData>;
+
+export function previousRun(data: WorkbenchData, run: Run) {
+  return run.letter === "D" ? data.dParent : data.rounds.find(item => item.round === run.round)?.parent;
+}
+
+export function regressionCounts(baseline: Run, run: Run) {
+  if (!baseline.complete || !run.complete || baseline.total == null || baseline.score == null || run.total !== baseline.total
+    || !deltaComplete(run.comparison)) return;
+  const { fixed, broken } = run.comparison;
+  const counts = [baseline.score - broken.length, fixed.length, broken.length, baseline.total - baseline.score - fixed.length] as const;
+  if (counts.some(value => value < 0) || counts[0] + counts[1] !== run.score) return;
+  return counts;
+}
+
+export function dComposition(data: WorkbenchData) {
+  const { d, dParent, dSources, tuningKey } = data;
+  if (!d) return;
+  const merged = dSources.flatMap(({ key, run }) => changeTags({ [key]: d.changes?.[key] }, dParent?.config).map(tag => `${shortName(run)} 实测过的 ${tag}`));
+  const tuning = tuningKey ? changeTags({ [tuningKey]: d.changes?.[tuningKey] }, dParent?.config)[0] : undefined;
+  const sourceBreaks = [...new Set(dSources.flatMap(({ run }) => run.fromWinner?.broken ?? []))].sort();
+  return { merged, tuning, sourceBreaks, recovered: sourceBreaks.filter(id => d.passed?.includes(id)) };
+}

@@ -22,6 +22,8 @@ type DrawerShellProps = {
   children: ReactNode;
   origin?: string;
   identity?: { id?: string; category?: string; status?: StatusKind };
+  headerTags?: string[];
+  headerBadge?: ReactNode;
   actions?: ReactNode;
   className?: string;
   guardEdits?: boolean;
@@ -29,7 +31,7 @@ type DrawerShellProps = {
   contentKey?: string;
 };
 
-export function DrawerShell({ open, onOpenChange, title, children, origin, identity, actions, className = "", guardEdits = false, editDirty, contentKey }: DrawerShellProps) {
+export function DrawerShell({ open, onOpenChange, title, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey }: DrawerShellProps) {
   const parent = useContext(DrawerContext);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const route = typeof location === "undefined" ? "" : location.hash.slice(1).split("?")[0];
@@ -66,15 +68,17 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
           onChangeCapture={() => { if (guardEdits && editDirty === undefined) setDirty(true); }}>
           <header className="drawer-head">
             <div className="drawer-heading">
-              <nav aria-label="详情路径">
+              {!headerTags && <nav aria-label="详情路径">
                 <button type="button" className="text-button drawer-back" onClick={() => changeOpen(false)}>
                   <ChevronLeft size={14} aria-hidden="true" />{backLabel}
                 </button>
-              </nav>
+              </nav>}
               <Dialog.Title title={title}>{title}</Dialog.Title>
               <Dialog.Description className="sr-only">详情内容，可按 Esc 关闭。</Dialog.Description>
               {identityParts.length > 0 && <TagRow className="drawer-identity" tags={identityParts} />}
+              {headerTags && <TagRow className="drawer-identity" tags={headerTags} />}
             </div>
+            {headerBadge}
             <Dialog.Close className="icon-button" aria-label="关闭"><X size={18} /></Dialog.Close>
           </header>
           <DrawerContext.Provider value={{ title, footer }}>

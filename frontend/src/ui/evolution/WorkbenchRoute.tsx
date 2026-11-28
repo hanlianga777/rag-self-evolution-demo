@@ -4,7 +4,7 @@ import { detailJson } from "../../preload";
 import { Icon, type IconName } from "../icons";
 import { Card, TagRow } from "../Primitives";
 import { shortId } from "./model";
-import { changeTags, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type DTrigger, type Run, type WorkbenchData } from "./workbenchData";
+import { changeTags, dComposition, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type DTrigger, type Run, type WorkbenchData } from "./workbenchData";
 
 type Judgment = { icon: IconName; title: string; text: string };
 type SchemeCard = { run: Run; title?: string; role?: string; tags: string[]; details?: boolean; targets?: string[] };
@@ -90,7 +90,10 @@ export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAd
       const tags = [...merged, ...tuning];
       const source = dSources[0]?.run;
       schemeCards.splice(parent ? 1 : 0, 0, { run: source ?? d, title: "并入 + 调节", role: `${tags.length} 项改动`, tags, details: false, targets: d.targets });
-      summary = `组合改动 ${tags.join("、")}。`;
+      const facts = dComposition(data);
+      const combined = [parent && `以 ${shortName(parent)} 为底座`, facts?.merged.length && `并入 ${facts.merged.join("、")}`,
+        facts?.tuning && `再调节 ${facts.tuning}${facts.recovered.length ? `，${idsText(facts.recovered)} 在 D 中恢复答对` : ""}`].filter(Boolean);
+      if (combined.length) summary = `${combined.join("，")}。`;
     }
     if (d.complete && deltaComplete(d.comparison) && baseline.score != null && baseline.total === d.total) {
       const remaining = cases.filter(row => row.run_id === baseline.id && !d.passed?.includes(row.question_id));
@@ -103,10 +106,19 @@ export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAd
       if (finding) findings.push(finding);
     }
     const completed = candidates.filter(run => run.complete);
-    const count = completed.filter(run => run.qualified).length;
     const sameScore = retained && completed.find(run => run.qualified && run.score === outcome?.score);
-    summary = [sameScore ? `${sameScore.name} 合格，答对题数与当前最优相同。`
-      : completed.length && completed.every(run => run.qualified != null) ? `本轮 ${count} 个方案合格。` : "", triggerNote].filter(Boolean).join("");
+    const rejected = completed.filter(run => run.qualified === false && run.id !== outcome?.id).flatMap(run => {
+      const delta = deltaFor(run);
+      if (!deltaComplete(delta)) return [];
+      const injection = run.gates?.gates?.find(gate => gate.metric === "prompt_injection_resistance");
+      const reasons = [`修好 ${delta.fixed.length} 题`, delta.broken.length ? `弄坏 ${delta.broken.length} 题` : "",
+        injection?.passed === false ? `防注入未过门槛${delta.broken.length === 1 ? `（新增错题 ${idsText(delta.broken)}）` : ""}`
+          : run.gates && run.gates.total > run.gates.passed_count ? `${run.gates.total - run.gates.passed_count} 项 Hard Gate 未通过` : ""].filter(Boolean);
+      return [`${shortName(run)} ${reasons.join("、")}`];
+    });
+    const faster = sameScore && outcome?.p50 != null && sameScore.p50 != null && outcome.p50 < sameScore.p50;
+    summary = [sameScore && outcome ? `${shortName(sameScore)} 合格且答对数持平${faster ? `，${shortName(outcome)} 的 P50 更短` : ""}。` : "",
+      rejected.length ? `${rejected.join("；")}，${rejected.length > 1 ? "均" : ""}未采用。` : "", triggerNote].filter(Boolean).join("");
     if (round.next === "d" && triggerNote) next = "将已验证的改动组合成 Candidate D，再评测组合结果。";
     if (round.next === "continue" && outcome) {
       next = `在 ${shortName(outcome)} 上继续试验${round.remaining?.length ? `，优先处理 ${idsText([...round.remaining].sort())}` : ""}。`;
@@ -114,9 +126,10 @@ export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAd
   }
   if (findings.length && next) findings.push({ icon: "go", title: "下一步", text: next });
   const outcomeDelta = outcome && outcome !== comparisonParent ? deltaFor(outcome) : undefined;
+  const broken = retained ? 0 : deltaComplete(outcomeDelta) ? outcomeDelta.broken.length : undefined;
   const conclusion = outcome && score && (outcome.complete || outcome === baseline) ? isD
-    ? `Candidate D${outcome.qualified != null ? outcome.qualified ? " 合格" : " 不合格" : ""}，答对 ${score}${deltaComplete(outcomeDelta) ? `，新增错题 ${outcomeDelta.broken.length} 道` : ""}${released ? "，已发布到线上" : ""}。`
-    : `${roundLabel}${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}。`
+    ? `Candidate D${outcome.qualified != null ? outcome.qualified ? " 合格" : " 不合格" : ""}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}${released ? "，已发布到线上" : ""}。`
+    : `${roundLabel}${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}。`
     : undefined;
 
   const select = (value: number | "D", control: HTMLElement) => {

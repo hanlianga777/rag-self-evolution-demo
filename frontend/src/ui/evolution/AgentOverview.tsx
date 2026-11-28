@@ -58,7 +58,7 @@ function Scatter({ baseline, runs }: { baseline: Run; runs: Run[] }) {
           const x = 100 * run.p50! / xMax;
           const label = `${shortName(run)} · ${run.score} 题 · P50 ${run.p50!.toFixed(1)} 秒${run === baseline ? "" : run.qualified ? " · 合格" : " · 不合格"}`;
           return <div key={run.id} role="img" aria-label={label} tabIndex={0} title={label} className={`wb-point${run === baseline ? " baseline" : ""}${run.qualified ? " is-qualified" : ""}${run.letter === "D" ? " is-d" : ""}`}
-            style={{ left: `${x}%`, top: `${y(run.score!)}%` }}><i />{(run === baseline || run.letter === "D") && <span className={x > 69 ? "left" : ""}>{run.name}</span>}</div>;
+            style={{ left: `${x}%`, top: `${y(run.score!)}%` }}><i /><span className={x > 69 ? "left" : ""}>{shortName(run)}</span></div>;
         })}
         {Array.from({ length: 5 }, (_, index) => <span className="wb-time-tick" key={index} style={{ left: `${index * 25}%` }}>{index * timeStep}</span>)}
       </div>
@@ -91,7 +91,7 @@ function RepairMatrix({ data, cases }: { data: WorkbenchData; cases: BadCaseDiag
       <thead><tr><th scope="col">题号</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{ids.map(id => <tr key={id}>
         <th scope="row" title={byQuestion.get(id)?.result?.question}>{shortId(id)}</th>
-        {awarded.map((set, index) => <td key={columns[index].label}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{set.has(id) ? <Check size={16} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}</span></td>)}
+        {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{set.has(id) ? <Check size={14} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}</span></td>)}
       </tr>)}</tbody>
     </table></div>
     <p>{[...gains, remaining.length ? `${idsText(remaining)} 仍未修好` : "Baseline 错题已全部修好"].join("，")}。</p>
