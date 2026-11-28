@@ -48,11 +48,11 @@ it('marks the production config separately from the baseline draft after release
  invalidatePipeline();
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.includes('/api/pipeline')?{active_version_id:'production-new',active_version:{provenance:'published',snapshot:{candidate_id:'EXP-D'}},config:{candidate_k:24,top_k:6,generation_thinking:'high'},baseline_config:{candidate_k:12,top_k:4,generation_thinking:'max'},search_space:{candidate_k:{allowed:[12,24]},top_k:{allowed:[4,6]},generation_thinking:{allowed:['high','max']}}}:{}))));
  await mount(<SettingsPage data={{workspace:{active_version:'production-new'}}}/>);
- expect(document.querySelector('.ui-pg-legend')?.textContent).toContain('蓝点：当前线上');
- for(const [key,value] of [['candidate_k','24'],['top_k','6'],['generation_thinking','高']]) {
+ expect(document.querySelector('.ui-pg-legend')?.textContent).toContain('当前线上 · Candidate D');
+ for(const [key,value] of [['candidate_k','24'],['top_k','6'],['generation_thinking','high']]) {
   const row=document.querySelector(`[data-parameter="${key}"]`)!;
-  expect(row.querySelector('.dot.online')?.closest('button')?.textContent).toBe(value);
-  expect(row.querySelector('.dot.base')?.closest('button')).not.toBe(row.querySelector('.dot.online')?.closest('button'));
+  expect(row.querySelector('button.online')?.closest('button')?.textContent).toBe(value);
+  expect(row.querySelector('.dot.base')?.closest('button')).not.toBe(row.querySelector('button.online')?.closest('button'));
  }
  expect([...document.querySelectorAll('h2')].some(h=>h.textContent==='当前线上配置')).toBe(false);
 });
@@ -64,4 +64,50 @@ it('links to published records once the recommended candidate has been released'
  expect(document.querySelector('.ui-evo a[href="#versions"]')).toBeNull(); expect(document.querySelector('.ui-evo')?.textContent).toContain('查看最终推荐');
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='回归与推荐')!.click());
  const release=[...document.querySelectorAll('button')].find(b=>b.textContent==='查看发布记录')!;expect(release).toBeDefined();await act(async()=>release.click());expect(location.hash).toBe('#versions');
+});
+
+it('uses the online option as the emphasis and compares it with the frozen Baseline in the drawer', async () => {
+ invalidatePipeline();
+ const baseline = { query_rewrite: false, generation_thinking: 'off' };
+ const online = { ...baseline, query_rewrite: true };
+ vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+   baseline_config: baseline, active_version: { provenance: 'published', snapshot: { candidate_id: 'EXP-round-D' }, config: online },
+   search_space: { query_rewrite: { allowed: [false, true] }, generation_thinking: { allowed: ['off', 'low', 'high', 'max'] } },
+   fixed_parameters: { temperature: 0 },
+ }))));
+ await mount(<SettingsPage data={{}} />);
+ const row = document.querySelector('[data-parameter="query_rewrite"]')!;
+ expect(row.querySelector('button.online')?.textContent).toBe('开');
+ expect(row.querySelector('button[aria-checked="true"] .dot.base')).not.toBeNull();
+ expect(document.querySelector('[data-parameter="temperature"]')).toBeNull();
+ await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === '参数说明')!.click());
+ const table = document.querySelector('[role="dialog"] table')!;
+ expect([...table.querySelectorAll('th')].map(el => el.textContent)).toEqual(['参数', '作用', '可选值', 'Baseline', '线上']);
+ expect(table.querySelector('td.parameter-changed')?.textContent).toBe('开');
+ expect(table.querySelectorAll('td.parameter-changed')).toHaveLength(1);
+});
+
+it('uses the saved release and linked Baseline in the history and snapshot', async () => {
+ const current = {
+   id: 'production-20261128113928', status: 'active', provenance: 'published', previous_version_id: 'rollback-point',
+   config: { query_rewrite: true, top_k: 6, temperature: 0 },
+   snapshot: { baseline_run_id: 'EVAL-linked', candidate_id: 'EXP-release-D', golden_snapshot: 'GD-frozen',
+     evaluation_result: { total: 50, bad_case_count: 3, gates: { passed: true, passed_count: 11, total: 11 }, regression: { status: 'PASS', new_regressions: 0 } },
+     human_release: { decision: 'approved', id: 876543 } },
+ };
+ const baseline = { id: 'rollback-point', status: 'archived', provenance: 'bootstrap', config: { query_rewrite: false, top_k: 4, temperature: 0 }, snapshot: { baseline_run_id: 'EVAL-linked' } };
+ vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+   gates: [null, { decision: 'approved' }, null],
+   rollback_rehearsal: { version_id: current.id, rollback_version_id: baseline.id, passed: true },
+ }))));
+ await mount(<VersionsPage data={{ versions: [current, baseline], evaluation: { id: 'EVAL-linked', result: { total: 50, bad_case_count: 8 } } }} />);
+ expect(document.querySelector('.release-current')?.textContent).toContain('47/50');
+ expect(document.querySelector('.release-history-table tbody tr:last-child')?.textContent).toContain('42/50');
+ const view = [...document.querySelectorAll('button')].find(b => b.textContent === '查看快照')!;
+ await act(async () => view.click());
+ const snapshot = document.querySelector('[role="dialog"]')!;
+ expect(snapshot.textContent).toContain('冻结考卷 50 题答对 47 题');
+ expect(snapshot.textContent).toContain('在独立环境里成功恢复 Baseline');
+ expect(snapshot.querySelectorAll('.parameter-changed')).toHaveLength(2);
+ expect(snapshot.textContent).not.toMatch(/EVAL-linked|GD-frozen|EXP-release|876543/);
 });

@@ -93,7 +93,7 @@ it('keeps open page details on an unchanged read version and replaces them after
  const fetcher=vi.fn(async(input:string)=>new Response(JSON.stringify(new URL(input).pathname==='/api/versions'?[{id:version,status:'active',provenance:'bootstrap',config:{top_k:version==='v1'?4:6}}]:new URL(input).pathname==='/api/documents'?[]:{}),{headers:{'X-Read-Version':version}}));vi.stubGlobal('fetch',fetcher);
  try {
   root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<App/>));
-  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='查看发布快照')!.click());expect(document.querySelector('[role=dialog]')).not.toBeNull();
+  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='查看快照')!.click());expect(document.querySelector('[role=dialog]')).not.toBeNull();
   await act(async()=>window.dispatchEvent(new Event('focus')));expect(document.querySelector('[role=dialog]')).not.toBeNull();
   version='v2';await act(async()=>window.dispatchEvent(new Event('focus')));expect(document.querySelector('[role=dialog]')).toBeNull();
  } finally {location.hash='';}

@@ -15,12 +15,12 @@ it('uses compact parameter radios, keeps dependencies and omits internal setting
  const config={candidate_k:4,top_k:4,hybrid_search:false,hybrid_alpha:0.5};
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({config,baseline_config:config,search_space:{candidate_k:{allowed:[4,12]},top_k:{allowed:[2,4,6]},hybrid_search:{allowed:[true,false]},hybrid_alpha:{allowed:[0.3,0.5]}}}))));
  await mount(<SettingsPage data={{}}/>);
- expect(document.querySelectorAll('.ui-pg-group')).toHaveLength(4);
- expect(document.querySelectorAll('[data-parameter="top_k"] [role=radio]')).toHaveLength(2);
+ expect(document.querySelectorAll('.ui-pg-group')).toHaveLength(2);
+ expect(document.querySelectorAll('[data-parameter="top_k"] [role=radio]:not(:disabled)')).toHaveLength(2);
  expect([...document.querySelectorAll<HTMLButtonElement>('[data-parameter="hybrid_alpha"] button')].every(b=>b.disabled)).toBe(true);
  expect(document.body.textContent).not.toMatch(/运行设置|无人值守|平价|当前线上配置/);
  await act(async()=>document.querySelector<HTMLButtonElement>('[data-parameter="candidate_k"] button:last-child')!.click());
- expect(document.querySelectorAll('[data-parameter="top_k"] [role=radio]')).toHaveLength(3);
+ expect(document.querySelectorAll('[data-parameter="top_k"] [role=radio]:not(:disabled)')).toHaveLength(3);
  expect(document.querySelector('.pipeline-draft-actions .ui-param')?.textContent).toContain('4 → 12');
 });
 const before={question_id:'Q04',question:'保存的原题',passed:false,test_category:'positive',diagnostic_view:{evidence_checks:[{quote:'保存证据',rerank_rank:5,final_rank:null}]}};

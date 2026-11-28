@@ -17,11 +17,11 @@ const production = { id: "PROD-old-C", status: "active", provenance: "published"
 
 it("centres the actual published snapshot while a newer recommendation remains unpublished", async () => {
   const candidate = { id: "EXP-new-A", reasoning: { candidate_label: "A" }, release_state: { sandbox: true, qualified: true, recommended: true, round_complete: true } };
-  await render(<VersionsPage data={{ versions: [production, { id: "baseline-v1", status: "archived", config: { prompt_strategy: "Grounded", rerank: false } }], optimization: { candidates: [candidate], recommendation: { result: { recommended_candidate: candidate.id } } } }} />);
+  await render(<VersionsPage data={{ versions: [production, { id: "baseline-v1", status: "archived", provenance: "bootstrap", config: { prompt_strategy: "Grounded", rerank: false } }], optimization: { candidates: [candidate], recommendation: { result: { recommended_candidate: candidate.id } } } }} />);
   expect(document.querySelector(".page-content")?.textContent).not.toContain("配置来源");
-  expect(document.querySelector(".page-content")?.textContent).toContain("11 / 11");
-  expect(document.querySelector(".page-content")?.textContent).toContain("线上 Regression Check通过");
-  expect(document.querySelector(".page-content")?.textContent).toContain("线上发布批准已批准");
+  expect(document.querySelector(".page-content")?.textContent).toContain("Hard Gate 11/11");
+  expect(document.querySelector(".page-content")?.textContent).toContain("Regression Check 通过");
+  expect(document.querySelector(".page-content")?.textContent).toContain("批准上线并保存快照");
   expect(document.querySelector(".ui-rel")?.textContent).toContain("Candidate A");
   expect(document.querySelector(".ui-rel button.primary")?.textContent).toBe("确认发布");
   expect(document.querySelector(".stage-stepper")).toBeNull();
@@ -29,22 +29,22 @@ it("centres the actual published snapshot while a newer recommendation remains u
 });
 
 it("shows only changed parameters on the release main screen and opens full configuration in a Drawer", async () => {
-  await render(<VersionsPage data={{ versions: [production, { id: "baseline-v1", status: "archived", config: { prompt_strategy: "Grounded", rerank: false } }] }} />);
-  expect(document.querySelector(".release-diff")?.textContent).toContain("Grounded");
-  expect(document.querySelector(".release-diff")?.textContent).toContain("Abstention");
+  await render(<VersionsPage data={{ versions: [production, { id: "baseline-v1", status: "archived", provenance: "bootstrap", config: { prompt_strategy: "Grounded", rerank: false } }] }} />);
+  expect(document.querySelector(".release-change-grid")?.textContent).toContain("Grounded");
+  expect(document.querySelector(".release-change-grid")?.textContent).toContain("Abstention");
   expect(document.querySelector(".page-content")?.textContent).not.toContain("证据重排（rerank）");
   expect(document.querySelector(".release-panel-layout details")).toBeNull();
-  await click("查看发布快照");
+  await click("查看快照");
   expect(document.querySelector(".drawer")?.textContent).toContain("Rerank");
   expect(document.querySelector(".drawer pre")).toBeNull();
 });
 
 it("does not invent manual publication evidence for incomplete historical snapshots", async () => {
   await render(<VersionsPage data={{ versions: [{ ...production, snapshot: { candidate_id: "EXP-old-C" } }] }} />);
-  expect(document.querySelector(".page-content")?.textContent).not.toContain("线上发布批准已批准");
-  expect(document.querySelector(".page-content")?.textContent).not.toContain("发布审计未完整保存");
+  expect(document.querySelector(".page-content")?.textContent).not.toContain("批准上线并保存快照");
+  expect(document.querySelector(".page-content")?.textContent).toContain("未记录发布批准");
   expect(document.querySelector('.release-history')).not.toBeNull();expect(document.querySelector('.release-history summary')).toBeNull();
-  expect(document.querySelector(".release-history > .disclosure-heading")?.textContent).toContain("版本历史与回滚");
+  expect(document.querySelector(".release-history > h2")?.textContent).toContain("版本记录");
 });
 
 it("keeps answer telemetry out of chat and preserves request metadata in the local saved record", async () => {

@@ -36,11 +36,11 @@ it('shows an explicit unknown instead of raw Judge prose when saved checks are m
 });
 it('orders publication cards and hides internal IDs outside technical details',async()=>{
  await mount(<VersionsPage data={{versions:[{id:'v1',status:'active',provenance:'bootstrap',config:{top_k:4,knowledge_identity:{corpus_snapshot_id:'INTERNAL-corpus'}}}]}}/>);
- expect([...document.querySelectorAll('.page-content > .panel > .section-head > h2, .page-content > .release-history > .disclosure-heading')].map(e=>e.textContent)).toEqual(['版本历史与回滚1 条']);
- await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='查看发布快照')!.click());
- expect(document.querySelector('.story-details > .panel')?.textContent).not.toContain('v1');
- expect(document.querySelector('.story-details .parameter-list')?.textContent).not.toContain('[object Object]');
- expect(document.querySelector('.story-details .parameter-list')?.textContent).not.toContain('INTERNAL-corpus');
- expect(document.querySelector('.story-details details')).toBeNull();
- expect(document.querySelector('.parameter-list')?.textContent).toContain('4');
+ expect([...document.querySelectorAll('.release-current h2, .page-content > .panel > .section-head > h2, .release-history > h2')].map(e=>e.textContent)).toEqual(['Baseline · 当前线上配置', '上线前的三道检查', '相对 Baseline 改了什么', '版本记录']);
+ await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='查看快照')!.click());
+ expect(document.querySelector('.release-snapshot-drawer')?.textContent).not.toContain('v1');
+ expect(document.querySelector('.release-snapshot-config')?.textContent).not.toContain('[object Object]');
+ expect(document.querySelector('.release-snapshot-config')?.textContent).not.toContain('INTERNAL-corpus');
+ expect(document.querySelector('.release-snapshot-drawer details')).toBeNull();
+ expect(document.querySelector('.release-snapshot-config')?.textContent).toContain('4');
 });

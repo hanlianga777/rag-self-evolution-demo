@@ -47,7 +47,7 @@ it('preloads version history without dropping the active runtime summary',async(
  const data=await loadAppData(true,'versions');await render(<VersionsPage data={data}/>);
  expect([...document.querySelectorAll('button')].some(b=>b.textContent==='下一页')).toBe(false);
  expect(fetcher.mock.calls.some(([url]:any)=>url.endsWith('/api/versions?page=2&limit=50'))).toBe(true);
- await click('查看发布快照');expect(document.querySelector('[role=dialog]')?.textContent).toContain('当前线上配置');
+ await click('查看快照');expect(document.querySelector('[role=dialog]')?.textContent).toContain('当前线上配置');
  expect(document.body.textContent).not.toContain('runtime-active');expect(document.querySelectorAll('tbody tr')).toHaveLength(51);await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label=关闭]')!.click());expect([...document.querySelectorAll('button')].some(b=>b.textContent?.includes('查看全部'))).toBe(false);
 });
 it('preloads monitoring events once and switches its tab without requests',async()=>{

@@ -14,7 +14,7 @@ it('loads settings directly with no previous page or evaluation cache',async()=>
  await act(async()=>{root.render(<App/>);});
   await act(async()=>{await vi.dynamicImportSettled();});
  expect(document.querySelector('h1')?.textContent).toBe('Pipeline 配置');
- expect(document.body.textContent).toContain('Agent 可选参数');
+ expect(document.body.textContent).toContain('Agent 可调参数');
 });
 
 it('switches from Overview to the loaded Pipeline page with one navigation click', async () => {
@@ -34,5 +34,5 @@ it('switches from Overview to the loaded Pipeline page with one navigation click
  await act(async () => { await vi.dynamicImportSettled(); });
  expect(location.hash).toBe('#settings');
  expect(document.querySelector('main h1')?.textContent).toBe('Pipeline 配置');
- expect(document.querySelector('main .page-content')?.textContent).toContain('Agent 可选参数');
+ expect(document.querySelector('main .page-content')?.textContent).toContain('Agent 可调参数');
 });

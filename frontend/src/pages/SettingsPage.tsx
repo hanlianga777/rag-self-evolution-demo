@@ -1,24 +1,17 @@
-import { IconLabel } from "../ui/icons";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { errorMessage, postJson } from "../api";
-import { LoadingSkeleton, Section, ParamChip } from "../ui/Primitives";
+import { LoadingSkeleton, Section, ParamChip, Card } from "../ui/Primitives";
 import { pipelineCached, pipelineFetch, pipelineIdentity, invalidatePipeline } from "../pipelineCache";
 import { DrawerShell } from "../components/Dialog";
-import { formatValue, searchSpaceHelp, SearchSpaceTable } from "../components/PipelineFields";
+import { searchSpaceHelp } from "../components/PipelineFields";
+import { DataTable } from "../components/DataTable";
+import { schemeName } from "../components/EvolutionStory";
 
 import { ParamGrid, type ParamGroup } from "../ui/settings/ParamGrid";
 import { HoverCard } from "../ui/HoverCard";
 import { diffParams } from "../presentation/format";
-import { parameterLabel } from "../presentation/terms";
-
-const settingsGroups: Record<string, string[]> = {
-  Query: ["query_rewrite", "multi_query", "hyde", "query_decompose"],
-  "检索召回": ["candidate_k", "hybrid_search", "hybrid_alpha"],
-  "筛选排序": ["rerank", "top_k", "min_score", "retrieval_max_tokens"],
-  Generation: ["prompt_strategy", "generation_thinking", "temperature"],
-};
-
+import { parameterLabel, parameterValue, parameterGroups, parameterDescriptions } from "../ui/settings/parameters";
 
 export function SettingsPage({ data }: { data: any }) {
   const identity = pipelineIdentity(data);
@@ -30,17 +23,42 @@ export function SettingsPage({ data }: { data: any }) {
   useEffect(() => { let cancelled = false; const cached = pipelineCached(identity); setRecord({ identity, value: cached }); setDraft(startDraft(cached)); void pipelineFetch(identity).then(value => { if (!cancelled && (!cached || cached.data_version !== value.data_version)) { setRecord({ identity, value }); setDraft(startDraft(value)); } }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); }); return () => { cancelled = true; }; }, [identity]);
   const baseline = pipeline?.baseline_config || {};
   const base = pipeline?.baseline_config || (pipeline?.baseline_defaults || pipeline?.config || {});
-  const published = pipeline?.active_version?.provenance === "published";
   const contract = pipeline?.search_space || {};
-  const onlineConfig = pipeline?.active_version?.config || pipeline?.config;
+  const active = pipeline?.active_version;
+  const snapshot = active?.snapshot;
+  const onlineConfig = active ? active.config || pipeline.config || {} : {};
+  const onlineName = active?.provenance === "bootstrap" ? "Baseline" : snapshot?.candidate_id ? schemeName(null, snapshot.candidate_id, false) : null;
   const changed = Object.keys(contract).filter(key => draft[key] !== base[key]);
+  const groups: ParamGroup[] = Object.entries(parameterGroups).map(([name, keys]) => ({
+    name,
+    items: keys.filter(key => contract[key]).map(key => {
+      const rule = contract[key];
+      const values = rule.allowed as unknown[];
+      const ordered = ["query_rewrite", "hyde"].includes(key) && values[0] === true ? [...values].reverse() : values;
+      return {
+        key, label: parameterLabel(key), note: searchSpaceHelp(key, rule),
+        options: ordered.map(value => ({
+          value, label: parameterValue(key, value),
+          disabled: key === "top_k" && typeof draft.candidate_k === "number" && Number(value) > draft.candidate_k,
+        })),
+        value: draft[key], baseline: baseline[key], online: onlineConfig[key],
+        disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key),
+      };
+    }),
+  })).filter(group => group.items.length);
   const index = pipeline?.index || {}, knowledge = index.knowledge_config || {};
+  const dimension = index.dimension ?? knowledge.dimension;
   const facts = [
-    ["解析", knowledge.parser ? `${knowledge.parser} ${knowledge.parser_mode || ""}` : data.documents?.[0]?.parser],
-    ["分块", knowledge.chunk_strategy ? `Parent-Child 分块 · Parent ${knowledge.parent_tokens} / Child ${knowledge.child_tokens} / 重叠 ${knowledge.overlap_tokens}` : data.documents?.[0]?.chunk_strategy],
-    ["Embedding 模型", knowledge.embedding_model || index.embedding_model], ["实际维度", index.dimension != null ? `${index.dimension} 维` : null],
-    ["索引", index.vector_index], ["Rerank 模型", knowledge.rerank_model],
-    ["回答生成模型", pipeline?.frozen_models?.generation], ["Judge 模型", pipeline?.frozen_models?.judge],
+    ["版面解析", knowledge.parser ? [knowledge.parser, knowledge.parser_mode].filter(Boolean).join(" ") : data.documents?.[0]?.parser],
+    ["分块", knowledge.parent_tokens != null && knowledge.child_tokens != null && knowledge.overlap_tokens != null
+      ? `Parent ${knowledge.parent_tokens} / Child ${knowledge.child_tokens} / 重叠 ${knowledge.overlap_tokens}`
+      : knowledge.chunk_strategy || data.documents?.[0]?.chunk_strategy],
+    ["Embedding", (knowledge.embedding_model || index.embedding_model) && `${knowledge.embedding_model || index.embedding_model}${dimension != null ? ` · ${dimension} 维` : ""}`],
+    ["Rerank", knowledge.rerank_model],
+    ["生成", pipeline?.frozen_models?.generation],
+    ["Judge", pipeline?.frozen_models?.judge],
+    ["索引", index.vector_index?.startsWith("FAISS") ? "FAISS + BM25" : index.vector_index],
+    ["Temperature", pipeline?.fixed_parameters?.temperature != null ? `${pipeline.fixed_parameters.temperature}，固定` : null],
   ];
   const change = (key: string, value: any) => setDraft(previous => {
     const next = { ...previous, [key]: value };
@@ -55,34 +73,50 @@ export function SettingsPage({ data }: { data: any }) {
   return <PageShell className="page settings-page" page="settings" actions={<button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button>}>
     {error && <p className="error-notice" role="alert">{error}</p>}
     {!pipeline && !error ? <LoadingSkeleton label="正在读取 Pipeline 配置" /> : <>
-    <Section title={<IconLabel name="data">技术选型</IconLabel>} action={<span className="muted">固定</span>}><dl className="frozen-facts">{facts.filter(([, value]) => value != null && value !== "").map(([name, value]) => <div key={String(name)}><dt>{name}</dt><dd>{name === "索引" && /FAISS/i.test(String(value)) ? "FAISS 向量索引" : String(value)}</dd></div>)}</dl></Section>
-    <Section title={<IconLabel name="pipeline">Agent 可选参数</IconLabel>} action={<span className="muted">{pipeline?.rules?.agent?.tunable?.length ?? Object.keys(contract).length} 项可调参数</span>}>
-
-      {!pipeline?.baseline_config && <p className="muted">新 Baseline 待评测｜当前配置草稿 以已确认的 Baseline 默认配置作为起点</p>}
+    <Section title="技术选型" action={<span className="muted">固定，不参与调参</span>}>
+      <dl className="frozen-facts">{facts.map(([name, value]) => <div key={name}>
+        <dt>{name}</dt><dd title={value || undefined}>{value || "未知"}</dd>
+      </div>)}</dl>
+    </Section>
+    <Section title="Agent 可调参数" action={<span className="muted">{groups.reduce((sum, group) => sum + group.items.length, 0)} 项</span>}>
+      {!pipeline?.baseline_config && <p className="muted">新 Baseline 待评测，草稿从默认配置起步。</p>}
       {pipeline?.draft_stale && <p className="error-notice">已保存草稿的基准已变化，请重新核对并保存。</p>}
-      <ParamGrid groups={Object.entries(settingsGroups).map(([name, keys], index) => ({
-        name, icon: (["target", "data", "layers", "thinking"] as const)[index],
-        items: keys.filter(key => key === "temperature" ? pipeline?.fixed_parameters?.temperature !== undefined : contract[key]).map(key => key === "temperature" ? {
-          key, label: parameterLabel(key), options: [],
-          value: pipeline.fixed_parameters.temperature,
-          fixedValue: formatValue(pipeline.fixed_parameters.temperature),
-        } : ({
-          key, label: parameterLabel(key),
-          note: searchSpaceHelp(key, contract[key]),
-          options: contract[key].allowed.filter((value: any) => key !== "top_k" || value <= draft.candidate_k).map((value: any) => ({ value, label: formatValue(value, key) })),
-          value: draft[key], baseline: baseline[key], online: published ? onlineConfig?.[key] : undefined,
-          disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key),
-        })),
-      })) as ParamGroup[]} onChange={change} legend={{baseline: pipeline?.baseline_config ? changed.length ? "白底：当前草稿；灰点：Baseline 起点" : "白底：Baseline 起点" : undefined, online: published ? "蓝点：当前线上" : undefined}} />
+      {groups.length ? <ParamGrid groups={groups} onChange={change} legend={{
+        baseline: pipeline?.baseline_config ? "Baseline 起点" : undefined,
+        online: active ? ["当前线上", onlineName].filter(Boolean).join(" · ") : undefined,
+        draft: "草稿取值",
+      }} /> : <Card variant="secondary">暂无可调参数记录。</Card>}
       {(changed.length > 0 || pipeline?.config_draft) && <div className="pipeline-draft-actions">
         <span role="status">{changed.length} 项已修改{pipeline?.config_draft && !pipeline.draft_stale ? " · 配置草稿已保存" : ""}</span>
-        <div className="pipeline-draft-chips">{diffParams(base, draft).filter(({key}) => changed.includes(key)).map(({key, before, after}) => <ParamChip key={key} label={parameterLabel(key)} from={formatValue(before, key)} to={formatValue(after, key)} />)}</div>
+        <div className="pipeline-draft-chips">{diffParams(base, draft).filter(({key}) => changed.includes(key)).map(({key, before, after}) => <ParamChip key={key} label={parameterLabel(key)} from={parameterValue(key, before)} to={parameterValue(key, after)} />)}</div>
         <HoverCard content="保存后需运行新的 Baseline 才会成为评测基线。Candidate 使用独立实验配置。"><span tabIndex={0} aria-label="草稿生效说明">ⓘ</span></HoverCard>
         <button className="secondary ui-btn-danger" disabled={busy} onClick={() => void save(true)}>放弃修改</button><button className="primary" disabled={busy || !changed.length} onClick={() => void save()}>保存草稿</button>
       </div>}
     </Section>
 
     </>}
-    <DrawerShell open={spaceOpen} onOpenChange={setSpaceOpen} title="可选参数范围" className="parameter-space-drawer"><div className="drawer-body">{!pipeline && !error ? <LoadingSkeleton label="正在读取参数说明" /> : <SearchSpaceTable contract={contract} baseline={baseline} />}</div></DrawerShell>
+    <DrawerShell open={spaceOpen} onOpenChange={setSpaceOpen} title="参数说明" headerTags={[]} className="parameter-space-drawer">
+      <div className="drawer-body">
+        {!pipeline && !error ? <LoadingSkeleton label="正在读取参数说明" /> : groups.length ? (
+          <Card className="parameter-explainer">
+            <DataTable className="search-space-table">
+              <thead><tr><th>参数</th><th>作用</th><th>可选值</th><th>Baseline</th><th>线上</th></tr></thead>
+              <tbody>{groups.flatMap(group => group.items).map(({key, label, options}) => {
+                const before = parameterValue(key, baseline[key]);
+                const online = parameterValue(key, onlineConfig[key]);
+                const description = parameterDescriptions[key];
+                return <tr key={key}>
+                  <td><strong>{label}</strong></td>
+                  <td>{description}</td>
+                  <td>{options.map(option => option.label).join(" / ")}</td>
+                  <td className="muted">{before}</td>
+                  <td className={before !== "—" && online !== "—" && before !== online ? "parameter-changed" : undefined}>{online}</td>
+                </tr>;
+              })}</tbody>
+            </DataTable>
+          </Card>
+        ) : <Card variant="secondary">暂无参数说明。</Card>}
+      </div>
+    </DrawerShell>
   </PageShell>;
 }

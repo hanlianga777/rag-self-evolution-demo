@@ -73,6 +73,22 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(result['gates'][0]['created_at'],'saved-time')
         self.assertEqual([c['ok'] for c in result['checks']],[False,False,True,True,False])
 
+    def test_release_review_only_shows_a_rehearsal_bound_to_the_candidate_and_rollback(self):
+        from app.release_view import release_review_view
+
+        candidate = {'id': 'c', 'experiment_id': 'experiment', 'result': {}}
+        receipt = {'candidate': 'c', 'version': 'production-demo', 'rollback': 'baseline',
+                   'rehearsal': {'status': 'passed', 'restored_version': 'baseline'}}
+        with patch.object(self.store, 'candidate', return_value=candidate):
+            self.assertIsNone(release_review_view(self.store, 'c')['rollback_rehearsal'])
+            self.store.save_job_checkpoint('experiment', '128b:release', {**receipt, 'candidate': 'other'})
+            self.assertIsNone(release_review_view(self.store, 'c')['rollback_rehearsal'])
+            self.store.save_job_checkpoint('experiment', '128b:release', {**receipt, 'rollback': 'other'})
+            self.assertIsNone(release_review_view(self.store, 'c')['rollback_rehearsal'])
+            self.store.save_job_checkpoint('experiment', '128b:release', receipt)
+            self.assertEqual(release_review_view(self.store, 'c')['rollback_rehearsal'],
+                             {'version_id': 'production-demo', 'rollback_version_id': 'baseline', 'passed': True})
+
     def test_provider_observer_receives_content_before_completion_and_never_reasoning(self):
         import io
         from app.providers import DeepSeekProvider,answer_content

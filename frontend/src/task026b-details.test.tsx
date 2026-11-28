@@ -38,8 +38,8 @@ it('shows real release conditions regardless of how many failures were repaired'
  expect(document.querySelector('.release-eligibility')?.textContent).toContain('上线门槛全部通过');
  expect(document.querySelector('.ui-rel-actions .secondary')?.textContent).toBe('查看评测报告');
  expect(document.querySelector('.ui-rel-actions a')).toBeNull();expect(document.querySelector('.ui-rel-actions')?.textContent).not.toContain('查看最终推荐');
- expect(document.querySelector('.release-history-table tbody tr:first-child button')?.textContent).toBe('Baseline');
- expect(document.querySelector('.release-history-table tbody tr:first-child .release-history-meta')?.textContent).toBe('初始配置');
+ expect(document.querySelector('.release-history-table tbody tr:first-child td:nth-child(2)')?.textContent).toBe('Baseline');
+ expect(document.querySelector('.release-history-table tbody tr:first-child td:first-child')?.textContent).toBe('Baseline 初始配置');
 });
 it('keeps missing release evidence unknown instead of claiming a zero regression',async()=>{
  const candidate={id:'D',status:'evaluated',reasoning:{candidate_label:'D'},config:{},result:{evaluation_complete:true}};

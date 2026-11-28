@@ -71,7 +71,7 @@ it('names a runtime version from its saved date and hides its internal ID', asyn
  expect(document.querySelector('.release-history-table')?.textContent).toContain('当前线上配置');
  expect(document.querySelector('.page-content')?.textContent).not.toContain('runtime-internal-123');
  expect(document.querySelector('.release-history')).not.toBeNull();expect(document.querySelector('.release-history summary')).toBeNull();
- expect(document.querySelector(' .release-history > .disclosure-heading')?.textContent).toContain('版本历史与回滚');
+ expect(document.querySelector('.release-history > h2')?.textContent).toContain('版本记录');
 });
 it('uses an honest empty monitoring state and never invents records', async () => {
  sessionStorage.clear();

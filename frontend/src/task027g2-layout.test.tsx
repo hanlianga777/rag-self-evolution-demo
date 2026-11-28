@@ -16,15 +16,21 @@ const optimization={baseline_run_id:'baseline',candidates:[d],recommendation:{re
  {question_id:'Q06',evidence_positions:[{final:1,reranked:1},{final:'未进入',reranked:7,candidates:14}]},
  {question_id:'Q27',evidence_positions:[{final:'未进入',reranked:24,candidates:12}]},
 ]}}};
-it('separates saved version identity, provenance, retrieval parameters and answer strategy',async()=>{
+it('shows saved version identity and keeps retrieval and answer strategy in its snapshot',async()=>{
  const versions=[{id:'online',status:'active',provenance:'published',created_at:'2026-11-08T08:08:00Z',config,snapshot:{candidate_id:d.id}},{id:'initial',status:'archived',provenance:'bootstrap',config}];
  await mount(<VersionsPage data={{versions,optimization}}/>);
  const cells=document.querySelectorAll('.release-history-table tbody tr:first-child td');
- expect(cells[0].querySelector('button')?.textContent).toBe('Candidate D');
- expect(cells[0].querySelector('.release-history-meta')?.textContent).toMatch(/^推荐发布 · /);
- expect(cells[2].querySelector('.release-history-main')?.textContent).toBe('Candidate K 24 · Top-K 6 · Thinking 高');
- expect(cells[2].querySelector('.release-history-meta')?.textContent).toBe('Prompt Strategy Grounded');
- expect(document.querySelector('.release-history-table tbody tr:nth-child(2) td:first-child')?.textContent).toBe('Baseline初始配置');
+ expect(cells[0].textContent).toBe('当前线上配置');
+ expect(cells[1].textContent).toBe('Candidate D');
+ expect(cells[2].textContent).toBe('—');
+ expect(cells[3].textContent).toBe('运行中');
+ await act(async()=>cells[5].querySelector<HTMLButtonElement>('button')!.click());
+ const snapshot = document.querySelector('.release-snapshot-config');
+ expect(snapshot?.textContent).toContain('Candidate K24');
+ expect(snapshot?.textContent).toContain('Top-K6');
+ expect(snapshot?.textContent).toContain('Thinkinghigh');
+ expect(snapshot?.textContent).toContain('Prompt StrategyGrounded');
+ expect(document.querySelector('.release-history-table tbody tr:nth-child(2) td:first-child')?.textContent).toBe('Baseline 初始配置');
 });
 it('shows only saved remaining failures and online Bad Cases inside the next-input card without writes',async()=>{
  location.hash='#verification?tab=monitoring';const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
