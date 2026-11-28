@@ -5,7 +5,9 @@
  */
 
 import { currentQualification } from "../../candidateQualification";
-import { parameterNames, pipelineValue } from "../../display";
+import { pipelineValue } from "../../display";
+import { fmtEmpty, diffParams, hasParamValue } from "../../presentation/format";
+import { parameterNames, parameterLabel } from "../../presentation/terms";
 
 export type ParamChange = { key: string; label: string; from?: string; to: string };
 export type CandidateView = {
@@ -23,7 +25,7 @@ export type EvolutionModel = { rounds: RoundView[]; winnerId: string | null; d: 
 export const PARAM_LABELS = parameterNames;
 
 export function paramValue(key: string, value: unknown): string {
-  return pipelineValue(value, key) ?? "—";
+  return pipelineValue(value, key) ?? fmtEmpty();
 }
 
 export const shortId = (id: string): string => {
@@ -61,10 +63,12 @@ export function candidateView(candidate: any, baselineConfig: Record<string, unk
   const result = candidate?.result || {};
   const reasoning = candidate?.reasoning || {};
   const changed: Record<string, unknown> = reasoning.changed_parameters_vs_baseline || reasoning.changed_parameters || {};
-  const params = Object.entries(changed).map(([key, value]) => ({
-    key, label: PARAM_LABELS[key] ?? key, to: paramValue(key, value),
-    from: baselineConfig && key in baselineConfig ? paramValue(key, baselineConfig[key]) : undefined,
-  })).filter(item => item.to !== "—" && (item.from === undefined || item.from !== item.to));
+  const params = baselineConfig
+    ? diffParams(changed, baselineConfig).map(({ key, before: candidateValue, after: baselineValue }) => ({
+      key, label: parameterLabel(key), from: paramValue(key, baselineValue), to: paramValue(key, candidateValue),
+    }))
+    : Object.entries(changed).filter(([, value]) => hasParamValue(value))
+      .map(([key, value]) => ({ key, label: parameterLabel(key), to: paramValue(key, value) }));
   const qualification = currentQualification(result);
   const total = result.total ?? result.total_cases ?? result.case_count ?? null;
   const bad = typeof result.bad_case_count === "number" ? result.bad_case_count : null;

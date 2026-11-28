@@ -18,9 +18,9 @@ it('separates running, product interruption, evaluated failure and qualified car
  await mount(experiment([candidate('A','running'),candidate('B','failed',{evaluation_complete:false,completed:7,total:50},{product_interruption:true}),candidate('C','evaluated',{qualification:{qualified:false}}),candidate('D','evaluated',{qualification:{qualified:true}})]));
  await click('进化路线');
  const cards=[...document.querySelectorAll('.candidate-card')];
- expect(cards.map(card=>card.querySelector('.candidate-card-header .badge')?.textContent)).toEqual(['运行中','评测中断','不合格']);
+ expect(cards.map(card=>card.querySelector('.candidate-card-header .candidate-card-status')?.textContent)).toEqual(['评测中','评测中断','不合格']);
 
- expect(cards[1].querySelector('.candidate-card-header .badge')?.classList.contains('warning')).toBe(true);
+ expect(cards[1].querySelector('.candidate-card-header .candidate-card-status .ui-status')).toBeNull();
  expect(cards[1].textContent).toContain('产品故障，会自动续跑');
  expect(cards[1].textContent).not.toContain('付费确认');
  await click('进化路线');await click('Candidate D');expect(document.querySelector('.d-story .ui-status')?.textContent).toBe('合格');
@@ -28,7 +28,7 @@ it('separates running, product interruption, evaluated failure and qualified car
 it('does not promise automatic continuation for permission or identity failures',async()=>{
  await mount(experiment([candidate('A','failed',{evaluation_complete:false,error:'Provider权限不足'},{product_interruption:false})]));
  await click('进化路线');
- expect(document.querySelector('.candidate-card-header .badge')?.textContent).toBe('评测停止');
+ expect(document.querySelector('.candidate-card-header .candidate-card-status')?.textContent).toBe('评测停止');
  expect(document.querySelector('.candidate-card')?.textContent).not.toContain('自动续跑');
 });
 it('reads budget usage from the API even when several candidates are interrupted',async()=>{

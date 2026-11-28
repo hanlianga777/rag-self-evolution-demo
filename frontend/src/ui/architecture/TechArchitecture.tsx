@@ -1,3 +1,4 @@
+import { parameterLabel } from "../../presentation/terms";
 import { helpText } from "../../helpText";
 import { ICONS, type IconName } from "../icons";
 import { Band, C, Defs, Figure, Node, Tag, Wire } from "./svgkit";
@@ -13,10 +14,10 @@ import { Band, C, Defs, Figure, Node, Tag, Wire } from "./svgkit";
 
 type P = { title: string; icon: IconName; params: string[]; tip: string };
 const STEPS: P[] = [
-  { title: "查询理解", icon: "search", params: ["Query Rewrite", "Multi-Query", "HyDE", "Query Decompose"], tip: "把用户的口语问题变成更好检索的说法：改写成规范问法、生成几个互补问法，或先写一段假设答案再拿去检索。" },
-  { title: "检索召回", icon: "network", params: ["Candidate K", "Hybrid Search", "Hybrid Alpha"], tip: "先从知识库里多捞一些候选段落：向量检索看语义，BM25 看原词，两者按权重融合。" },
-  { title: "筛选排序", icon: "rerank", params: ["Rerank", "Top-K", "Min Score", "Max Context Tokens"], tip: "用重排模型给候选段落重新打分排序，按最低分过滤，再把命中的小块换成所在的完整段落（Parent），按 Top-K 取前几段交给模型。" },
-  { title: "回答生成", icon: "cite", params: ["Prompt Strategy", "Thinking", "Temperature"], tip: "按回答策略组织答案：先结论、再步骤、安全警告在前，句末用角标标出处；思考档位决定模型想多深。" },
+  { title: "查询理解", icon: "search", params: ["query_rewrite", "multi_query", "hyde", "query_decompose"], tip: "把用户的口语问题变成更好检索的说法：改写成规范问法、生成几个互补问法，或先写一段假设答案再拿去检索。" },
+  { title: "检索召回", icon: "network", params: ["candidate_k", "hybrid_search", "hybrid_alpha"], tip: "先从知识库里多捞一些候选段落：向量检索看语义，BM25 看原词，两者按权重融合。" },
+  { title: "筛选排序", icon: "rerank", params: ["rerank", "top_k", "min_score", "retrieval_max_tokens"], tip: "用重排模型给候选段落重新打分排序，按最低分过滤，再把命中的小块换成所在的完整段落（Parent），按最终保留数取前几段交给模型。" },
+  { title: "回答生成", icon: "cite", params: ["prompt_strategy", "generation_thinking", "temperature"], tip: "按回答策略组织答案：先结论、再步骤、安全警告在前，句末用角标标出处；思考档位决定模型想多深。" },
 ];
 
 type M = { title: string; vendor: string; line: string; tip: string; icon: IconName };
@@ -52,7 +53,7 @@ function ParamNode({ x, y, w, h, step }: { x: number; y: number; w: number; h: n
     <Node x={x} y={y} w={w} h={h} title="" tip={step.tip} />
     <Glyph x={x + 10} y={y + 9} width={13} height={13} color={C.accent} strokeWidth={1.8} />
     <text x={x + 29} y={y + 20} fontSize={12.5} fontWeight={600} fill={C.ink}>{step.title}</text>
-    {step.params.map((p, i) => <text key={p} x={x + 12 + (i % 2) * (w / 2 - 4)} y={y + 44 + Math.floor(i / 2) * 19} fontSize={11.5} fill={C.ink2}><tspan fill={C.accent}>● </tspan>{p}</text>)}
+    {step.params.map((p, i) => <text key={p} x={x + 12 + (i % 2) * (w / 2 - 4)} y={y + 44 + Math.floor(i / 2) * 19} fontSize={11.5} fill={C.ink2}><tspan fill={C.accent}>● </tspan>{parameterLabel(p)}</text>)}
   </g>;
 }
 
@@ -103,7 +104,7 @@ export function TechArchitecture({ judgeSamples }: { layers?: unknown; judgeSamp
     {/* 01 交互层 */}
     {pages.map((p, i) => <g key={p}>
       <rect x={X0 + i * (pw + 10)} y={L1.top + 20} width={pw} height={34} rx={8} fill={C.surface} stroke={C.rule} />
-      <text x={X0 + i * (pw + 10) + pw / 2} y={L1.top + 41} fontSize={12} fontWeight={500} textAnchor="middle" fill={C.ink}>{p}</text>
+      <text x={X0 + i * (pw + 10) + pw / 2} y={L1.top + 41} fontSize={12} fontWeight={500} textAnchor="middle" fill={C.ink}>{parameterLabel(p)}</text>
     </g>)}
     <Wire id={ID} d={`M${X0 + AW / 2} ${L1.top + 58} V${L2.top + 20}`} />
     <Tag x={X0 + AW / 2 + 8} y={L2.top - 7} text="HTTP / JSON" anchor="start" bg="transparent" />
@@ -153,4 +154,4 @@ export function TechArchitecture({ judgeSamples }: { layers?: unknown; judgeSamp
 export type TechTag = { label: string; tunable?: boolean };
 export type TechGroup = { title: string; tags: TechTag[] };
 export type TechLayer = { key: string; groups: TechGroup[] };
-export const TECH_LAYERS: TechLayer[] = [{ key: "pipeline", groups: STEPS.map(step => ({ title: step.title, tags: step.params.map(label => ({ label, tunable: true })) })) }];
+export const TECH_LAYERS: TechLayer[] = [{ key: "pipeline", groups: STEPS.map(step => ({ title: step.title, tags: step.params.map(key => ({ label: parameterLabel(key), tunable: true })) })) }];

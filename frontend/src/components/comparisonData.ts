@@ -1,13 +1,15 @@
-import { parameterNames, pipelineValue } from "../display";
+import { pipelineValue } from "../display";
+import { fmtEmpty, diffParams } from "../presentation/format";
+import { parameterNames, statusNames } from "../presentation/terms";
 export type Point = {number:number; text:string; before:boolean; after:boolean; fresh:boolean; beforeQuotes:string[]; afterQuotes:string[]};
 export const categoryName = (value:string) => ({positive:'正向题（Positive）',ablation:'消融题（Ablation）',negative:'负向题（Negative）'}[value] || '题型未记录');
-export const verdict = (row:any) => row?.passed===true ? '答对' : row?.passed===false ? '答错' : '—';
+export const verdict = (row:any) => row?.passed===true ? statusNames.correct : row?.passed===false ? statusNames.incorrect : fmtEmpty();
 export const finalEvidence = (row:any):any[] | undefined => row?.programmatic_metrics?.retrieval_trace?.final;
 // 2026-11-19 用户要求：Pipeline 参数统一用英文名（对齐 Colin / 扣子）
 export { parameterNames } from "../display";
 export const parameterValue = (value: unknown, key?: string): string =>
   value && typeof value === "object" ? JSON.stringify(value) : pipelineValue(value, key) ?? "—";
-export function configChanges(before:any,after:any){return [...new Set([...Object.keys(before || {}),...Object.keys(after || {})])].filter(key=>key in parameterNames && before?.[key]!=null && after?.[key]!=null && JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=>({key,label:parameterNames[key] || '其他配置',before:parameterValue(before?.[key], key),after:parameterValue(after?.[key], key)}));}
+export function configChanges(before:any,after:any){return diffParams(before, after).filter(({key}) => Object.hasOwn(parameterNames, key)).map(({key, before, after}) => ({key, label:parameterNames[key], before:parameterValue(before, key), after:parameterValue(after, key)}));}
 
 // 规则总表二（2026-11-16）：新 Judge 按朋友三维打分，没有"必答要点"。逐维度对比：达到本题型门槛线算达标。
 export const RUBRIC_THRESHOLDS:Record<string,Record<string,number>>={positive:{correctness:80,faithfulness:80,completeness:75},ablation:{correctness:70,faithfulness:75,completeness:65}};

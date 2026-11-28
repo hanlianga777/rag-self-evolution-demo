@@ -1,3 +1,4 @@
+import { StatusBadge } from "../ui/Primitives";
 import { DataTable } from './DataTable';
 import { Section } from '../ui/Primitives';
 import { schemeName, shortQuestionId } from './EvolutionStory';
@@ -78,7 +79,7 @@ export function Strategy126cRound({ round, saved, candidates, terminalD = false 
         const effective = labels?.effective ? '本轮有效' : labels?.vs_parent.broken.length ? '本轮有回退' : '本轮无增量';
         return <tr key={candidate.id}>
           <th scope="row">{schemeName(candidate)} {role && <strong>{role}</strong>}</th>
-          <td>{labels ? `${labels.qualified ? '合格' : '不合格'} · ${effective} · ${labels.promoted ? '晋升 Winner' : '未晋升'}` : '等待 Sandbox'}</td>
+          <td>{labels ? <><StatusBadge kind={labels.qualified ? 'qualified' : 'not_qualified'} /> · {effective} · {labels.promoted ? '晋升 Winner' : <StatusBadge kind="not_promoted" />}</> : '等待 Sandbox'}</td>
           <td>{labels && <><span>{ids(labels.vs_baseline.fixed)}</span> / <span>{ids(labels.vs_baseline.broken)}</span></>}</td>
           <td>{labels && <><span>{ids(labels.vs_parent.fixed)}</span> / <span>{ids(labels.vs_parent.broken)}</span></>}</td>
         </tr>;

@@ -3,7 +3,7 @@ import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { CandidateWorkspace } from "./pages/CandidateWorkspace";
-import { Drawer } from "./components/Dialog";
+import { DrawerShell } from "./components/Dialog";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot>;
 afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ""; vi.unstubAllGlobals(); });
@@ -25,7 +25,7 @@ async function scenario(wait = false) {
   }));
   function Harness() {
     const [open, setOpen] = useState(true), [dirty, setDirty] = useState(false);
-    return <Drawer open={open} guardEdits editDirty={dirty} title="修订" onOpenChange={setOpen}><CandidateWorkspace row={row} peers={[row]} revision={revision} busy={false} onRun={() => {}} onReview={async () => false} onRefresh={async () => {}} operation={{ watchRevision: () => {} } as any} onDirtyChange={setDirty} /></Drawer>;
+    return <DrawerShell open={open} guardEdits editDirty={dirty} title="修订" onOpenChange={setOpen}><CandidateWorkspace row={row} peers={[row]} revision={revision} busy={false} onRun={() => {}} onReview={async () => false} onRefresh={async () => {}} operation={{ watchRevision: () => {} } as any} onDirtyChange={setDirty} /></DrawerShell>;
   }
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<Harness />));

@@ -4,16 +4,17 @@ import { judgePresentation } from "./judgePresentation";
 import { ParamChip, QuestionBadge, StatusBadge } from '../ui/Primitives';
 import { HoverCard } from "../ui/HoverCard";
 import { paramValue, topKLessonEvidence } from '../ui/evolution/model';
-import {Badge, Section, TruncatedText} from '../ui/Primitives';
+import {Section, TruncatedText} from '../ui/Primitives';
 import {DataTable} from './DataTable';
-import {formatValue, parameterNames} from './PipelineFields';
+import {formatValue} from './PipelineFields';
+import { parameterNames, parameterLabel, statusNames } from '../presentation/terms';
 import {agentDisplayText, gateNames, narrativeText} from '../display';
 import {useEffect, useState} from 'react';
 import {cachedJson, getJson} from '../api';
 import { ClampText } from '../ui/ClampText';
 import {savedSnapshot} from '../evaluationProgress';
 
-export const storyParameterNames:Record<string,string>={...parameterNames};
+export const storyParameterNames = parameterNames;
 export const storyValue=(value:unknown,key?:string):string => formatValue(value,key);
 
 export const usesRoundStrategy = (experiment: any): boolean =>
@@ -45,12 +46,12 @@ export function storyText(value:unknown):string {
     .replace(/DOC-[\dA-Za-z-]+/g,'相关说明段落')
     .replace(/(?:BC|GD|GGEN)-?[\dA-Za-z-]*\d[\dA-Za-z-]*/g,'相关记录')
     .replace(/\bL\d+\b/g,'').replace(/\b[a-f0-9]{32,64}\b/gi,'')
-    .replace(/\brerank\s*=\s*query_only\b/g,'Rerank：Query Only');
+    .replace(/\brerank\s*=\s*query_only\b/g, `${parameterLabel('rerank')}：${formatValue('query_only')}`);
   for(const [key,name] of Object.entries({...storyParameterNames,...gateNames,usable_repairs:'有效修复记录',winner_preserved_diff:'Winner 已保留的参数改动',source_candidate_id:'来源方案',safe_rejection:'安全拒答率',reasoning_tokens:'思考用量',new_regressions:'新增问题',most_likely_parameter:'最可能起作用的参数',attribution_reason:'判断依据',query_processing:'查询处理',bad_cases:'Bad Case',bad_case:'Bad Case',insufficient_evidence:'证据不足',context_selection:'上下文选择',search_space:'白名单范围',latency_p99:'最慢耗时',winner_plus_verified:'沿用获胜方案并加上有效参数',partial_fusion:'部分融合'}).sort(([a],[b])=>b.length-a.length)){
     text=text.replace(new RegExp(`\\b${key}\\s*=\\s*`,'g'),`${name} `).replaceAll(key,name);
   }
   text=text.replace(/thinking/gi,'Thinking').replace(/topk/gi,'Top-K').replace(/Top-K\s*=\s*/g,'Top-K ').replace(/([\u4e00-\u9fff])(Thinking|Max|High|\d+)/g,'$1 $2').replace(/(Thinking|Max|High|\d+)([\u4e00-\u9fff])/g,'$1 $2');
-  return narrativeText(text).replace(/\b(?:Required|Forbidden|FAIL|PASS)\b/g,word=>({Required:'必答',Forbidden:'禁止',FAIL:'未通过',PASS:'通过'}[word]!)).replace(/\s*=\s*/g,'：').replace(/\bp99\b/g,'最慢回答 P99').replace(/\bTop(\d+)\b/gi,'Top-K $1').replace(/\b(?:query_only|StrictComplete|StrictSafe)\b/g,word=>formatValue(word)).replace(/\bcompleted\b/g,'已完成').replace(/\brunning\b/g,'运行中').replace(/\bqueued\b/g,'排队中').replace(/Golden Chunk/g,'标准说明').replace(/\b(?:candidates|reranked|final)\b/g,word=>({candidates:'候选列表',reranked:'Rerank 列表',final:'回答证据'}[word]!)).replace(/\bcandidate_missing\b/g,'候选方案缺失').trim() || '说明未保存';
+  return narrativeText(text).replace(/\b(?:Required|Forbidden|FAIL|PASS)\b/g,word=>({Required:'必答',Forbidden:'禁止',FAIL:'未通过',PASS:'通过'}[word]!)).replace(/\s*=\s*/g,'：').replace(/\bp99\b/g,'最慢回答 P99').replace(/\bTop(\d+)\b/gi, `${parameterLabel('top_k')} $1`).replace(/\b(?:query_only|StrictComplete|StrictSafe)\b/g,word=>formatValue(word)).replace(/\bcompleted\b/g,statusNames.completed).replace(/\brunning\b/g,statusNames.running).replace(/\bqueued\b/g,'排队中').replace(/Golden Chunk/g,'标准说明').replace(/\b(?:candidates|reranked|final)\b/g,word=>({candidates:'候选列表',reranked:'Rerank 列表',final:'回答证据'}[word]!)).replace(/\bcandidate_missing\b/g,'候选方案缺失').trim() || '说明未保存';
 }
 
 export function StoryText({value,evaluation,badCases=[]}:{value:unknown;evaluation?:any;badCases?:any[]}) {
@@ -291,7 +292,7 @@ export function EvolutionRoute({evaluation,experiment,badCases,children,onDetail
       const lessons=saved?.status==='saved' ? (saved.review?.conclusions || []).map((row:any)=>row.conclusion).filter(Boolean).slice(0,3) : [];
       return <section className="panel route-round" key={round}><h2>Round {round} · A / B / C 探索</h2><div className="route-candidates">{abc.filter(c=>(c.reasoning?.round || 1)===round).map(c=>{
         const result=completeResult(c),delta=result && typeof baselineBad==='number' && typeof result.bad_case_count==='number' ? result.bad_case_count-baselineBad : null;
-        return <article className="route-candidate" key={c.id} data-first-qualified={first?.id===c.id ? true : undefined}><div className="section-head"><h3>Candidate {c.reasoning.candidate_label}</h3><Badge tone={currentQualification(result)?.qualified ? 'good' : 'neutral'}>{result ? currentQualification(result)?.qualified===true ? '合格' : currentQualification(result)?.qualified===false ? '未通过' : '资格未核实' : '待验证'}</Badge></div>{first?.id===c.id && <strong className="first-qualified">首个合格 Candidate</strong>}<div className="route-candidate-impact">{[['修好','all_fixed_question_ids'],['弄坏','new_regression_question_ids']].map(([label,key])=><TruncatedText key={key}>{label}：{idsOf(c,key)?.map(id=>questionText(id,evaluation,badCases)).join('；') || (idsOf(c,key)?.length===0 ? '无' : '—')}</TruncatedText>)}</div><div className="route-candidate-body"><TruncatedText lines={3}>{agentDisplayText(c.reasoning.core_idea || c.reasoning.direction || c.reasoning.strategy_name || "未保存说明")}</TruncatedText><ChangedParameters before={evaluation.config} after={c.config}/><p>Bad Case {qualityValue(c,'bad')}{delta!=null && ` · 比 Baseline ${delta>0 ? `多 ${delta}` : delta<0 ? `少 ${-delta}` : '相同'}${delta===0?'':' 个'}`}</p><p>Hard Gate 通过 {qualityValue(c,'gates')}</p><TruncatedText lines={3}>{schemeReason(c)}</TruncatedText></div>{onDetail && <button className="text-button" onClick={()=>onDetail(c)}>查看详情</button>}</article>;
+        return <article className="route-candidate" key={c.id} data-first-qualified={first?.id===c.id ? true : undefined}><div className="section-head"><h3>Candidate {c.reasoning.candidate_label}</h3>{typeof currentQualification(result)?.qualified === 'boolean' ? <StatusBadge kind={currentQualification(result).qualified ? 'qualified' : 'not_qualified'} /> : <span>{result ? '资格未核实' : '待验证'}</span>}</div>{first?.id===c.id && <strong className="first-qualified">首个合格 Candidate</strong>}<div className="route-candidate-impact">{[['修好','all_fixed_question_ids'],['弄坏','new_regression_question_ids']].map(([label,key])=><TruncatedText key={key}>{label}：{idsOf(c,key)?.map(id=>questionText(id,evaluation,badCases)).join('；') || (idsOf(c,key)?.length===0 ? '无' : '—')}</TruncatedText>)}</div><div className="route-candidate-body"><TruncatedText lines={3}>{agentDisplayText(c.reasoning.core_idea || c.reasoning.direction || c.reasoning.strategy_name || "未保存说明")}</TruncatedText><ChangedParameters before={evaluation.config} after={c.config}/><p>Bad Case {qualityValue(c,'bad')}{delta!=null && ` · 比 Baseline ${delta>0 ? `多 ${delta}` : delta<0 ? `少 ${-delta}` : '相同'}${delta===0?'':' 个'}`}</p><p>Hard Gate 通过 {qualityValue(c,'gates')}</p><TruncatedText lines={3}>{schemeReason(c)}</TruncatedText></div>{onDetail && <button className="text-button" onClick={()=>onDetail(c)}>查看详情</button>}</article>;
       })}</div>{lessons.length>0 && <div className="route-review"><strong>Agent 本轮复盘：学到了什么</strong>{lessons.map((text:string,index:number)=><TruncatedText key={index} lines={3}>{agentDisplayText(text)}</TruncatedText>)}</div>}</section>;
     })}
     <Section title="Candidate D · 融合精修"><DStory experiment={experiment} evaluation={evaluation} badCases={badCases} compact/></Section>
@@ -353,10 +354,10 @@ export function DStory({experiment,evaluation={},badCases=[],compact=false,onRep
     const {fixed,broken}=dResultData(experiment);
     return recommendationOf(experiment).recommended_candidate===d.id && fixed && broken && !broken.length && fixed.length ? `多修好 ${questionList(fixed)}，零新增 Bad Case，推荐 Candidate D` : recommendationReason(experiment);
   })() : '';
-  const status=d?.status==='failed' ? 'stopped' : completeResult(d) ? currentQualification(d.result)?.qualified===true ? 'qualified' : currentQualification(d.result)?.qualified===false ? 'failed' : 'evaluated' : ['running','queued'].includes(d?.status) ? 'running' : 'waiting';
+  const status=d?.status==='failed' ? 'execution_failed' : completeResult(d) ? currentQualification(d.result)?.qualified===true ? 'qualified' : currentQualification(d.result)?.qualified===false ? 'not_qualified' : 'completed' : d?.status === 'running' ? 'running' : undefined;
   const footer=!compact && (onReport || onRecommendation) ? <>{onReport && <button className="secondary" onClick={onReport}><Icon name="report" size={15}/>查看 D 完整报告</button>}{onRecommendation && <button className="secondary" onClick={onRecommendation}><Icon name="recommend" size={15}/>查看最终推荐</button>}</> : null;
   if(state.causal_evidence)return <StructuredD experiment={experiment} evaluation={evaluation} footer={footer}/>;
-  return <article className="d-story"><section className="ui-card d-design"><header className="section-head"><h3>{d ? 'D 的设计' : title}</h3>{d && <StatusBadge kind={status} label={d.status==='failed' ? '评测中断，尚无完整结果' : status==='waiting' ? '等待完整评测' : completeResult(d) && currentQualification(d.result)?.qualified==null ? '资格未核实' : undefined}/>}</header>
+  return <article className="d-story"><section className="ui-card d-design"><header className="section-head"><h3>{d ? 'D 的设计' : title}</h3>{d && (status ? <StatusBadge kind={status}/> : <span>等待完整评测</span>)}</header>
     {d && <div className="d-param-changes">{Object.entries(suggestion.changed_parameters || suggestion.proposed_config_diff || {}).map(([key, value]) => {
       const chip = <span>{storyParameterNames[key] || '参数'}：{paramValue(key,evaluation.config?.[key])} → {paramValue(key,value)}</span>;
       return key === 'top_k' && value === 6 && topKEvidence ? <HoverCard key={key} content={topKEvidence}><span tabIndex={0}>{chip}</span></HoverCard> : <span key={key}>{chip}</span>;
@@ -364,6 +365,7 @@ export function DStory({experiment,evaluation={},badCases=[],compact=false,onRep
     {decision && <p className="ui-headline d-result-conclusion">{storyText(decision)}</p>}
     <div className={d ? "d-agent-prediction agent-round-strategy" : "ui-body-muted"} role="status">{d && <h3>Agent 的预测</h3>}<p>{storyText(reason || "未保存说明")}</p>{suggestion.combination_mode && <p>{suggestion.combination_mode === "partial_fusion" ? "部分融合" : "Winner 加有效参数"}：{storyText(suggestion.mode_reason || "—")}</p>}</div>
     {!d && dProgressLabel(experiment)==='Agent 判断不做 D' && <p className="ui-headline d-result-conclusion"><StoryText value={recommendationReason(experiment)} evaluation={evaluation} badCases={badCases}/></p>}
+    {d?.status === 'failed' && <p className="muted">评测中断，尚无完整结果</p>}
     </section>{completeResult(d) && <DResultStory experiment={experiment} evaluation={evaluation} badCases={badCases} footer={footer}/>} {!completeResult(d) && changes.some((change:any)=>Object.values(change.side_effect_check || {}).some(hasSideEffectText)) && <section className="ui-card"><h3>副作用检查</h3><div className="d-issue-grid"><DSideEffects changes={changes}/></div></section>} {!completeResult(d) && footer && <div className="d-story-footer">{footer}</div>}</article>;
 }
 

@@ -34,7 +34,7 @@ it.each(['identity', 'gate2'])('blocks a server cycle when %s changed', async re
  const fetcher = vi.fn(async (url: string) => reply(url.endsWith('/workspace') ? { current_baseline_id: reason === 'identity' ? 'E2' : 'E1' } : { baseline_run_id: 'E1', result: reason === 'gate2' ? { report_confirmation: {} } : {} }));
  vi.stubGlobal('fetch', fetcher); await mount(); await click();
  expect(fetcher.mock.calls.every(call => (call as any)[1]?.method !== 'POST')).toBe(true);
- expect(document.body.textContent).toContain('运行出错');
+ expect(document.body.textContent).toContain('执行失败');
 });
 it('displays the server budget rejection without starting individual candidate requests', async () => {
  const fetcher = vi.fn(async (url: string, init?: RequestInit) => init?.method === 'POST' ? reply({ detail: '试跑预算已用完' }, 409) : reply(url.endsWith('/workspace') ? { current_baseline_id: 'E1' } : { baseline_run_id: 'E1', result: {} }));
@@ -87,7 +87,7 @@ it('lets the user stop the cycle once and shows stopped instead of completed', a
  await act(async()=>{await vi.advanceTimersByTimeAsync(1100);});
  expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/stop-cycle'))).toHaveLength(1);
  expect(document.body.textContent).toContain('已停止');
- expect(document.querySelector('.ui-status')?.textContent).toBe('已停止');
+ expect(document.querySelector('.ui-run-state')?.textContent).toContain('已停止');
 });
 
 it('continues a saved release workflow through the same optimization button', async () => {

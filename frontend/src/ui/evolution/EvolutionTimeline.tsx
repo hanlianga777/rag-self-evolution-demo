@@ -5,6 +5,7 @@ import { agentDisplayText } from "../../display";
 import type { ReactNode } from "react";
 import { HoverCard } from "../HoverCard";
 import { ClampText } from "../ClampText";
+import { terms } from "../../presentation/terms";
 import { ParamChip, QuestionList, StatusBadge, type QuestionTone } from "../Primitives";
 import type { CandidateView, EvolutionModel } from "./model";
 
@@ -48,7 +49,7 @@ export function EvolutionTimeline({ model, experiment, sandbox, renderCandidate,
 }
 
 function CandidateCard({ item, fastest, questionText, onOpen }: { item: CandidateView; fastest: boolean; questionText?: (id: string) => string | undefined; onOpen?: (id: string) => void }) {
-  const status = !item.complete ? <StatusBadge kind="running" label="评测中" /> : item.winner ? <StatusBadge kind="winner" /> : item.qualified ? <StatusBadge kind="qualified" /> : <StatusBadge kind="failed" />;
+  const status = !item.complete ? <StatusBadge kind="running" /> : item.winner ? <span>{terms.winner}</span> : item.qualified ? <StatusBadge kind="qualified" /> : <StatusBadge kind="not_qualified" />;
   const open = onOpen ? () => onOpen(item.id) : undefined;
   return <article className={`ui-evo-card${item.winner ? " winner" : ""}`} tabIndex={open ? 0 : undefined} role={open ? "button" : undefined} aria-label={open ? `查看 ${item.name} 详情` : undefined}
     onClick={open} onKeyDown={event => { if (open && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); open(); } }}>

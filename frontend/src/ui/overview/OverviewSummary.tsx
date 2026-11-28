@@ -15,7 +15,7 @@ export type Pair = { from: number | null; to: number | null };
 export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates, p99, p50, safeRefusal, budget, status, flow, primaryAction }: {
   correct: Pair; total: number; fixedCount: number | null; newBadCount: number | null; gates: { passed: number; total: number } | null;
   p99: Pair; p50: Pair; safeRefusal: Pair; budget: { used: number; max: number } | null;
-  status: { kind: StatusKind; candidate: string; online?: string };
+  status: { kind?: StatusKind; candidate: string; online?: string };
   flow: FlowStep[];
   primaryAction?: { label: string; onClick: () => void };
 }) {
@@ -30,7 +30,7 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
           <span className="ui-ov-fact"><Icon name="gate" size={14} />Hard Gate <b className="ui-num">{gates ? `${gates.passed} / ${gates.total}` : "—"}</b></span>
         </div>
         <div className="ui-ov-status">
-          <span className="ui-ov-status-item"><StatusBadge kind={status.kind} /> {status.candidate}</span>
+          <span className="ui-ov-status-item">{status.kind && <StatusBadge kind={status.kind} />} {status.candidate}</span>
           {status.online && <><span className="ui-ov-divider" aria-hidden="true" />
           <span className="ui-ov-status-item"><Icon name="release" size={14} />当前线上：{status.online}</span></>}
           {primaryAction && <button type="button" className="primary ui-ov-action" onClick={primaryAction.onClick}><Icon name="release" size={15} />{primaryAction.label}</button>}
@@ -61,11 +61,11 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
 }
 
 /** Agent 工作台顶部的紧凑统计，替换原来六张同样的绿色"已完成"卡。 */
-export function AgentStats({ rounds, candidates, budget, status }: { rounds: number; candidates: number; budget: { used: number; max: number } | null; status: { kind: StatusKind; text: string } }) {
+export function AgentStats({ rounds, candidates, budget, status }: { rounds: number; candidates: number; budget: { used: number; max: number } | null; status: { kind?: StatusKind; text: string } }) {
   return <dl className="ui-agent-stats">
     <div><dt><IconLabel name="rounds">轮次</IconLabel></dt><dd className="ui-num">{rounds}</dd></div>
     <div><dt><IconLabel name="candidate">Candidate</IconLabel></dt><dd className="ui-num">{candidates}</dd></div>
     <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num">{budget ? <>{budget.used}<span> / {budget.max}</span></> : "—"}</dd></div>
-    <div className="wide"><dt><IconLabel name="status">当前状态</IconLabel></dt><dd><StatusBadge kind={status.kind} /> <span className="ui-agent-status-text">{status.text}</span></dd></div>
+    <div className="wide"><dt><IconLabel name="status">当前状态</IconLabel></dt><dd>{status.kind && <StatusBadge kind={status.kind} />} <span className="ui-agent-status-text">{status.text}</span></dd></div>
   </dl>;
 }

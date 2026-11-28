@@ -39,7 +39,7 @@ it('lists negative-question configuration changes directly and never marks a key
  const a={...row({candidate_hit:false,final_rank:null}),test_category:'negative',passed:false},b={...row({candidate_hit:true,final_rank:3}),test_category:'negative',passed:true};
  const result=explanation(a,b,{candidate_k:12,top_k:4,generation_thinking:'max'},{candidate_k:24,top_k:6,generation_thinking:'high'},[]);
  expect(result.key).toBeUndefined();
- expect(result.steps).toEqual([{label:'配置变化',text:'Candidate K 12→24、Top-K 4→6、Thinking Max→High'},{label:'回答结果',text:'Before拒答判定未通过，After正确拒答'}]);
+ expect(result.steps).toEqual([{label:'配置变化',text:'候选召回数 12→24、最终保留数 4→6、思考档位 历史档位（max）→高'},{label:'回答结果',text:'Before拒答判定未通过，After正确拒答'}]);
 });
 it.each([1,2,3])('shows %i missing and newly met points once in the comparison table',async(count)=>{
  const question_id=`Q${count}`,atomic_results=Array.from({length:count},(_,i)=>({atomic_id:`${question_id}-R${i+1}`,state:'NOT_MET'}));
@@ -49,7 +49,7 @@ it.each([1,2,3])('shows %i missing and newly met points once in the comparison t
  const rows=[...document.querySelectorAll('.comparison-ptable tbody tr')];
  expect(rows).toHaveLength(count);
  expect(rows.map(row=>row.querySelector('td')?.textContent)).toEqual(['结构完好','电池无损','摇杆在中位'].slice(0,count).map((text,i)=>`${i+1}${text}新满足`));
- for(const row of rows){expect(row.querySelector('td:nth-child(2)')?.textContent).toBe('错');expect(row.querySelector('td:nth-child(3)')?.textContent).toBe('对');}
+ for(const row of rows){expect(row.querySelector('td:nth-child(2)')?.textContent).toBe('答错');expect(row.querySelector('td:nth-child(3)')?.textContent).toBe('答对');}
  expect(document.querySelectorAll('.comparison-flag')).toHaveLength(0);
  expect(document.querySelectorAll('.comparison-newtag')).toHaveLength(count);
 });

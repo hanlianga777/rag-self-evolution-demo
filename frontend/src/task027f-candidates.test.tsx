@@ -104,10 +104,10 @@ it('shows the reassessed qualification beside the original result',async()=>{
  await mount();await click('进化路线');
  const cards=Array.from(document.querySelectorAll('.candidate-cards .candidate-card'));
  const a = cards.find(card=>card.textContent?.includes('Candidate A'));
- expect(a?.querySelector('.candidate-card-header .badge')?.textContent).toBe('不合格 · 新错 Q22');
+ expect(a?.querySelector('.candidate-card-header .candidate-card-status')?.textContent).toBe('不合格 · 新错 Q22');
  expect(a?.querySelector('.qualification-versions')?.textContent).toContain('旧规则版本：合格');
  const b = cards.find(card=>card.textContent?.includes('Candidate B'));
- expect(b?.querySelector('.candidate-card-header .badge')?.textContent).toBe('不合格 · 无修复');
+ expect(b?.querySelector('.candidate-card-header .candidate-card-status')?.textContent).toBe('不合格 · 无修复');
  expect(b?.querySelector('.qualification-versions')?.textContent).toContain('旧规则版本：合格');
 });
 it('renders the current qualification contract returned by the API', async () => {

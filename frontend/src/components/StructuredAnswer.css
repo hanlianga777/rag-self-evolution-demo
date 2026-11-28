@@ -69,3 +69,9 @@
 .structured-answer .comparison-sources ol { margin: 0; padding: 0; list-style: none; }
 .structured-answer .comparison-sources li { display: flex; align-items: baseline; gap: 0.5em; }
 .structured-answer .comparison-source-title { color: var(--ui-muted); font-weight: 600; }
+
+.rich-table-scroll { max-width: 100%; overflow: auto hidden; margin-block: var(--ui-space-2); }
+.rich-table { width: 100%; border-collapse: collapse; }
+.rich-table :is(th, td) { border: 1px solid var(--ui-rule); padding: var(--ui-space-2); text-align: start; }
+.rich-table th { background: var(--ui-rule-2); }
+.rich-table-source, .rich-evidence-text { white-space: pre-wrap; overflow-wrap: anywhere; }

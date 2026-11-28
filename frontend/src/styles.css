@@ -1244,7 +1244,7 @@ td, th { font-variant-numeric: tabular-nums; }
 .stage-stepper span { min-height:0; overflow:auto; font-size:var(--ui-fs-meta); line-height:1.4; }
 .stage-stepper small { order:-1; flex:none; font-size:var(--ui-fs-meta); line-height:1.3; margin:0; }
 .drawer.drawer[class] { width:min(var(--drawer-width),100vw); }
-.drawer :is(.case-answer,blockquote,.evidence-block > p,.retrieval-evidence details > p,.story-disclosure > p,.technical-record,.chunk-card > p,.candidate-evidence-preview,.review-evidence) { max-height:240px; overflow:auto; scrollbar-width:thin; }
+.drawer :is(.case-answer,blockquote,.evidence-block > p,.retrieval-evidence details > p,.story-disclosure > p,.technical-record,.chunk-card > p,.candidate-evidence-preview,.review-evidence) { max-height:none; overflow:visible; }
 .page-title .header-actions { display:flex; align-items:center; gap:8px; flex:none; }
 button { border-radius:8px; }
 

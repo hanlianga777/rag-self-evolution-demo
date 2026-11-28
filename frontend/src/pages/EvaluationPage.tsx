@@ -20,10 +20,10 @@ import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { cachedJson, errorMessage, getJson, postJson } from "../api";
-import { Badge, DrawerSection, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
+import { StatusBadge, DrawerSection, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
 import { thinkingLabel } from "../components/PipelineFields";
 import { CaseAnswer } from "../components/CaseAnswer";
-import { ConfirmDialog, Drawer } from "../components/Dialog";
+import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { displayText, gateNames, gateEnglishNames, localShortTime } from "../display";
 import { useOperation } from "../operation";
 
@@ -251,8 +251,11 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
 
     </>}
 
-    <Drawer className="workbench-drawer" open={!!selectedGate} onOpenChange={open => !open && setSelectedGate(null)} title={selectedGate ? gateNames[selectedGate.metric] || selectedGate.metric : "Hard Gate 详情"}><div className="drawer-body">{selectedGate && <><DrawerSection title="门槛是什么"><p>{gateDescription(selectedGate.metric)}</p><p>要求：{gateThreshold(selectedGate)}</p></DrawerSection><DrawerSection title="这次结果"><p>{gateValue(selectedGate)} · <Status value={selectedGate.status}/></p></DrawerSection><DrawerSection title="哪几题拉低了它"><div className="run-list gate-contributions">{(selectedGate.contributing_cases || []).filter((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold).map((item:Row)=><div key={item.question_id}><p>{cases.find(row=>row.question_id===item.question_id)?.question || '题目未记录'}</p><span>{format(item.value,selectedGate.metric.startsWith('latency_')?' 秒':'%')}</span><button className="text-button" onClick={()=>setSelectedCase(cases.find(row=>row.question_id===item.question_id) || null)}>查看案例</button></div>)}{!(selectedGate.contributing_cases || []).some((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold) && <p>没有保存的低于门槛题目。</p>}</div></DrawerSection></>}</div></Drawer>
-    <Drawer className="workbench-drawer" open={!!selectedCase} onOpenChange={open => !open && setSelectedCase(null)} title={selectedDetail ? `${productQuestionLabel(selectedDetail)} · ${selectedDiagnosis}` : '案例诊断'}><div className="drawer-body">{selectedDetail && (!run.cases ? error ? <p role="alert">案例详情读取失败：{error}</p> : <div className="case-detail-skeleton" role="status" aria-label="正在读取保存的案例详情">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div> : <BaselineCaseDetails item={{...selectedDetail,optimization_strategy:(data.optimization?.candidates || []).filter((candidate:Row)=>(candidate.reasoning?.observed_evidence || candidate.reasoning?.target_bad_cases || []).some((id:string)=>id===selectedDetail.question_id || relatedBad.some(row=>row.id===id && row.question_id===selectedDetail.question_id))).map((candidate:Row)=>`${candidate.reasoning?.candidate_label || '未采集'}：${candidate.reasoning?.hypothesis || '假设未采集'}`).join('；')}} snapshot={snapshot} config={config} gates={details} />)}</div></Drawer>
+    <DrawerShell className="workbench-drawer" open={!!selectedGate} onOpenChange={open => !open && setSelectedGate(null)} title={selectedGate ? gateNames[selectedGate.metric] || selectedGate.metric : "Hard Gate 详情"}><div className="drawer-body">{selectedGate && <><DrawerSection title="门槛是什么"><p>{gateDescription(selectedGate.metric)}</p><p>要求：{gateThreshold(selectedGate)}</p></DrawerSection><DrawerSection title="这次结果"><p>{gateValue(selectedGate)} · <Status value={selectedGate.status}/></p></DrawerSection><DrawerSection title="哪几题拉低了它"><div className="run-list gate-contributions">{(selectedGate.contributing_cases || []).filter((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold).map((item:Row)=><div key={item.question_id}><p>{cases.find(row=>row.question_id===item.question_id)?.question || '题目未记录'}</p><span>{format(item.value,selectedGate.metric.startsWith('latency_')?' 秒':'%')}</span><button className="text-button" onClick={()=>setSelectedCase(cases.find(row=>row.question_id===item.question_id) || null)}>查看案例</button></div>)}{!(selectedGate.contributing_cases || []).some((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold) && <p>没有保存的低于门槛题目。</p>}</div></DrawerSection></>}</div></DrawerShell>
+    <DrawerShell className="workbench-drawer" open={!!selectedCase} onOpenChange={open => !open && setSelectedCase(null)} title={selectedDiagnosis || "案例诊断"} identity={selectedDetail && {
+      id: productQuestionLabel(selectedDetail), category: selectedDetail.test_category ? displayText(selectedDetail.test_category) : undefined,
+      status: businessVerdict(selectedDetail) === "PASS" ? "correct" : businessVerdict(selectedDetail) === "FAIL" ? "incorrect" : undefined,
+    }}><div className="drawer-body">{selectedDetail && (!run.cases ? error ? <p role="alert">案例详情读取失败：{error}</p> : <div className="case-detail-skeleton" role="status" aria-label="正在读取保存的案例详情">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div> : <BaselineCaseDetails item={{...selectedDetail,optimization_strategy:(data.optimization?.candidates || []).filter((candidate:Row)=>(candidate.reasoning?.observed_evidence || candidate.reasoning?.target_bad_cases || []).some((id:string)=>id===selectedDetail.question_id || relatedBad.some(row=>row.id===id && row.question_id===selectedDetail.question_id))).map((candidate:Row)=>`${candidate.reasoning?.candidate_label || '未采集'}：${candidate.reasoning?.hypothesis || '假设未采集'}`).join('；')}} snapshot={snapshot} config={config} gates={details} />)}</div></DrawerShell>
   </PageShell>;
 }
 
@@ -290,7 +293,7 @@ export function BaselineCaseDetails({ item, snapshot, config, gates }: { item: R
   const negative=(item.test_category || golden.test_category)==='negative';
 
   return <div className="case-details bad-case-details">
-    <div className="case-review"><Badge tone={passed?"good":businessVerdict(item)==="FAIL"?"bad":"neutral"}>{conclusion}</Badge>{businessVerdict(item)==='FAIL' && item.baseline_review_label && <Badge tone={item.baseline_review?.status==='confirmed_regression'?'bad':item.baseline_review?.status==='fluctuation'?'warning':'neutral'}>{displayText(item.baseline_review_label)}</Badge>}</div>
+    <div className="case-review"><>{passed ? <StatusBadge kind="correct" /> : businessVerdict(item) === "FAIL" ? <StatusBadge kind="incorrect" /> : <span>{conclusion}</span>}</>{businessVerdict(item)==='FAIL' && item.baseline_review_label && <span>{displayText(item.baseline_review_label)}</span>}</div>
     {fault && <section className="candidate-card drawer-section">
       <h3>根因</h3><p>{baselineFaultTitle(fault)}</p><p>{fault.reason}</p>
       <h4>连带现象</h4><p>{summary.text}</p>

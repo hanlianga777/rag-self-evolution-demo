@@ -113,3 +113,16 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 .drawer textarea {width:100%;min-height:90px;margin:10px 0;}
 
 @media (max-width:1300px) { .table-scroll :is(th,td) { padding-inline:5px !important; } }
+
+.drawer .drawer-head { align-items: flex-start; gap: var(--ui-space-3); }
+.drawer-heading { min-width: 0; overflow-wrap: anywhere; }
+.drawer-heading h2 { margin: var(--ui-space-1) 0 0; }
+.drawer-back { display: inline-flex; align-items: center; font-size: var(--ui-fs-meta); }
+.drawer-identity { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-fs-meta); }
+.drawer-identity-separator { margin-inline-end: var(--ui-space-2); }
+.drawer .detail-footer:empty { display: none; }
+.drawer .detail-footer:has(.candidate-actionbar) { padding: 0; }
+.drawer .detail-footer .candidate-actionbar { width: 100%; position: static; margin: 0; border-top: 0; }
+.drawer .detail-content .table-scroll { overflow: auto hidden !important; }
+.drawer .detail-content :is(.candidate-evidence-preview,.review-evidence,.evidence-list,.diagnosis-case-list,.answer-scroll,.technical-raw) { max-height: none; overflow: visible; }
+.drawer-section-technical summary { cursor: pointer; }

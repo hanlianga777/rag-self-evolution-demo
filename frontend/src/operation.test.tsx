@@ -3,7 +3,7 @@ import { act, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { OperationProvider, useOperation } from "./operation";
-import { Drawer } from "./components/Dialog";
+import { DrawerShell } from "./components/Dialog";
 import { SettingsPage } from "./pages/SettingsPage";
 
 // React's DOM act() needs this flag when tests dispatch real button clicks.
@@ -28,7 +28,7 @@ it("keeps the operation controls inside an open modal drawer", async () => {
   function Harness() {
     const operation = useOperation();
     const [open, setOpen] = useState(false);
-    return <><button onClick={() => setOpen(true)}>打开审核</button><Drawer open={open} onOpenChange={setOpen} title="候选题审核"><button onClick={() => operation.fail(operation.start("局部修订"), new Error("校验失败"))}>触发失败</button></Drawer></>;
+    return <><button onClick={() => setOpen(true)}>打开审核</button><DrawerShell open={open} onOpenChange={setOpen} title="候选题审核"><button onClick={() => operation.fail(operation.start("局部修订"), new Error("校验失败"))}>触发失败</button></DrawerShell></>;
   }
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<OperationProvider restore={false}><Harness /></OperationProvider>));
@@ -53,7 +53,7 @@ it("shows an actual pending action and keeps its human failure summary", async (
   expect(document.body.textContent).toContain("保存人工判定");
   expect(document.querySelector("[role=status]")?.textContent).toContain("运行中");
   await act(async () => reject(new Error("SQLite detail")));
-  expect(document.querySelector("[role=alert]")?.textContent).toContain("运行出错");
+  expect(document.querySelector("[role=alert]")?.textContent).toContain("执行失败");
   expect(document.body.textContent).toContain("运行遇到问题，请稍后重试");
   expect(document.body.textContent).not.toContain("SQLite detail");
   await act(async () => root.unmount());
@@ -167,7 +167,7 @@ it("keeps a minimized running bar tracked if that operation later fails", async 
   await act(async () => fail());
   expect(document.querySelector(".ui-run-pill")?.textContent).toContain("后台任务");
   await act(async () => document.querySelector<HTMLButtonElement>(".ui-run-pill")!.click());
-  expect(document.querySelector(".ui-run[role=alert]")?.textContent).toContain("运行出错");
+  expect(document.querySelector(".ui-run[role=alert]")?.textContent).toContain("执行失败");
   await act(async () => root.unmount());
 });
 
@@ -283,7 +283,7 @@ it("restores a cycle after refresh and keeps a stop button available inside a dr
   vi.useFakeTimers();
   const cycle={status:'running',used:4,remaining:8};
   vi.stubGlobal('fetch',vi.fn(async (url:string)=>new Response(JSON.stringify(url.includes('/optimization') || url.includes('/experiments/') ? {id:'EXP',result:{optimization_cycle:cycle},evaluation_budget:{used:4,max:12}} : []))));
-  function Harness(){const [open,setOpen]=useState(true);return <Drawer open={open} onOpenChange={setOpen} title="运行详情"><p>后台任务</p></Drawer>;}
+  function Harness(){const [open,setOpen]=useState(true);return <DrawerShell open={open} onOpenChange={setOpen} title="运行详情"><p>后台任务</p></DrawerShell>;}
   const root=createRoot(document.body.appendChild(document.createElement('div')));
   try {
     await act(async()=>root.render(<OperationProvider><Harness/></OperationProvider>));

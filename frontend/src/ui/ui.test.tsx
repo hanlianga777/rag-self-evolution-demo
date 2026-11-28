@@ -67,7 +67,7 @@ it("StatTransition marks the better value and computes delta", async () => {
 });
 
 it("StatusBadge keeps qualified green and recommended navy", async () => {
-  await render(<><StatusBadge kind="qualified" /><StatusBadge kind="recommended" /><StatusBadge kind="failed" /></>);
+  await render(<><StatusBadge kind="qualified" /><StatusBadge kind="recommended" /><StatusBadge kind="not_qualified" /></>);
   const badges = host.querySelectorAll(".ui-status");
   expect(badges[0].className).toContain("good");
   expect(badges[1].className).toContain("navy");

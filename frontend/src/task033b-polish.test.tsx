@@ -30,7 +30,7 @@ it('minimizes when another runtime card appears and restores from its named entr
   expect(document.querySelector('.ui-run')).not.toBeNull();
   await act(async () => root.render(<RunProgressPanel title="Candidate C" status="running" current={37} total={50} autoMinimize/>));
   const entry = document.querySelector<HTMLButtonElement>('.ui-run-pill')!;
-  expect(entry.textContent).toContain('Candidate C37 / 50运行中');
+  expect(entry.textContent).toContain('Candidate C37 / 50评测中');
   await act(async () => entry.click());
   expect(document.querySelector('.ui-run-progress')?.textContent).toContain('37 / 50 题');
 });

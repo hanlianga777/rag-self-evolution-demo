@@ -50,7 +50,7 @@ it('sorts stages, folds tiny shares and uses seconds and plain comparison labels
  expect(timing.tiny.map(stage=>stage.stage)).toEqual(['tiny2','tiny1']);
  expect(document.querySelector('[aria-label="耗时拆解"]')).toBeNull();
  await click('查看对照');const dialog=document.querySelector('[role="dialog"]')!;
- expect(dialog.textContent).toContain('Max');expect(dialog.textContent).toContain('High · 当前回答档位');
+ expect(dialog.textContent).toContain('历史档位（max）');expect(dialog.textContent).toContain('高 · 当前回答档位');
  expect(dialog.textContent).toContain('4.7 秒');expect(dialog.textContent).not.toContain('毫秒');
  expect(dialog.textContent).toContain('回答耗时 P99');expect(dialog.textContent).toContain('每题回答费用');
  expect(dialog.textContent).toContain('回答问题 · 澄清不足');

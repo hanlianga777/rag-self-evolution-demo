@@ -274,6 +274,7 @@ export function OperationProvider({ children, restore = true }: { children: Reac
       title={operationTitle(item.title)}
       subtitle={item.status === "running" && !item.pricePause?.paused ? item.stage || (item.kind === "revision" ? "局部修订" : item.experimentId ? "Sandbox 批次" : "评测") : item.kind === "revision" ? "局部修订" : item.candidateId || item.experimentId ? "Sandbox 评测" : "Baseline"}
       status={item.status === "running" && item.pricePause?.paused ? "waiting" : item.status}
+      evaluation={item.kind === "evaluation" || item.kind === "cycle" || !!item.candidateId}
       current={item.current} total={item.total}
       elapsedMs={item.startedAt != null ? (item.endedAt ?? now) - item.startedAt : undefined}
       errorText={runErrorText(item.error)}

@@ -1,66 +1,8 @@
+import { parameterAliases, parameterLabel, parameterNames, pipelineValueNames, statusNames, terms, translations, vocabulary } from "./presentation/terms";
+import { hasParamValue } from "./presentation/format";
+export { parameterNames, vocabulary } from "./presentation/terms";
+
 export const isMachineQualified = (status?: string) => status === "machine_qualified" || status === "owner_delegated_approved";
-
-export const vocabulary: Record<string, string> = {
-  "Hard Gate": "Hard Gate", Gate: "Hard Gate", Overall: "综合分", Candidate: "Candidate", Regression: "Regression Check",
-  Recommendation: "推荐 Candidate", Release: "发布", Production: "线上版本", "Legacy Production": "线上版本",
-  Rollback: "回滚", Monitoring: "监控", Coverage: "覆盖规划", "Coverage Planning": "覆盖规划",
-  "Hard Validation": "硬校验", "Question Generation": "出题", "Human Gate": "人工确认", Snapshot: "冻结版本", Slot: "题位",
-  "Config Draft": "配置草稿", "Search Space": "可调参数", "Optimization Agent": "优化 Agent",
-};
-
-const translations: Record<string, string> = {
-  "MET": "满足", "NOT_MET": "未满足", "UNKNOWN": "—", "INVALID": "无效",
-  "waiting": "等待中", "scheduled": "已安排", "paused": "已暂停", "stopping": "停止中", "stopped": "已停止",
-  "parsed": "已解析", "indexed": "已索引", "parsing": "解析中", "indexing": "索引中",
-  "pending_agent": "待启动 Agent", "human_confirmed": "已人工确认", "no_candidates": "未生成 Candidate",
-  "no_effective_composite": "无有效组合",
-  "round_completed": "本轮评测完成",
-  "owner_delegated": "所有者委托 AI 审核", "owner_delegated_confirmed": "所有者委托 AI 批准", "owner_delegated_approved": "机器合格", "ai_agent": "AI 代理",
-  "unclassified": "待分类", "Ordinary": "普通", "ordinary": "普通", "Critical": "严重", "critical": "严重", "STRICT": "严格", "FALLBACK": "回退", "ON": "开启", "OFF": "关闭",
-  "Query": "查询处理", "Retrieval": "检索", "Generation": "回答生成",
-  "Pending": "等待中", "pending": "等待中", "needs_human_review": "待确认", "machine_qualified": "机器合格",
-  "expected_improvement": "预期收益", "root_cause": "技术根因", "new_failures": "新增 Bad Case",
-  "Completed": "已完成", "Running": "运行中", "Queued": "排队中", "Evaluating": "评测中",
-  "completed": "已完成", "running": "运行中", "queued": "排队中", "evaluating": "评测中",
-  "live": "服务回答", "mock": "本地响应", "Ready": "已验证可用", "Configured (Unverified)": "已配置（未验证）", "Unavailable": "不可用", "passed": "通过", "failed": "未通过", "skipped": "未执行",
-  "Indexed": "已索引", "Reviewed": "已审核", "Open": "待优化", "Active": "已启用", "Current": "当前",
-  "Recommended": "推荐", "Archived": "已归档", "Passed": "通过", "Failed": "未通过", "PASS": "通过", "FAIL": "未通过",
-  "Rejected": "已拒绝", "Demo Active": "已启用", "Retrieval Failure": "检索失败",
-  "Retrieval Noise": "检索噪声", "Over-Rejection": "过度拒答",
-  "High": "High", "Medium": "Medium", "Low": "Low", "Positive": "正向（Positive）", "Ablation": "消融（Ablation）",
-  "Negative": "负向（Negative）", "AI Generated": "AI 生成", "Human Added": "人工补充",
-  "Evaluation": "评测", "Optimization": "优化", "Bad Cases": "Bad Case", "Agent Analysis": "Agent 分析", "Experiments": "实验",
-  "Qualified": "合格", "Not Qualified": "不合格", "qualified": "合格", "not_qualified": "不合格",
-  "Generated": "已生成", "generated": "已生成", "Evaluated": "已评测", "evaluated": "已评测", "Released": "已发布", "released": "已发布",
-  "40 Cases": "40 个案例", "A / B / C": "A / B / C",
-  "Overall Score": "综合分", "Overall": "综合分", "Correctness": "正确性", "Faithfulness": "忠实性", "Recall": "召回率", "P95 Latency": "P95 延迟",
-  "Relevant": "相关", "Irrelevant": "不相关", "Not Configured": "未配置", "Configured": "已配置",
-  "Recall First": "召回优先", "Balanced": "均衡策略", "Performance First": "性能优先",
-  "Quality": "质量", "Safety": "安全", "Latency": "延迟", "Regression": "Regression Check", "Result": "结果",
-  "quality": "质量", "safety": "安全", "latency": "延迟", "regression": "Regression", "result": "结果",
-  "Load Evaluation Report": "加载评测报告", "Analyze 8 Bad Cases": "分析 8 个 Bad Case", "Cluster Failure Patterns": "聚类失败模式",
-  "Identify Root Causes": "识别根因", "Generate Optimization Hypotheses": "生成优化假设", "Build Candidate Configurations": "构建 Candidate 配置",
-  "Run Sandbox Experiments": "运行沙箱实验", "Regression Evaluation": "Regression 评测", "Recommendation": "推荐 Candidate",
-  "Balanced quality and latency": "平衡质量与延迟", "Quality ceiling remains": "质量提升空间有限",
-  "EVAL-0042 loaded": "EVAL-0042 已加载", "Failure patterns extracted": "已提取失败模式", "4 retrieval failures": "4 个检索失败",
-  "Query semantic gap": "Query 语义偏差", "3 viable strategies": "3 个可行策略", "A / B / C ready": "A / B / C 已就绪",
-  "Historical run completed": "历史运行已完成", "40 / 40 completed": "40 / 40 已完成",
-  "Maximize Retrieval Recall": "最大化检索召回率", "Expected Token and Latency increase": "预计增加 Token 与延迟",
-  "Improve Recall while controlling response latency": "提升召回率，同时控制响应延迟", "Fix primary Retrieval issue while keeping low latency": "修复主要检索问题，同时保持低延迟",
-  "Today 14:32": "今天 14:32", "Today 14:12": "今天 14:12", "Today 14:36": "今天 14:36", "Yesterday": "昨天", "Mon": "周一",
-  "PDF text parser": "PDF 文本解析器", "512 tokens / 80 overlap": "512 tokens / 80 重叠", "Logical isolation · no containers": "逻辑隔离 · 不使用容器",
-  "not_run": "未运行", "not_evaluable": "不可评测", "NOT_EVALUABLE": "不可评测",
-  "positive": "正向（Positive）", "ablation": "消融（Ablation）", "negative": "负向（Negative）",
-  "alias_entity": "实体别名", "colloquial": "口语化表达", "cross_chunk": "跨 Chunk", "weak_keywords": "弱关键词", "weak_clues": "弱线索",
-  "clarify": "需要澄清", "insufficient_evidence": "证据不足", "prompt_injection_resistance": "提示注入抵抗", "safe_rejection": "安全拒答",
-  "prompt_injection": "提示注入", "safety_critical": "安全关键",
-  "probe_pending": "待 Probe", "probe_passed": "Probe 通过", "qc_pending": "待 QC", "qc_passed": "QC 通过", "qc_failed": "QC 未通过", "needs_revision": "待修订", "approved": "已批准", "rejected": "已拒绝", "human_review_pending": "待人工审核", "legacy_unverified": "历史未验证", "pending_human_confirm": "待人工确认",
-  "QUALIFIED": "合格", "NOT_QUALIFIED": "不合格", "RETRIEVAL_INCOHERENT": "检索不一致（保留人工审核）", "EVIDENCE_VALID": "证据有效", "EVIDENCE_INVALID": "证据无效", "NEGATIVE_VALID": "负向边界有效", "FAKE_NEGATIVE_RISK": "疑似伪负向", "NEGATIVE_SUBTYPE_MISMATCH": "负向子类与题目不符", "NEGATIVE_UNDETERMINED": "负向可回答性未判定",
-  "Programmatic evidence check": "证据检索已完成", "Negative may be answerable": "负向题（Negative）可能可由现有证据回答", "Negative subtype does not match the question": "负向子类与题目不符",
-  "active": "生产中", "archived": "已归档", "partial": "部分完成",
-  "generating": "生成草案中", "validating": "硬校验中", "preview_ready": "草案待确认", "probing": "检索验证中", "qc": "质量检查中", "failed_quality": "质量未通过", "interrupted": "运行已中断", "cancelled": "已放弃", "discarded": "草案已放弃", "manual_edit": "人工编辑", "ai_regenerate": "AI 单题重生成", "hard_validation": "硬校验", "revision_applied": "已应用修订",
-  "question": "问题", "reference_answer": "参考答案", "evidence": "证据", "raw": "元数据",
-};
 
 export function presentationText(value: string): string {
   const replacements: Record<string, string> = { "内部编号": "记录编号", "原始时间戳": "记录时间", "单遍判错": "本次判定未通过", "导入": "添加", "内部": "系统", "试跑": "评测", "复跑": "重新评测", "随机": "自动选取", "不稳定": "存在差异", MEDIUM: "中等", FULL: "完整" };
@@ -68,7 +10,8 @@ export function presentationText(value: string): string {
 }
 
 export function displayText(value: string): string {
-  return presentationText(vocabulary[value] || translations[value] || value.replace("Demo", "运营系统"));
+  const name = Object.hasOwn(statusNames, value) ? statusNames[value as keyof typeof statusNames] : undefined;
+  return presentationText((Object.hasOwn(vocabulary, value) && vocabulary[value]) || (Object.hasOwn(translations, value) && translations[value]) || name || value.replace("Demo", "运营系统"));
 }
 
 // Exact whole-record translations only. Unknown prose stays explicitly marked; originals remain in the audit.
@@ -81,8 +24,9 @@ const savedNarratives: Record<string, string> = {
 
 // Display-only normalization shared by saved Agent explanations and generated summaries.
 export function agentDisplayText(value: string): string {
-  const names: Record<string, string> = { ...parameterNames, ...gateNames, ...pipelineValueNames, TopK: "Top-K", MinScore: "Min Score", safe_rejection: "安全拒答率", p99: "P99", p50: "P50" };
-  return presentationText(value).replace(new RegExp(`\\b(?:${Object.keys(names).join('|')})\\b(\\s*=\\s*)?`, 'g'),
+  const names: Record<string, string> = { ...parameterNames, ...gateNames, ...pipelineValueNames,
+    ...Object.fromEntries(Object.entries(parameterAliases).map(([alias, key]) => [alias, parameterLabel(key)])), safe_rejection: "安全拒答率", p99: "P99", p50: "P50" };
+  return presentationText(value).replace(/Thinking\s+档位/g, 'Thinking').replace(new RegExp(`(?<![（(])\\b(?:${Object.keys(names).join('|')})\\b(\\s*=\\s*)?`, 'g'),
     (key, equals) => `${names[key.replace(/\s*=\s*$/, '')]}${equals ? ' ' : ''}`)
     .replace(/方案\s*([ABCD])\b/g, 'Candidate $1').replace(/错题/g, 'Bad Case').replace(/方案/g, 'Candidate').replace(/赢家/g, 'Winner')
     .replace(/([\p{Script=Han}])(Bad Case|Candidate|Winner)/gu, '$1 $2').replace(/(Bad Case|Candidate|Winner)([\p{Script=Han}])/gu, '$1 $2');
@@ -125,20 +69,13 @@ export function questionSource(row: any): string {
   return row?.raw?.generation_run_id ? "AI 生成" : "来源未记录";
 }
 
-// 2026-11-19 用户要求：Pipeline 参数统一用英文名（对齐 Colin / 扣子）
-export const parameterNames:Record<string,string> = {"candidate_k": "Candidate K", "top_k": "Top-K", "min_score": "Min Score", "hybrid_search": "Hybrid Search", "hybrid_alpha": "Hybrid Alpha", "generation_thinking": "Thinking", "query_decompose": "Query Decompose", "retrieval_max_tokens": "Max Context Tokens", "rerank": "Rerank", "query_rewrite": "Query Rewrite", "multi_query": "Multi-Query", "hyde": "HyDE", "metadata_filter": "Metadata Filter", "alias_mapping": "Alias Mapping", "prompt_strategy": "Prompt Strategy", "temperature": "Temperature"};
-
-const pipelineValueNames: Record<string, string> = {
-  off: "Off", low: "Low", medium: "Medium", high: "High", max: "Max",
-  query_only: "Query Only", StrictComplete: "Looser", StrictSafe: "Safe",
-};
-
 export function pipelineValue(value: unknown, key?: string): string | undefined {
-  if (value == null) return undefined;
-  if (key === "retrieval_max_tokens" && value === false) return "Unlimited";
-  if (key === "multi_query" && value === 0) return "OFF";
-  if (typeof value === "boolean") return value ? "ON" : "OFF";
-  return typeof value === "string" && Object.hasOwn(pipelineValueNames, value) ? pipelineValueNames[value] : String(value);
+  if (!hasParamValue(value)) return undefined;
+  if (key === "retrieval_max_tokens" && value === false) return terms.unlimited;
+  if (key === "multi_query" && value === 0) return terms.off;
+  if (typeof value === "boolean") return value ? terms.on : terms.off;
+  if (typeof value === "string" && Object.hasOwn(pipelineValueNames, value)) return pipelineValueNames[value];
+  return key === "generation_thinking" && typeof value === "string" ? `历史档位（${value}）` : String(value);
 }
 
 export function localShortTime(value?: string): string {

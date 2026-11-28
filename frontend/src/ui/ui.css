@@ -76,24 +76,18 @@ td { border-bottom-color: var(--ui-rule-2); }
 .ui-status.good { background: var(--ui-green-tint); color: var(--ui-green); }
 .ui-status.bad { background: var(--ui-red-tint); color: var(--ui-red); }
 .ui-status.navy { background: var(--ui-neutral-mark); color: var(--ui-navy-2); }
-.ui-status.solid { background: var(--ui-navy); color: var(--ui-surface); }
-.ui-status.amber { background: var(--ui-amber-tint); color: var(--ui-amber); }
 .ui-status.live::before { animation: ui-pulse 1.6s ease-in-out infinite; }
 @keyframes ui-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* —— QuestionBadge：Q04 —— */
-.ui-q { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; border: 1px solid transparent; cursor: default; }
-.ui-q.is-fixed { background: var(--ui-green-tint); color: var(--ui-green); }
-.ui-q.is-broken { background: var(--ui-red-tint); color: var(--ui-red); }
-.ui-q.is-open { background: var(--ui-surface); color: var(--ui-ink-2); border-color: var(--ui-rule); }
-.ui-q.is-neutral { background: var(--ui-rule-2); color: var(--ui-ink-2); }
+.ui-q { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 22px; padding: 0 4px; font-size: var(--ui-fs-body); font-weight: 650; font-variant-numeric: tabular-nums; cursor: default; }
+
 .ui-q:focus-visible { outline: 2px solid var(--ui-navy-3); outline-offset: 2px; }
 .ui-q-list { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 
 /* —— ParamChip：Candidate K 12 → 24 —— */
-.ui-param { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ui-rule); border-radius: var(--ui-r-pill); padding: 4px 11px; font-size: 12.5px; color: var(--ui-ink-2); background: var(--ui-surface); white-space: nowrap; }
+.ui-param { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-fs-body); color: var(--ui-ink-2); }
 .ui-param b { color: var(--ui-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-.ui-param.key { border-color: var(--ui-green); background: var(--ui-green-tint); }
 .ui-param.key small { color: var(--ui-green); font-weight: 650; font-size: 11px; }
 
 /* —— RunProgressPanel：右下角运行浮窗 —— */
@@ -372,7 +366,7 @@ td { border-bottom-color: var(--ui-rule-2); }
 .ui-status.navy::before, .ui-status.solid::before { background: currentColor; }
 
 /* 题号：灰底 + 小圆点 */
-.ui-q, .ui-q.is-fixed, .ui-q.is-broken, .ui-q.is-open, .ui-q.is-neutral { background: var(--ui-rule-2); color: var(--ui-ink); border-color: transparent; gap: 5px; }
+.ui-q { color: var(--ui-ink); gap: var(--ui-space-1); }
 .ui-q.is-fixed::before, .ui-q.is-broken::before, .ui-q.is-open::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; }
 .ui-q.is-fixed::before { background: var(--ui-green); }
 .ui-q.is-broken::before { background: var(--ui-red); }
@@ -388,7 +382,6 @@ td { border-bottom-color: var(--ui-rule-2); }
 /* 焦点：Winner / 推荐 / 关键参数 / 选中 */
 .ui-evo-card.winner { border-color: var(--ui-accent); }
 .ui-evo-dot.win { background: var(--ui-accent); border-color: var(--ui-accent); }
-.ui-param.key { background: var(--ui-accent-tint); border-color: var(--ui-accent); }
 .ui-param.key small { color: var(--ui-accent); }
 .ui-rel-side.to { background: var(--ui-accent-tint); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
 .ui-rel-steps li.ok { background: var(--ui-rule-2); }

@@ -6,7 +6,7 @@ import { StoryDisclosure } from "../components/Storytelling";
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { errorMessage, identityKey, postJson } from "../api";
-import { Badge, ConclusionCard, CustomSelect, EmptyState } from "../ui/Primitives";
+import { ConclusionCard, CustomSelect, EmptyState } from "../ui/Primitives";
 import { readSession, writeSession } from "../session";
 import { ExecutionMetrics, ParameterDiff } from "../components/PipelineFields";
 import type { Citation, PipelinePreview } from "../types";
@@ -79,7 +79,7 @@ function AnswerCard({ scheme, run, onOpenCitation }: { scheme: Scheme; run: Run;
   useEffect(() => { if (run.status !== "running") return; const timer = window.setInterval(() => setNow(Date.now()), 100); return () => window.clearInterval(timer); }, [run.status]);
   const elapsed = run.startedAt == null ? "" : `${((run.durationMs ?? Math.max(0, now - run.startedAt)) / 1000).toFixed(1)}s`;
   const result: any = run.result;
-  return <article className={`experiment-answer-card ${scheme.id === "baseline" ? "compare-baseline" : "compare-production"}`}><div className="answer-card-header"><Badge tone="neutral">{run.label || scheme.label}</Badge><span className={run.status || "waiting"}>{run.status === "running" ? `等待 · ${elapsed}` : run.status === "completed" ? "已完成" : run.status === "failed" ? "失败" : "等待运行"}</span></div>
+  return <article className={`experiment-answer-card ${scheme.id === "baseline" ? "compare-baseline" : "compare-production"}`}><div className="answer-card-header"><span className="muted">{run.label || scheme.label}</span><span className={run.status || "waiting"}>{run.status === "running" ? `等待 · ${elapsed}` : run.status === "completed" ? "已完成" : run.status === "failed" ? "失败" : "等待运行"}</span></div>
     <div className="answer-scroll">{run.error ? <p className="error-notice" role="alert">回答失败：{run.error}</p> : result ? <MarkdownAnswer text={result.answer} final={result.retrieval_trace?.final ?? result.evidence ?? []} /> : <p className="muted">点击运行后显示实际回答。</p>}</div>
     <div className="answer-evidence">{result?.evidence?.length ? result.evidence.map((item: Citation) => <button className="document-link" key={item.chunk_id} onClick={() => onOpenCitation(item)}>{item.document} · P.{item.page_start}</button>) : result ? <span className="muted">本次回答未返回可定位 Evidence。</span> : null}</div>
     <footer className="answer-metrics-footer"><ExecutionMetrics compact metrics={{latency_ms:result?.latency_ms}} /></footer>

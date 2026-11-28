@@ -2,13 +2,15 @@ import { IconLabel } from "../ui/icons";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { errorMessage, postJson } from "../api";
-import { LoadingSkeleton, Badge, Section, ParamChip } from "../ui/Primitives";
+import { LoadingSkeleton, Section, ParamChip } from "../ui/Primitives";
 import { pipelineCached, pipelineFetch, pipelineIdentity, invalidatePipeline } from "../pipelineCache";
-import { Drawer } from "../components/Dialog";
-import { formatValue, parameterNames, searchSpaceHelp, SearchSpaceTable } from "../components/PipelineFields";
+import { DrawerShell } from "../components/Dialog";
+import { formatValue, searchSpaceHelp, SearchSpaceTable } from "../components/PipelineFields";
 
 import { ParamGrid, type ParamGroup } from "../ui/settings/ParamGrid";
 import { HoverCard } from "../ui/HoverCard";
+import { diffParams } from "../presentation/format";
+import { parameterLabel } from "../presentation/terms";
 
 const settingsGroups: Record<string, string[]> = {
   Query: ["query_rewrite", "multi_query", "hyde", "query_decompose"],
@@ -53,19 +55,19 @@ export function SettingsPage({ data }: { data: any }) {
   return <PageShell className="page settings-page" page="settings" actions={<button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button>}>
     {error && <p className="error-notice" role="alert">{error}</p>}
     {!pipeline && !error ? <LoadingSkeleton label="正在读取 Pipeline 配置" /> : <>
-    <Section title={<IconLabel name="data">技术选型</IconLabel>} action={<Badge>固定</Badge>}><dl className="frozen-facts">{facts.filter(([, value]) => value != null && value !== "").map(([name, value]) => <div key={String(name)}><dt>{name}</dt><dd>{name === "索引" && /FAISS/i.test(String(value)) ? "FAISS 向量索引" : String(value)}</dd></div>)}</dl></Section>
-    <Section title={<IconLabel name="pipeline">Agent 可选参数</IconLabel>} action={<Badge tone="accent">{pipeline?.rules?.agent?.tunable?.length ?? Object.keys(contract).length} 项可调参数</Badge>}>
+    <Section title={<IconLabel name="data">技术选型</IconLabel>} action={<span className="muted">固定</span>}><dl className="frozen-facts">{facts.filter(([, value]) => value != null && value !== "").map(([name, value]) => <div key={String(name)}><dt>{name}</dt><dd>{name === "索引" && /FAISS/i.test(String(value)) ? "FAISS 向量索引" : String(value)}</dd></div>)}</dl></Section>
+    <Section title={<IconLabel name="pipeline">Agent 可选参数</IconLabel>} action={<span className="muted">{pipeline?.rules?.agent?.tunable?.length ?? Object.keys(contract).length} 项可调参数</span>}>
 
       {!pipeline?.baseline_config && <p className="muted">新 Baseline 待评测｜当前配置草稿 以已确认的 Baseline 默认配置作为起点</p>}
       {pipeline?.draft_stale && <p className="error-notice">已保存草稿的基准已变化，请重新核对并保存。</p>}
       <ParamGrid groups={Object.entries(settingsGroups).map(([name, keys], index) => ({
         name, icon: (["target", "data", "layers", "thinking"] as const)[index],
         items: keys.filter(key => key === "temperature" ? pipeline?.fixed_parameters?.temperature !== undefined : contract[key]).map(key => key === "temperature" ? {
-          key, label: parameterNames[key], options: [],
+          key, label: parameterLabel(key, true), options: [],
           value: pipeline.fixed_parameters.temperature,
           fixedValue: formatValue(pipeline.fixed_parameters.temperature),
         } : ({
-          key, label: parameterNames[key],
+          key, label: parameterLabel(key, true),
           note: searchSpaceHelp(key, contract[key]),
           options: contract[key].allowed.filter((value: any) => key !== "top_k" || value <= draft.candidate_k).map((value: any) => ({ value, label: formatValue(value, key) })),
           value: draft[key], baseline: baseline[key], online: published ? onlineConfig?.[key] : undefined,
@@ -74,13 +76,13 @@ export function SettingsPage({ data }: { data: any }) {
       })) as ParamGroup[]} onChange={change} legend={{baseline: pipeline?.baseline_config ? changed.length ? "白底：当前草稿；灰点：Baseline 起点" : "白底：Baseline 起点" : undefined, online: published ? "蓝点：当前线上" : undefined}} />
       {(changed.length > 0 || pipeline?.config_draft) && <div className="pipeline-draft-actions">
         <span role="status">{changed.length} 项已修改{pipeline?.config_draft && !pipeline.draft_stale ? " · 配置草稿已保存" : ""}</span>
-        <div className="pipeline-draft-chips">{changed.map(key => <ParamChip key={key} label={parameterNames[key] || key} from={formatValue(base[key], key)} to={formatValue(draft[key], key)} />)}</div>
+        <div className="pipeline-draft-chips">{diffParams(base, draft).filter(({key}) => changed.includes(key)).map(({key, before, after}) => <ParamChip key={key} label={parameterLabel(key)} from={formatValue(before, key)} to={formatValue(after, key)} />)}</div>
         <HoverCard content="保存后需运行新的 Baseline 才会成为评测基线。Candidate 使用独立实验配置。"><span tabIndex={0} aria-label="草稿生效说明">ⓘ</span></HoverCard>
         <button className="secondary ui-btn-danger" disabled={busy} onClick={() => void save(true)}>放弃修改</button><button className="primary" disabled={busy || !changed.length} onClick={() => void save()}>保存草稿</button>
       </div>}
     </Section>
 
     </>}
-    <Drawer showCloseFooter={false} open={spaceOpen} onOpenChange={setSpaceOpen} title="可选参数范围" className="parameter-space-drawer"><div className="drawer-body">{!pipeline && !error ? <LoadingSkeleton label="正在读取参数说明" /> : <SearchSpaceTable contract={contract} baseline={baseline} />}</div></Drawer>
+    <DrawerShell open={spaceOpen} onOpenChange={setSpaceOpen} title="可选参数范围" className="parameter-space-drawer"><div className="drawer-body">{!pipeline && !error ? <LoadingSkeleton label="正在读取参数说明" /> : <SearchSpaceTable contract={contract} baseline={baseline} />}</div></DrawerShell>
   </PageShell>;
 }

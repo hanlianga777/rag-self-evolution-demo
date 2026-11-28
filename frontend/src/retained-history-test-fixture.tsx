@@ -7,9 +7,9 @@ const handlers = vi.hoisted(() => new Map<string, (open: boolean) => void>());
 vi.mock('./components/Dialog', async importOriginal => {
   const actual = await importOriginal<typeof import('./components/Dialog')>();
   const { createElement } = await import('react');
-  return { ...actual, Drawer: (props: Parameters<typeof actual.Drawer>[0]) => {
+  return { ...actual, DrawerShell: (props: Parameters<typeof actual.DrawerShell>[0]) => {
     handlers.set(props.title, props.onOpenChange);
-    return createElement(actual.Drawer, props);
+    return createElement(actual.DrawerShell, props);
   } };
 });
 export async function openRetainedHistory(kind: 'golden' | 'agent' = 'golden') {

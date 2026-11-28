@@ -19,7 +19,7 @@ it('shows the full Baseline diff and keeps the inherited configuration provenanc
  expect(inherited).toBeTruthy();expect(inherited.textContent).toContain('Tiered');
  const change=[...card.querySelectorAll('.candidate-summary-row')].find(p=>p.querySelector('dt')?.textContent==='改了什么')!;
  expect(change.textContent).toContain('4 → 6');expect(change.textContent).toContain('Grounded → Tiered');
- expect(change.textContent).toContain('Max → High');
+ expect(change.textContent).toContain('历史档位（max） → 高');
 });
 it('uses the complete Baseline diff in timeline parameters and avoids single-parameter attribution for inherited bundles',async()=>{
  const {candidateView,topKLessonEvidence}=await import('./ui/evolution/model');

@@ -1,6 +1,7 @@
+import { DrawerSection } from "../ui/Primitives";
 import { currentQualification } from '../candidateQualification';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Drawer } from './Dialog';
+import { DrawerShell } from './Dialog';
 import { getJson, errorMessage } from '../api';
 import {shortQuestionId, schemeName, storyText} from './EvolutionStory';
 import {formatValue, parameterNames} from './PipelineFields';
@@ -109,10 +110,10 @@ export function RoundNarrative({ experiment, round, onOpen }: {
       {saved?.prediction_comparison ? <PredictionComparison experiment={experiment} comparison={saved.prediction_comparison} summaryOnly/>
         : <p>按检索与生成方向的预测对照{notSaved}。</p>}
     </section>
-    <Drawer open={open} onOpenChange={setOpen} title={`第 ${round} 轮 · 证据与原始记录`}
+    <DrawerShell open={open} onOpenChange={setOpen} title={`第 ${round} 轮 · 证据与原始记录`}
       className="workbench-drawer">
       {open && <RoundEvidence experiment={experiment} round={round} strategy={strategy} saved={saved} />}
-    </Drawer>
+    </DrawerShell>
   </section>;
 }
 
@@ -134,16 +135,16 @@ function RoundEvidence({ experiment, round, strategy, saved }: { experiment: any
     {strategy?.bad_case_summary?.focus && <section><h3>本轮重点原文</h3><p>{strategy.bad_case_summary.focus}</p></section>}
     {strategy?.bad_case_summary?.conclusions?.length > 0 && <section><h3>错因证据</h3>
       {strategy.bad_case_summary.conclusions.map((row: any) => <p key={row.id}>{row.conclusion}</p>)}</section>}
-    <details><summary>查看原始 JSON</summary>
+    <DrawerSection technical title="查看原始 JSON">
       {strategy && <pre className="round-raw">{JSON.stringify(strategy, null, 2)}</pre>}
       {saved?.review && <pre className="round-raw">{JSON.stringify(saved.review, null, 2)}</pre>}
       {!strategy && !saved?.review && <p>{notSaved}</p>}
-    </details>
-    <details><summary>{trace?.id ? `原始 Agent Trace ${trace.id}` : '原始 Agent Trace'}</summary>
+    </DrawerSection>
+    <DrawerSection technical title={trace?.id ? `原始 Agent Trace ${trace.id}` : '原始 Agent Trace'}>
       {error ? <p role="alert">读取失败。{error}</p> : trace?.status === 'saved'
         ? <pre className="round-raw">{JSON.stringify(trace.result, null, 2)}</pre>
         : <p>{trace ? notSaved : '正在读取'}</p>}
-    </details>
+    </DrawerSection>
   </div>;
 }
 

@@ -123,7 +123,7 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
       gates={typeof finalResult?.gates?.passed_count === "number" && typeof finalResult?.gates?.total === "number" ? {passed: finalResult.gates.passed_count, total: finalResult.gates.total} : null}
       p99={pair("latency_p99_seconds")} p50={pair("latency_p50_seconds")} safeRefusal={pair("safe_rejection_rate")}
       budget={Number.isFinite(budget?.used) && Number.isFinite(budget?.max) ? budget : null}
-      status={{kind: currentReleased ? "released" : readyToRelease ? "pending_release" : sandboxRunning ? "running" : "waiting",
+      status={{kind: currentReleased ? "released" : readyToRelease ? "pending_release" : sandboxRunning ? "running" : undefined,
         candidate: currentReleased ? candidateName : readyToRelease ? candidateName : next[1],
         online: currentReleased ? undefined : released ? productionName(production) : "Baseline（初始配置）"}}
       primaryAction={{label: primaryLabel, onClick: () => { if(currentReleased) location.hash="verification?tab=compare"; else navigate(next[2]); }}} flow={flow} />

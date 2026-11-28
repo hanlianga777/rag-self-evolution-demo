@@ -14,6 +14,28 @@ const referenceLabel = /(^|\n|<(?:p|div|li|br)\s*\/?>)([^\S\n]*(?:\d+[.、)）](
 const boundaryLabel = /(^|\n|<(?:p|div|li|br)\s*\/?>)([^\S\n]*(?:#{1,6}[^\S\n]+)?)(?:\*\*|__)?(?:证据边界|资料边界|未确认条件)[^\S\n]*(?:\*\*|__)?[：:](?:\*\*|__)?[^\S\n]*/gi;
 const warning = /^(?:\*\*|__)?(?:注意|警告|危险|提醒)(?:\*\*|__)?\s*[：:]/;
 
+const tableHint = '原文为表格，可在知识库查看';
+const tableFallback = (source: string, key: string | number) => <div className="rich-table-fallback" key={key}>
+  <div className="rich-table-source">{source}</div><p className="muted">{tableHint}</p>
+</div>;
+const tableRows = (line: string) => line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim().replaceAll('\\|', '|'));
+const tableRule = (line: string) => /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(line) && line.includes('|');
+const flatTable = (line: string) =>
+  /(?:^|[；;])\s*定期[^=＝；;]{0,24}[=＝][^；;]*[；;]\s*每\s*12\s*个月[^=＝；;]{0,12}[=＝]/.test(line) ||
+  /^\s*\d+\s*\|\s*[^=＝|；;]{1,24}[=＝].*?[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
+
+function markdownTable(lines: string[], key: number): ReactNode {
+  const [header, rule, ...body] = lines.map(tableRows);
+  if (!rule || !tableRule(lines[1]) || [rule, ...body].some(row => row.length !== header.length)) {
+    return tableFallback(lines.join('\n'), key);
+  }
+  return <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">
+    <table className="rich-table"><thead><tr>{header.map((cell, index) => <th scope="col" key={index}>{inline(cell)}</th>)}</tr></thead>
+      <tbody>{body.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{inline(cell)}</td>)}</tr>)}</tbody>
+    </table>
+  </div>;
+}
+
 function markdown(text: string, expandSteps: boolean): ReactNode[] {
   // Only split a run that starts at 1 and continues sequentially. Numbers inside
   // decimals, model names, versions and chapter references are not list markers.
@@ -29,6 +51,18 @@ function markdown(text: string, expandSteps: boolean): ReactNode[] {
     while (cursor < lines.length) {
       const line = lines[cursor];
       if (!line.trim()) { cursor++; continue; }
+      if (flatTable(line)) {
+        const start = cursor++;
+        while (cursor < lines.length && flatTable(lines[cursor])) cursor++;
+        result.push(tableFallback(lines.slice(start, cursor).join('\n'), result.length));
+        continue;
+      }
+      if (line.includes('|') && lines[cursor + 1] && (tableRule(lines[cursor + 1]) || /^\s*\|.+\|\s*$/.test(line) && /^\s*\|.+\|\s*$/.test(lines[cursor + 1]))) {
+        const start = cursor++;
+        while (cursor < lines.length && lines[cursor].trim() && /(?<!\\)\|/.test(lines[cursor])) cursor++;
+        result.push(markdownTable(lines.slice(start, cursor), result.length));
+        continue;
+      }
       const match = line.match(marker);
       if ((line.match(/^\s*/)?.[0].length || 0) < indent) break;
       if (match) {
@@ -58,43 +92,106 @@ function markdown(text: string, expandSteps: boolean): ReactNode[] {
 }
 
 
+const allowed = new Set(['p', 'div', 'br', 'ol', 'ul', 'li', 'strong', 'b', 'em', 'i', 'code', 'blockquote',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'sup', 'sub', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col']);
+const discarded = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template']);
+
+function inertHtml(source: string) {
+  const template = document.createElement('template');
+  template.innerHTML = source;
+  return template.content;
+}
+
 function parseAnswer(text: string, expandSteps: boolean): ReactNode[] {
-  if (!/<\/?[a-z][^>]*>/i.test(text)) return markdown(text, expandSteps);
-  const document = new DOMParser().parseFromString(text, 'text/html');
-  const allowed = new Set(['p', 'div', 'br', 'ol', 'ul', 'li', 'strong', 'b', 'em', 'i', 'code', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span']);
-  function node(value: Node, index: number): ReactNode {
+  const fragments: ReactNode[] = [];
+  const inlineNode = (value: Node, index: number): ReactNode => {
     if (value.nodeType === 3) {
-      const text = value.textContent || '';
-      return ['BODY', 'P', 'DIV', 'LI', 'BLOCKQUOTE'].includes(value.parentElement?.tagName || '') && /(?:^|[\n：:])\s*(?:\d+[.、)）](?!\d)|[-*+]\s|#{1,6}\s)/.test(text) ? markdown(text, expandSteps) : inline(text);
+      const source = value.textContent || '';
+      return !value.parentElement || ['P', 'DIV', 'LI', 'BLOCKQUOTE'].includes(value.parentElement.tagName)
+        ? /(?:^|[\n：:])\s*(?:\d+[.、)）](?!\d)|[-*+]\s|#{1,6}\s)|\n[^\n]*\||定期[^=＝；;]{0,24}[=＝]/.test(source)
+          ? markdown(source, expandSteps) : inline(source)
+        : inline(source);
     }
     if (value.nodeType !== 1) return null;
-    const element = value as HTMLElement, tag = element.tagName.toLowerCase();
-    if (['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'].includes(tag)) return null;
-    const children = Array.from(element.childNodes).map(node);
+    const element = value as HTMLElement, tag = element.localName;
+    if (discarded.has(tag)) return null;
+    const children = Array.from(element.childNodes).map(inlineNode);
     if (tag === 'a') return <span key={index}>{children}{element.getAttribute('href') && `（${element.getAttribute('href')}）`}</span>;
     if (tag === 'img') return <span key={index}>{element.getAttribute('alt') || ''}</span>;
     if (!allowed.has(tag)) return <Fragment key={index}>{children}</Fragment>;
     const safeTag = /^h\d$/.test(tag) ? 'h5' : tag === 'p' ? 'div' : tag;
-    return createElement(safeTag, { key: index, ...(tag === 'ol' && /^\d+$/.test(element.getAttribute('start') || '') ? { start: Number(element.getAttribute('start')) } : {}) }, ...(tag === 'br' ? [] : children));
+    const numericAttributes = tag === 'ol' ? {start: 'start'} : ['th', 'td'].includes(tag) ? {colspan: 'colSpan', rowspan: 'rowSpan'} : tag === 'col' || tag === 'colgroup' ? {span: 'span'} : {};
+    const props: Record<string, unknown> = {key: index};
+    for (const [attribute, prop] of Object.entries(numericAttributes)) {
+      const number = element.getAttribute(attribute);
+      if (prop && number && /^\d{1,4}$/.test(number)) props[prop] = Number(number);
+    }
+    if (tag === 'table') props.className = 'rich-table';
+    return createElement(safeTag, props, ...(['br', 'col'].includes(tag) ? [] : children));
+  };
+
+  function addText(source: string) {
+    if (!source.trim()) return;
+    // Keep inline HTML and Markdown in the same paragraph, including table cells.
+    if (!/<\/?(?!sup\b|sub\b)[a-z][^>]*>/i.test(source)) {
+      const tokens: ReactNode[] = [];
+      const marked = source.replace(/<(sup|sub)(?:\s[^>]*)?>([^<>]*)<\/\1\s*>/gi, (raw: string) => {
+        tokens.push(inlineNode(inertHtml(raw).firstChild!, tokens.length));
+        return `\uE010${tokens.length - 1}\uE011`;
+      });
+      const restore = (node: ReactNode): ReactNode => {
+        if (typeof node === 'string') return node.split(/(\uE010\d+\uE011)/).map((part, index) => /^\uE010\d+\uE011$/.test(part)
+          ? <Fragment key={index}>{tokens[Number(part.slice(1, -1))]}</Fragment> : part);
+        if (Array.isArray(node)) return Children.map(node, restore);
+        return isValidElement<{children?: ReactNode}>(node) && node.props.children != null ? cloneElement(node, {}, restore(node.props.children)) : node;
+      };
+      const blocks = markdown(marked, expandSteps);
+      fragments.push(...(tokens.length ? Children.toArray(Children.map(blocks, restore)) : blocks));
+      return;
+    }
+    fragments.push(...Array.from(inertHtml(source).childNodes).map(inlineNode));
   }
-  return Array.from(document.body.childNodes).map(node);
+
+  // Remove active elements before looking for table boundaries.
+  text = text.replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
+  let end = 0;
+  for (const match of text.matchAll(/<table\b[^>]*>[\s\S]*?(?:<\/table\s*>|$)/gi)) {
+    addText(text.slice(end, match.index));
+    const raw = match[0], fragment = inertHtml(raw);
+    const table = fragment.querySelector('table');
+    const valid = /<\/table\s*>$/i.test(raw) && !!table && table.rows.length > 0 &&
+      [...table.rows].every(row => row.cells.length > 0) &&
+      [...fragment.childNodes].every(node => node === table || node.nodeType === 8 || node.nodeType === 3 && !node.textContent?.trim()) &&
+      !table.querySelector('table');
+    const key = fragments.length;
+    fragments.push(valid && table
+      ? <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">{inlineNode(table, 0)}</div>
+      : tableFallback(raw, key));
+    end = match.index + raw.length;
+  }
+  addText(text.slice(end));
+  return Children.toArray(fragments);
 }
 
 const textOf = (node: ReactNode): string => typeof node === 'string' || typeof node === 'number' ? String(node) :
   isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : Array.isArray(node) ? node.map(textOf).join('') : '';
 
 /** Format saved text without inferring a conclusion or changing the source. */
-export function answerMarkup(text: string, mode?: 'model' | 'reference') {
+export function answerMarkup(text: string, mode?: 'model' | 'reference' | 'evidence') {
   if (mode === 'reference') text = text.replace(referenceLabel, '$1$2');
   if (mode === 'model') text = text.replace(boundaryLabel, '$1$2');
+  if (mode === 'evidence' && !/[<|*_`]|^\s*(?:#{1,6}\s|>|\d+[.、)）]\s|[-+]\s)/m.test(text) && !text.split('\n').some(flatTable)) {
+    return <div className="case-answer rich-evidence-text">{text}</div>;
+  }
   const blocks = parseAnswer(text, !mode);
-  if (!mode) return <div className="case-answer">{blocks}</div>;
+  if (!mode || mode === 'evidence') return <div className="case-answer">{blocks}</div>;
   let opening = true;
   const structure = (block: ReactNode): ReactNode => {
     const value = textOf(block).trim();
     if (!value) return block;
     const element = isValidElement<{ children?: ReactNode; className?: string }>(block) ? block : null;
     const children = element ? element.props.children : block;
+    if (element?.props.className?.startsWith('rich-table-')) return block;
     const list = element?.type === 'ol' || element?.type === 'ul';
     if (list) return cloneElement(element, {}, Children.map(children, structure));
     // Safe HTML can wrap Markdown blocks inside a div or list item.

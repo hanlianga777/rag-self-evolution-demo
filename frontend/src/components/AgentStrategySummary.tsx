@@ -1,7 +1,9 @@
 import { currentQualification, formerQualification, qualificationWord } from '../candidateQualification';
 import { currentRoot } from './EvaluationDiagnosis';
 import { schemeName, shortQuestionId, storyText } from './EvolutionStory';
-import { formatValue, parameterNames } from './PipelineFields';
+import { formatValue } from './PipelineFields';
+import { diffParams } from '../presentation/format';
+import { parameterLabel } from '../presentation/terms';
 import { Section } from '../ui/Primitives';
 
 const layerNames: Record<string, string> = {
@@ -40,16 +42,12 @@ function parameterChanges(candidate: any, baseline: Record<string, unknown>) {
   const after = candidate.config ?? reasoning.changed_parameters_vs_baseline ?? {
     ...reasoning.inherited_parameters, ...reasoning.changed_parameters,
   };
-  const keys = [...new Set([
-    ...Object.keys(parameterNames).filter(key => key in before),
-    ...Object.keys(reasoning.changed_parameters_vs_baseline || reasoning.changed_parameters || {}),
-  ])].filter(key => key in after && JSON.stringify(before[key]) !== JSON.stringify(after[key]));
-  return keys.map(key => ({ key, from: before[key], to: after[key] }));
+  return diffParams(before, after).map(({ key, before, after }) => ({ key, from: before, to: after }));
 }
 
 function changesText(candidate: any, baseline: Record<string, unknown>, changes = parameterChanges(candidate, baseline)) {
   if (changes.length) return changes.map(({ key, from, to }) =>
-    `${parameterNames[key] || key} ${from == null || to == null ? formatValue(to, key) : `${formatValue(from, key)} → ${formatValue(to, key)}`}`).join('；');
+    `${parameterLabel(key)} ${formatValue(from, key)} → ${formatValue(to, key)}`).join('；');
   return Object.keys(baseline).length && Object.keys(candidate.config || {}).length ? '参数未变' : '参数变化未记录';
 }
 

@@ -1,5 +1,6 @@
 import { IconLabel } from "../icons";
-import { StatusBadge } from "../Primitives";
+import { fmtCount, fmtPercent } from "../../presentation/format";
+import { parameterLabel } from "../../presentation/terms";
 
 /**
  * Baseline 报告首屏。
@@ -15,14 +16,14 @@ export function BaselineHero({ gates, correct, total, badCount, layers, thinking
   const sum = stages.reduce((acc, item) => acc + item.seconds, 0) || 1;
   const sorted = [...stages].sort((a, b) => b.seconds - a.seconds);
   const generation = stages.find(item => item.label === '回答生成');
-  const pctOf = (item: Stage) => `${(item.share ?? item.seconds / sum * 100).toFixed(1)}%`;
+  const pctOf = (item: Stage) => fmtPercent(item.share != null ? item.share / 100 : sum ? item.seconds / sum : null);
   const allPassed = gates.passed === gates.total;
   return <section className="ui-bl" aria-label="Baseline 报告摘要">
     <div className="ui-bl-grid">
-      <div className="ui-bl-cell"><span><IconLabel name="gate">Hard Gate</IconLabel></span><strong className="ui-num">{gates.passed} / {gates.total}</strong><StatusBadge kind={allPassed ? "qualified" : "failed"} label={allPassed ? "全部通过" : "未全部通过"} /></div>
+      <div className="ui-bl-cell"><span><IconLabel name="gate">Hard Gate</IconLabel></span><strong className="ui-num">{fmtCount(gates.passed, gates.total)}</strong><small>{allPassed ? "全部通过" : "未全部通过"}</small></div>
       <div className="ui-bl-cell"><span><IconLabel name="correct">答对</IconLabel></span><strong className="ui-num">{correct} / {total}</strong><small>{badCount} 个 Bad Case</small></div>
       <div className="ui-bl-cell"><span><IconLabel name="layers">Bad Case 分层</IconLabel></span><div className="ui-bl-layers">{layers.map(item => <span key={item.label}>{item.label} <b className="ui-num">{item.count}</b></span>)}</div></div>
-      <div className="ui-bl-cell"><span><IconLabel name="thinking">Thinking</IconLabel></span><strong>{thinking ?? "—"}</strong><small className="ui-num">P50 {p50 != null ? `${p50.toFixed(1)} 秒` : "—"} · P99 {p99 != null ? `${p99.toFixed(1)} 秒` : "—"}</small></div>
+      <div className="ui-bl-cell"><span><IconLabel name="thinking">{parameterLabel("generation_thinking")}</IconLabel></span><strong>{thinking ?? "—"}</strong><small className="ui-num">P50 {p50 != null ? `${p50.toFixed(1)} 秒` : "—"} · P99 {p99 != null ? `${p99.toFixed(1)} 秒` : "—"}</small></div>
     </div>
     {stages.length > 0 && <div className="ui-bl-time">
       <div className="ui-bl-time-head"><span><IconLabel name="time">耗时构成</IconLabel></span></div>

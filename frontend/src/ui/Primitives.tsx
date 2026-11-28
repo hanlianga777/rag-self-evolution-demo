@@ -3,7 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { ClampText } from "./ClampText";
 import { displayText } from "../display";
 import { HoverCard } from "./HoverCard";
-import { Icon } from "./icons";
+import { statusNames, type StatusKind } from "../presentation/terms";
+export type { StatusKind } from "../presentation/terms";
 
 /* ------------------------------------------------------------------
  * StatTransition：前后对比数值，例如 44 → 48、42.2 → 36.7 秒
@@ -35,31 +36,15 @@ export function DeltaChip({ value, digits, unit = "", tone }: { value: number; d
   return <span className={`ui-delta ${tone}`}>{sign}{abs}{unit ? ` ${unit}` : ""}</span>;
 }
 
-/* ------------------------------------------------------------------
- * StatusBadge：已评测 / 合格 / 未通过 / 推荐 / 待发布 / 已发布 / 运行中 …
- * 规则：只有"合格""已发布"用绿色；"推荐""待发布"用藏青；失败用红色。
- * ------------------------------------------------------------------ */
-export type StatusKind = "evaluated" | "qualified" | "failed" | "recommended" | "pending_release" | "released" | "running" | "waiting" | "paused" | "stopped" | "completed" | "winner";
-
-const STATUS: Record<StatusKind, { label: string; tone: string; live?: boolean }> = {
-  evaluated: { label: "已评测", tone: "neutral" },
-  qualified: { label: "合格", tone: "good" },
-  failed: { label: "未通过", tone: "bad" },
-  recommended: { label: "推荐", tone: "navy" },
-  pending_release: { label: "待发布", tone: "navy" },
-  released: { label: "已发布", tone: "good" },
-  running: { label: "运行中", tone: "neutral", live: true },
-  waiting: { label: "等待中", tone: "amber" },
-  paused: { label: "已暂停", tone: "neutral" },
-  stopped: { label: "已停止", tone: "neutral" },
-  completed: { label: "已完成", tone: "neutral" },
-  winner: { label: "Winner", tone: "solid" },
+const statusTones: Record<StatusKind, string> = {
+  correct: "good", incorrect: "bad", qualified: "good", not_qualified: "bad",
+  not_run: "neutral", running: "navy live", completed: "neutral", paused: "neutral",
+  execution_failed: "bad", skipped: "neutral", recommended: "navy", recommended_pending_approval: "navy",
+  not_promoted: "neutral", pending_release: "navy", approved_pending_release: "navy", released: "good",
 };
 
-export function StatusBadge({ kind, label }: { kind: StatusKind; label?: string }) {
-  const item = STATUS[kind];
-  const glyph = kind === "winner" ? "winner" : kind === "recommended" ? "recommend" : kind === "released" ? "release" : null;
-  return <span className={`ui-status ${item.tone}${item.live ? " live" : ""}${glyph ? " has-icon" : ""}`}>{glyph && <Icon name={glyph} size={13} />}{label ?? item.label}</span>;
+export function StatusBadge({ kind }: { kind: StatusKind }) {
+  return <span className={`ui-status ${statusTones[kind]}`}>{statusNames[kind]}</span>;
 }
 
 /* ------------------------------------------------------------------
@@ -93,10 +78,6 @@ export function ParamChip({ label, from, to, keyParam = false, keyLabel = "本�
   </span>;
 }
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "bad" | "warning" | "accent" }) {
-  return <span className={`badge ${tone}`}>{children}</span>;
-}
-
 export function Metric({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return <div className="metric"><span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}</div>;
 }
@@ -111,11 +92,12 @@ export function Section({ title, action, children }: { title: ReactNode; action?
 }
 
 export function Status({ value }: { value: string }) {
-  const tone = /fail|rejected|not[\s_-]*qualified|needs_revision/i.test(value) ? "bad" : /pass|completed|indexed|released|reviewed|qualified|evaluated/i.test(value) ? "good" : /running|evaluating|queued/i.test(value) ? "accent" : /pending|human_review|not_run|not_evaluable|legacy/i.test(value) ? "warning" : "neutral";
-  return <Badge tone={tone}>{displayText(value)}</Badge>;
+  const normalized = value.toLowerCase().replaceAll(" ", "_");
+  const kind = normalized !== "running" && Object.hasOwn(statusNames, normalized) ? normalized as StatusKind : undefined;
+  return kind ? <StatusBadge kind={kind} /> : <span>{displayText(value)}</span>;
 }
 
-export function TableVerdict({ value, pass = "对", fail = "错" }: { value: boolean | null | undefined; pass?: string; fail?: string }) {
+export function TableVerdict({ value, pass = statusNames.correct, fail = statusNames.incorrect }: { value: boolean | null | undefined; pass?: string; fail?: string }) {
   return typeof value === "boolean" ? <span className={`ui-verdict ${value ? "ok" : "bad"}`}>{value ? pass : fail}</span> : <span className="muted">未判定</span>;
 }
 
@@ -228,11 +210,11 @@ export function ProgressBar({ value, max = 100, label, failed = false, threshold
   return <div className={`progress-track${failed ? " failed" : ""}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><span style={{ width: `${percent}%` }} />{threshold != null && max > 0 && <i className="progress-threshold" style={{ left: `${Math.max(0, Math.min(100, threshold / max * 100))}%` }} aria-label={`Hard Gate ${threshold}`} />}</div>;
 }
 
-export function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="drawer-section"><h3>{title}</h3>{children}</section>;
+export function DrawerSection({ title, children, technical = false }: { title?: string; children: ReactNode; technical?: boolean }) {
+  return technical
+    ? <details className="drawer-section drawer-section-technical"><summary>{title || "展开技术记录"}</summary>{children}</details>
+    : <section className="drawer-section"><h3>{title}</h3>{children}</section>;
 }
-
-export function DrawerFooter({ children }: { children: ReactNode }) { return <div className="detail-footer">{children}</div>; }
 
 export function EmptyState({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return <div className="empty-state"><p>{title}</p><p className="muted">{children}</p>{action}</div>;

@@ -57,7 +57,7 @@ it.each([
 ])('拼装五行首屏（%s）', async (_case, saved, basis) => {
   await mount({ ...saved, agent_strategies: { 1: strategy } }, [candidate]);
   expect([...document.querySelectorAll('.candidate-card-summary .summary-text')].map(line => line.textContent)).toEqual([
-    'Candidate A · 扩大召回', 'Candidate K 12 → 24；Top-K 4 → 6', '检索层 2 题：Q16、Q20', basis,
+    'Candidate A · 扩大召回', '候选召回数 12 → 24；最终保留数 4 → 6', '检索层 2 题：Q16、Q20', basis,
     '修好 Q16、Q20 · 新错 无 · 43/50 · 门槛 11/11',
   ]);
   expect(document.querySelector('.candidate-card details')?.textContent).toContain('检查靠后的证据');
@@ -73,7 +73,7 @@ it('汇总各轮和未运行的方案，只显示完成评测的成绩', async (
     '指标', 'Baseline', 'R1-A', 'R1-B', 'R1-C', 'R2-A', 'R2-B', 'R2-C', 'D',
   ]);
   expect([...table?.querySelectorAll('tbody tr:first-child td') ?? []].map(cell => cell.textContent)).toEqual([
-    '—', 'Candidate K 12 → 24；Top-K 4 → 6', '未运行', '未运行', '未运行', 'Candidate K 12 → 24；Top-K 4 → 6', '未运行', '未运行',
+    '—', '候选召回数 12 → 24；最终保留数 4 → 6', '未运行', '未运行', '未运行', '候选召回数 12 → 24；最终保留数 4 → 6', '未运行', '未运行',
   ]);
   expect([...table?.querySelectorAll('tbody tr') ?? []].slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent))).toEqual([
     ['10/11', '11/11', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
@@ -96,7 +96,7 @@ it('uses saved reassessments as the main A/B verdict and preserves the former ve
   }));
   await mount({}, reassessed);
   const verdicts = ['不合格 · 新错 Q22', '不合格 · 无修复'];
-  expect([...document.querySelectorAll('.candidate-card-header .badge')].map(node => node.textContent)).toEqual(verdicts);
+  expect([...document.querySelectorAll('.candidate-card-header .candidate-card-status')].map(node => node.textContent)).toEqual(verdicts);
   await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === '回归与推荐')!.click());
   const qualificationRow = document.querySelector('[aria-label="跨方案总表"] tbody tr:last-child');
   expect(qualificationRow?.textContent).toContain('不合格 · 新错 Q22');

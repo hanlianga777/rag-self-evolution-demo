@@ -32,10 +32,10 @@ it("shows only changed parameters on the release main screen and opens full conf
   await render(<VersionsPage data={{ versions: [production, { id: "baseline-v1", status: "archived", config: { prompt_strategy: "Grounded", rerank: false } }] }} />);
   expect(document.querySelector(".release-diff")?.textContent).toContain("Grounded");
   expect(document.querySelector(".release-diff")?.textContent).toContain("Abstention");
-  expect(document.querySelector(".page-content")?.textContent).not.toContain("Rerank");
+  expect(document.querySelector(".page-content")?.textContent).not.toContain("证据重排（rerank）");
   expect(document.querySelector(".release-panel-layout details")).toBeNull();
   await click("查看发布快照");
-  expect(document.querySelector(".drawer")?.textContent).toContain("Rerank");
+  expect(document.querySelector(".drawer")?.textContent).toContain("证据重排（rerank）");
   expect(document.querySelector(".drawer pre")).toBeNull();
 });
 

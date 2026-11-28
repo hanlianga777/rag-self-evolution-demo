@@ -23,7 +23,7 @@ export function ReleasePanel({ online, candidate, changes, results, steps, canRe
   return <section className="ui-rel" aria-label={released ? "已发布 Candidate" : "待发布 Candidate"}>
     <header className="ui-rel-head">
       <h2>{released ? "已发布 Candidate" : "待发布 Candidate"}</h2>
-      <StatusBadge kind={released ? "released" : formalDisqualified ? "failed" : candidate ? "pending_release" : "evaluated"} label={released ? "已发布" : formalDisqualified ? "正式资格未通过" : candidate ? "待发布" : "暂无推荐"} />
+      {released || formalDisqualified || candidate ? <StatusBadge kind={released ? "released" : formalDisqualified ? "not_qualified" : "pending_release"} /> : <span>暂无推荐</span>}
     </header>
 
     {candidate ? <>

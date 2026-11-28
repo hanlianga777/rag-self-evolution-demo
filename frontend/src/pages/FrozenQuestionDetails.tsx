@@ -1,7 +1,8 @@
+import { RichContent } from "../components/RichContent";
 import { useState } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { readableSourceName } from "../components/ComparisonAnswer";
-import { Badge, DrawerSection, TruncatedText } from "../ui/Primitives";
+import { DrawerSection, TruncatedText } from "../ui/Primitives";
 import { displayText, presentationText } from "../display";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { answerPageLocation } from "../components/StructuredAnswer";
@@ -85,11 +86,11 @@ export function FrozenQuestionDetails({ row, busy = false, onRun, frozen = true,
     {evidenceSections.map(([title, entries]) => entries.length > 0 && <DrawerSection key={title} title={title}>
       <div className="golden-evidence-scroll">{entries.map(({ chunk, count }, index) => <div className="golden-evidence" key={index}>
         <strong>{sourceLabel(chunk)}{title === "辅助引用" && ` · ${chunk.business_topic}`}{count > 1 && ` · 命中 ${count} 处`}</strong>
-        <div className="muted-prose"><TruncatedText lines={3}>{chunk.chunk_text || "暂无"}</TruncatedText></div>
+        <div className="muted-prose"><RichContent mode="evidence" text={chunk.chunk_text || "暂无"} /></div>
       </div>)}</div>
     </DrawerSection>)}
     {facts.length > 0 && <DrawerSection title="题目信息"><ul className="golden-question-facts">{facts.map(([label, value]) => <li key={label}><span className="muted">{label}：</span>{value}</li>)}</ul></DrawerSection>}
-    <DrawerSection title="质检结果"><div className="golden-quality-results quality-grid"><div className="golden-probe-result"><strong>Probe · {goldenQuality(row, "probe")}</strong><Badge tone={probePassed ? "good" : "warning"}>{probeExecutionFailed ? "未完成" : probePassed ? "通过" : row.probe_status === "needs_revision" ? "未通过" : "未运行"}</Badge><div className="muted-prose"><TruncatedText lines={3}>{probeExecutionFailed ? "执行情况" : "题目有效"}：{validityReason}</TruncatedText></div><div className="muted-prose"><TruncatedText lines={3}>召回观察：{retrievalReason}</TruncatedText></div><button className="primary" disabled={busy || !onRun} aria-description={!onRun ? "即将支持" : undefined} onClick={() => setQualityConfirm({ id: row.id, name: "probe" })}>运行 Probe</button></div><div><strong>QC · {typeof qc.score === "number" ? goldenScore(qc.score) : goldenQuality(row, "qc")}</strong><Badge tone={qcPassed ? "good" : "warning"}>{qcPassed ? "通过" : row.qc_status === "qc_failed" ? "未通过" : "未运行"}</Badge><div className="muted-prose"><TruncatedText lines={3}>{readable(qc.reason || (qcPassed ? "整卷质检通过，未发现需修改的问题。" : "保存记录未提供质检说明。"))}</TruncatedText></div><button className="primary" disabled={busy || !onRun || !probePassed} aria-description={!onRun ? "即将支持" : !probePassed ? "Probe 通过后可运行 QC" : undefined} onClick={() => setQualityConfirm({ id: row.id, name: "qc" })}>运行 QC</button></div></div></DrawerSection>
+    <DrawerSection title="质检结果"><div className="golden-quality-results quality-grid"><div className="golden-probe-result"><strong>Probe · {goldenQuality(row, "probe")}</strong><span className="muted">{probeExecutionFailed ? "未完成" : probePassed ? "通过" : row.probe_status === "needs_revision" ? "未通过" : "未运行"}</span><div className="muted-prose"><TruncatedText lines={3}>{probeExecutionFailed ? "执行情况" : "题目有效"}：{validityReason}</TruncatedText></div><div className="muted-prose"><TruncatedText lines={3}>召回观察：{retrievalReason}</TruncatedText></div><button className="primary" disabled={busy || !onRun} aria-description={!onRun ? "即将支持" : undefined} onClick={() => setQualityConfirm({ id: row.id, name: "probe" })}>运行 Probe</button></div><div><strong>QC · {typeof qc.score === "number" ? goldenScore(qc.score) : goldenQuality(row, "qc")}</strong><span className="muted">{qcPassed ? "通过" : row.qc_status === "qc_failed" ? "未通过" : "未运行"}</span><div className="muted-prose"><TruncatedText lines={3}>{readable(qc.reason || (qcPassed ? "整卷质检通过，未发现需修改的问题。" : "保存记录未提供质检说明。"))}</TruncatedText></div><button className="primary" disabled={busy || !onRun || !probePassed} aria-description={!onRun ? "即将支持" : !probePassed ? "Probe 通过后可运行 QC" : undefined} onClick={() => setQualityConfirm({ id: row.id, name: "qc" })}>运行 QC</button></div></div></DrawerSection>
 
   </div>
   {frozen && <p className="candidate-readonly-hint muted">题卷已冻结，只读</p>}

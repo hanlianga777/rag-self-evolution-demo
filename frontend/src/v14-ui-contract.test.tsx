@@ -6,7 +6,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { ExperimentPage } from "./pages/ExperimentPage";
-import { Drawer } from "./components/Dialog";
+import { DrawerShell } from "./components/Dialog";
 import { OverviewPage } from "./pages/OverviewPage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { VerificationPage } from "./pages/VerificationPage";
@@ -83,7 +83,7 @@ it.each([0, 1.25, null])("M4 Sandbox and release keep frozen estimated cost %s a
   const candidate = { id: "E1-A", status: "evaluated", config: {}, reasoning: { candidate_label: "A" }, result: { comparison_metrics: { token_cost: cost, token_cost_status: "Token Usage / Provider Cost unavailable", cost_estimation: cost == null ? { status: "unavailable", amount: null, reason: "usage_missing" } : { status: "estimated", amount: cost, currency: "USD", price_snapshot: { currency: "USD", version: "fixture-price-v1" }, calls: [{ model: "fixture-model", input_tokens: 5, output_tokens: 0, amount: cost, currency: "USD" }] } } } };
   const input = { ...data("B1"), optimization: { id: "E1", candidates: [candidate] } };
   await render(<EvolutionPage data={input} />); await clickText("进化路线");
-  const expected = cost == null ? "费用未采集 · Token Usage / Provider Cost unavailable" : `¥ ${(cost * 7.2).toFixed(2)}（估算费用）`;
+  const expected = cost == null ? "费用未采集 · Token Usage / Provider Cost unavailable" : `¥${(cost * 7.2).toFixed(2)}（估算费用）`;
   expect(document.querySelector(".sandbox-core-table")?.textContent).not.toContain("费用");
   await clickText("查看高级指标");
   if(cost==null) expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("费用未采集");else expect(document.querySelector('[role="dialog"]')?.textContent).toContain(expected);
@@ -114,7 +114,7 @@ it("M7 restores completed comparison on same-identity remount and rejects a diff
 
 it("M3 clean/save, cancel, content replacement and external close reset the Drawer contract", async () => {
   const change = vi.fn();
-  const drawer = (dirty: boolean, key: string, open = true) => <Drawer open={open} guardEdits editDirty={dirty} contentKey={key} title="Fixture 编辑" onOpenChange={change}><input defaultValue="草稿" /></Drawer>;
+  const drawer = (dirty: boolean, key: string, open = true) => <DrawerShell open={open} guardEdits editDirty={dirty} contentKey={key} title="Fixture 编辑" onOpenChange={change}><input defaultValue="草稿" /></DrawerShell>;
   await render(drawer(true, "Q1"));
   await act(async () => document.querySelector<HTMLButtonElement>(".drawer-head button")!.click());
   await clickText("取消");
@@ -184,7 +184,7 @@ it("ID-08 clears Candidate Drawer and rejects an old candidate report after iden
 
 it("CT-04 displays collected zero cost and unknown cost reason separately", async () => {
   await render(<><ExecutionMetrics metrics={{ ttft_ms: null, cost_estimation: { status: "estimated", amount: 0, currency: "USD", price_snapshot: { currency: "USD", version: "fixture-price-v1" }, calls: [{ model: "fixture-model", input_tokens: 0, output_tokens: 0, amount: 0, currency: "USD" }] } }} /><ExecutionMetrics metrics={{ cost_estimation: { status: "unavailable", amount: null, reason: "billing_period_ambiguous" } }} /></>);
-  expect(document.body.textContent).toContain("¥ 0.00（按调用时配置估算）");
+  expect(document.body.textContent).toContain("¥0.00（按调用时配置估算）");
   expect(document.body.textContent).toContain("计费时段或节假日日历未确认");
   expect(document.body.textContent).toContain("未采集真实首输出时间");
 });
@@ -225,7 +225,7 @@ it("RL-03/05 uses centered confirmation and keeps failed release visible without
 
 it("preserves unsaved Drawer edits until explicit discard confirmation", async () => {
   const change = vi.fn();
-  await render(<Drawer open guardEdits title="Fixture 编辑" onOpenChange={change}><input aria-label="未保存内容" /></Drawer>);
+  await render(<DrawerShell open guardEdits title="Fixture 编辑" onOpenChange={change}><input aria-label="未保存内容" /></DrawerShell>);
   const input = document.querySelector<HTMLInputElement>("input")!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "未保存修改"); input.dispatchEvent(new Event("input", { bubbles: true })); });
   await act(async () => document.querySelector<HTMLButtonElement>(".drawer-head button")!.click());

@@ -9,8 +9,8 @@ import { HoverCard } from "../ui/HoverCard";
 import { thinkingLabel } from "./PipelineFields";
 import { DataTable } from "./DataTable";
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, EmptyState, Section, TableVerdict, TruncatedText } from '../ui/Primitives';
-import { Drawer } from './Dialog';
+import { EmptyState, Section, TableVerdict, TruncatedText } from '../ui/Primitives';
+import { DrawerShell } from './Dialog';
 import { businessDiagnosisRows, caseData, caseId, questionLabel } from './EvaluationDiagnosis';
 import { formatValue, parameterNames } from './PipelineFields';
 import { judgePresentation } from './judgePresentation';
@@ -116,12 +116,13 @@ export function ProductDiagnostics({diagnostics,judgeThinking,action}: {diagnost
  const comparisonJudge=(comparison.judge_thinking || judgeThinking || '').toLowerCase();
  const sameThinking=columns.length>1 && new Set(columns.map(column=>column.label)).size===1;
  const comparisonTitle=sameThinking?'保存回答对照':'Thinking 档位对照';
- const columnName=(column:Row)=>sameThinking?(column.current?'当前 Baseline':'历史对照'):thinkingLabel(({最高:'max',高:'high',低:'low',关闭:'off'} as Record<string,string>)[column.label] || String(column.label || '').toLowerCase());
+ const thinkingKey = (column: Row) => ({最高:'max',高:'high',低:'low',关闭:'off'} as Record<string,string>)[column.label] || String(column.label || '').toLowerCase();
+ const columnName=(column:Row)=>sameThinking?(column.current?'当前 Baseline':'历史对照'):thinkingLabel(thinkingKey(column));
  const columnLabel=(column:Row)=>`${columnName(column)}${column.current && !sameThinking?' · 当前回答档位':''}`;
  const gateKeys=[...new Set<string>(columns.flatMap(column=>(column.gates || []).map((gate:Row)=>gate.metric)))];
  const differentGates=gateKeys.filter(key=>new Set(columns.map(column=>column.gates?.find((gate:Row)=>gate.metric===key)?.status)).size>1);
  const overview:[string,(m:Row)=>string][]=[['答对',m=>m.correct_count==null?'未采集':`${m.correct_count} 题`],['Hard Gate',m=>m.gate_passed!=null && m.gate_total!=null?`${m.gate_passed} / ${m.gate_total}`:'未采集'],['回答耗时 P50',m=>numeric(m.latency_p50_seconds,' 秒')],['回答耗时 P99',m=>numeric(m.latency_p99_seconds,' 秒')],['TTFT',m=>numeric(typeof m.ttft_median_ms==='number'?m.ttft_median_ms/1000:null,' 秒')],['每题回答费用',m=>costText(m.average_estimated_cost)]];
- const max=columns.find(column=>columnName(column)==='Max'),high=columns.find(column=>columnName(column)==='High');
+ const max=columns.find(column=>thinkingKey(column)==='max'),high=columns.find(column=>thinkingKey(column)==='high');
  const maxMetrics=max?.metrics || {},highMetrics=high?.metrics || {};
  const maxCost=maxMetrics.average_estimated_cost,highCost=highMetrics.average_estimated_cost;
  return <>
@@ -134,13 +135,13 @@ export function ProductDiagnostics({diagnostics,judgeThinking,action}: {diagnost
    ['每题 Token',typeof metrics.average_tokens==='number'?Math.round(metrics.average_tokens).toLocaleString('en-US'):'未采集','每道保存回答的输入加输出 Token 均值，含思考用量，不含判分、向量检索和重排。'],
    ['每题回答费用',costText(metrics.average_estimated_cost),'保存回答请求的平均估算费用，不含判分、向量检索和重排。'],
    ].map(([label,value,note])=><div className="metric" key={label}><span>{label}<HoverCard content={label==='Recall@K'?helpText.recall:label==='Precision@K'?helpText.precision:label==='MRR'?helpText.mrr:note}><span className="term-info" tabIndex={0} aria-label={`${label}说明`}>i</span></HoverCard></span><strong>{value}</strong></div>)}</div></Section>
-  <Drawer className="workbench-drawer thinking-comparison-drawer" open={open} onOpenChange={setOpen} title={comparisonTitle}><div className="drawer-body story-details">{columns.length ? <>
+  <DrawerShell className="workbench-drawer thinking-comparison-drawer" open={open} onOpenChange={setOpen} title={comparisonTitle}><div className="drawer-body story-details">{columns.length ? <>
    <div className="thinking-overview thinking-cards">{columns.map(column=><Section key={column.id} title={columnLabel(column)}><dl>{overview.map(([label,render])=><div key={label}><dt>{label}</dt><dd>{render(column.metrics || {})}</dd></div>)}</dl></Section>)}</div>
-   <div className="thinking-deltas">{Number.isFinite(maxMetrics.correct_count) && Number.isFinite(highMetrics.correct_count) && <Badge>{maxMetrics.correct_count===highMetrics.correct_count?'两档答对题数相同':`${maxMetrics.correct_count>highMetrics.correct_count?'Max':'High'} 多答对 ${Math.abs(maxMetrics.correct_count-highMetrics.correct_count)} 题`}</Badge>}{maxMetrics.latency_p50_seconds>0 && highMetrics.latency_p50_seconds>0 && <Badge>{maxMetrics.latency_p50_seconds>=highMetrics.latency_p50_seconds?'High':'Max'} 快约 {numeric(Math.max(maxMetrics.latency_p50_seconds,highMetrics.latency_p50_seconds)/Math.min(maxMetrics.latency_p50_seconds,highMetrics.latency_p50_seconds))} 倍</Badge>}{maxCost?.amount>0 && typeof highCost?.amount==='number' && maxCost.currency===highCost.currency && <Badge>High 的费用约为 Max 的 {numeric(highCost.amount/maxCost.amount*100,'%')}</Badge>}</div>
+   <div className="thinking-deltas">{Number.isFinite(maxMetrics.correct_count) && Number.isFinite(highMetrics.correct_count) && <span className="muted">{maxMetrics.correct_count===highMetrics.correct_count?'两档答对题数相同':`${maxMetrics.correct_count>highMetrics.correct_count?thinkingLabel('max'):thinkingLabel('high')} 多答对 ${Math.abs(maxMetrics.correct_count-highMetrics.correct_count)} 题`}</span>}{maxMetrics.latency_p50_seconds>0 && highMetrics.latency_p50_seconds>0 && <span className="muted">{maxMetrics.latency_p50_seconds>=highMetrics.latency_p50_seconds?thinkingLabel('high'):thinkingLabel('max')} 快约 {numeric(Math.max(maxMetrics.latency_p50_seconds,highMetrics.latency_p50_seconds)/Math.min(maxMetrics.latency_p50_seconds,highMetrics.latency_p50_seconds))} 倍</span>}{maxCost?.amount>0 && typeof highCost?.amount==='number' && maxCost.currency===highCost.currency && <span className="muted">{thinkingLabel('high')} 的费用约为 {thinkingLabel('max')} 的 {numeric(highCost.amount/maxCost.amount*100,'%')}</span>}</div>
    <Section title="Hard Gate 逐项" ><div className="table-scroll product-table thinking-gates"><DataTable><thead><tr><th>Hard Gate</th>{columns.map(column=><th key={column.id}>{columnLabel(column)}</th>)}</tr></thead><tbody>{gateKeys.map(key=><tr key={key} className={differentGates.includes(key)?'comparison-difference':''}><td>{gateLabels[key] || columns.flatMap(column=>column.gates || []).find(gate=>gate.metric===key)?.label || 'Hard Gate 名称未采集'}</td>{columns.map(column=>{const gate=column.gates?.find((gate:Row)=>gate.metric===key);return <td key={column.id}>{gate ? <><span>{numeric(gate.actual,key.startsWith('latency_')?' 秒':'%')} / {gate.operator==='>='?'≥':'≤'} {numeric(gate.threshold,key.startsWith('latency_')?' 秒':'%')}</span><TableVerdict value={gate.status==='PASS'?true:gate.status==='FAIL'?false:undefined} pass="通过" fail="未通过"/></> : '未采集'}</td>})}</tr>)}{!differentGates.length && <tr><td colSpan={columns.length+1}>{sameThinking?'两份回答的 Hard Gate 结果相同。':'两档 Hard Gate 结果相同。'}</td></tr>}</tbody></DataTable></div></Section>
    <Section title="结果不同的题目"><div className="table-scroll product-table thinking-different"><DataTable><thead><tr><th>题号</th><th>问题</th><th>分类</th>{columns.map(column=><th key={column.id}>{columnLabel(column)}</th>)}</tr></thead><tbody>{(comparison.different_cases || []).map((row:Row)=><tr key={row.question_id}><td className="id">{row.display_question_id || questionLabel(row.question_id)}</td><td><ClampText text={row.question || '问题未采集'} lines={1}/></td><td>{row.diagnosis_category || '记录缺失：分类'}{row.subfeature && ` · ${row.subfeature}`}</td>{columns.map(column=>{const result=row.results?.[column.id];return <td key={column.id}>{<TableVerdict value={result?.passed}/>}</td>})}</tr>)}{!comparison.different_cases?.length && <tr><td colSpan={columns.length+3}>没有保存的差异题目。</td></tr>}</tbody></DataTable></div></Section>
    <HoverCard content={<>{comparison.note || "对照来自保存的评测记录。"} 回答耗时和回答费用沿用保存记录，判分费用另计。</>}><button className="text-button" aria-label="对照数据口径">ⓘ 对照口径</button></HoverCard>
-  </> : <EmptyState title="尚无可对照的 Thinking 档位记录">{comparison.note || '保存相同题卷、配置及判分身份的评测后，可以查看质量、速度和费用差异。'}</EmptyState>}</div></Drawer>
+  </> : <EmptyState title="尚无可对照的 Thinking 档位记录">{comparison.note || '保存相同题卷、配置及判分身份的评测后，可以查看质量、速度和费用差异。'}</EmptyState>}</div></DrawerShell>
  </>;
 }
 
