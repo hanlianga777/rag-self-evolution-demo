@@ -97,13 +97,24 @@ def claim_coverage(rows, trace):
             sources = []
         matches = [({row['chunk_id'], row.get('parent_chunk_id')} - {None, ''}, literal(row['match_text']))
                    for row in sources]
-        claim = {'claim_id': claim_id, 'claim': bindings[0]['claim'],
+        claim = {'claim_id': claim_id, 'claim': bindings[0]['claim'], 'role': bindings[0]['role'],
                  'source_chunk_ids': list(dict.fromkeys(row['chunk_id'] for row in sources))}
         for stage, entries in stages.items():
             position, chunk_id = locate(matches, entries)
             claim.update({stage: position, f'{stage}_chunk_id': chunk_id})
         coverage.append(claim)
     return coverage
+
+
+def saved_claim_coverage(dataset_id, question, case):
+    rows = annotations().get(dataset_id, {}).get(question.get('id') or question.get('question_id'), [])
+    if not rows:
+        return []
+    fingerprint = question_fingerprint(question)
+    if any(row['question_sha256'] != fingerprint for row in rows):
+        return []
+    trace = (case.get('programmatic_metrics') or {}).get('retrieval_trace') or {}
+    return claim_coverage(rows, trace)
 
 
 def describe(claim):

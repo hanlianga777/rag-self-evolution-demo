@@ -15,6 +15,8 @@ import { businessDiagnosisRows, caseData, caseId, questionLabel } from './Evalua
 import { formatValue, parameterNames } from './PipelineFields';
 import { judgePresentation } from './judgePresentation';
 import { agentDisplayText, displayText } from '../display';
+import { keyClaims, rankBasis, retrievalReasons, type ClaimCoverage } from "../ui/baseline/evidenceRanks";
+import { EvidenceRankPlot } from "../ui/baseline/EvidenceRankPlot";
 
 type Row = Record<string, any>;
 const numeric = (value: unknown, suffix = '', decimals = 1) => typeof value === 'number' && Number.isFinite(value) ? `${suffix === "%" ? Number(value.toFixed(decimals)) : value.toFixed(decimals)}${suffix}` : '未采集';
@@ -35,7 +37,7 @@ export const baselineFaultDetail = (fault: Row) => fault.diagnosis_version ? fau
 export const baselineFaultTitle = (fault: Row) => fault.diagnosis_version && !fault.layer
  ? baselineFaultDetail(fault) : `${baselineFaultLayer(fault)} · ${baselineFaultDetail(fault)}`;
 
-export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],latencyGates=[],showJudgeReason=false,questions=[],useRootCauses=false,onSelect}: {rows:Row[];allRows?:Row[];categories?:Row[];priorities?:Row[];latencyGates?:Row[];showJudgeReason?:boolean;questions?:Row[];useRootCauses?:boolean;onSelect:(row:Row)=>void}) {
+export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],latencyGates=[],showJudgeReason=false,questions=[],useRootCauses=false,compact=false,topK,onSelect}: {rows:Row[];allRows?:Row[];categories?:Row[];priorities?:Row[];latencyGates?:Row[];showJudgeReason?:boolean;questions?:Row[];useRootCauses?:boolean;compact?:boolean;topK?:number;onSelect:(row:Row)=>void}) {
  const [selected,setSelected]=useState('all');
  useEffect(()=>{setSelected('all');},[rows]);
  const rootFaults=useRootCauses || rows.some(row=>caseData(row).bad_case_fault);
@@ -70,6 +72,53 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
   return {...layer,count:layer.key==='performance'&&!rootFaults?slowRows.length:members.length,
    severity:rootFaults?levels.map(({label,count})=>`${label} ${count}`).join(' / '):severity,note:notes[layer.key]};
  });
+ if (compact) {
+  if (!cases.length) return <p className="baseline-empty">暂无保存的 Bad Case。</p>;
+  const retrieval = layers.find(layer => layer.key === "retrieval")!.count;
+  const reasons = retrievalReasons.map(reason => ({
+    ...reason, count: cases.filter(row => caseData(row).bad_case_fault?.code === reason.code).length,
+  })).filter(reason => reason.count > 0);
+  const summary = retrieval === cases.length
+    ? `这 ${cases.length} 道 Bad Case 全部出在检索层${reasons.length ? `，其中${reasons.map(reason => `${reason.count} 道${reason.label}`).join("，")}` : ""}。`
+    : `${cases.length} 道 Bad Case 中，${[...layers.filter(layer => layer.count).map(layer => `${layer.count} 道出在${layer.name}`), ...(incomplete.length ? [`${incomplete.length} 道根因待确认`] : [])].join("，")}。`;
+  const claimsFor = (row: Row) => {
+    const fault = caseData(row).bad_case_fault;
+    return keyClaims(fault?.claim_coverage || [], fault?.code);
+  };
+  const byQuestion = (a: Row, b: Row) => productQuestionLabel(a).localeCompare(productQuestionLabel(b), undefined, { numeric: true });
+  const recallFailure = (row: Row) => Number(caseData(row).bad_case_fault?.code === "recall");
+  const plot = [...cases].sort((a, b) => recallFailure(a) - recallFailure(b) || byQuestion(a, b))
+    .map(row => ({ id: productQuestionLabel(row), claim: claimsFor(row)[0] }));
+  return <div className="baseline-diagnosis">
+   <p className="baseline-highlight">{summary}</p>
+   {plot.some(row => row.claim) ? <EvidenceRankPlot rows={plot} topK={topK}/> : <p className="baseline-empty">暂无保存的关键证据排名。</p>}
+   <section className="baseline-card">
+    <div className="baseline-case-filters" role="group" aria-label="Bad Case 分类">
+     {[{ key: "all", name: "全部", count: cases.length }, ...layers].map(layer => <button key={layer.key} type="button"
+       aria-pressed={selected === layer.key} disabled={!layer.count} onClick={() => setSelected(layer.key)}>{layer.name} {layer.count}</button>)}
+    </div>
+    <div className="baseline-case-table-scroll diagnosis-list"><DataTable aria-label="Bad Case 诊断">
+     <colgroup><col className="case-id"/><col/><col className="case-type"/><col className="case-cause"/><col className="case-severity"/><col className="case-basis"/><col className="case-action"/></colgroup>
+     <thead><tr><th>题号</th><th>题目</th><th>题型细分</th><th>根因</th><th>严重程度</th><th>依据</th><th aria-label="打开详情"/></tr></thead>
+     <tbody>{[...visible].sort(byQuestion).map(row => {
+       const item = caseData(row), id = productQuestionLabel(row), fault = item.bad_case_fault;
+       const question = questions.find(question => question.id === caseId(row));
+       const questionText = item.question || question?.question || "题目未记录";
+       const claims: ClaimCoverage[] = claimsFor(row);
+       const basis = [...new Set(claims.map(rankBasis))].join("；") || fault?.reason || judgePresentation(item, question).text;
+       return <tr key={caseId(row)} onClick={() => onSelect(row)}>
+         <td className="id">{id}</td><td><ClampText lines={1} text={questionText} hoverOnly/></td>
+         <td>{fault?.question_type || question?.question_subtype || item.question_subtype || "未记录"}</td>
+         <td>{fault ? baselineFaultDetail(fault) : item.diagnostic_view?.diagnosis_category || "待确认"}</td>
+         <td>{fault?.severity || item.diagnostic_view?.severity_label || "待确认"}</td>
+         <td><ClampText lines={1} text={basis} hoverOnly/></td>
+         <td><button type="button" className="text-button" aria-label={`查看 ${id} 的诊断`} onClick={event => { event.stopPropagation(); onSelect(row); }}>详情</button></td>
+       </tr>;
+     })}</tbody>
+    </DataTable></div>
+   </section>
+  </div>;
+ }
  return <div className="bad-case-overview">
   <div role="group" aria-label="Bad Case 分类"><BadCaseLayers total={cases.length} layers={layers} active={selected} onSelect={setSelected}/></div>
   {incomplete.length>0 && <p className="muted">{incomplete.some(row=>caseData(row).bad_case_fault?.diagnosis_version)
@@ -110,7 +159,7 @@ export function timingStages(diagnostics?:Row) {
  return {stages,tiny};
 }
 
-export function ProductDiagnostics({diagnostics,judgeThinking,action}: {diagnostics?:Row;judgeThinking?:string;action?:ReactNode}) {
+export function ProductDiagnostics({diagnostics,judgeThinking,action,compact=false,topK}: {diagnostics?:Row;judgeThinking?:string;action?:ReactNode;compact?:boolean;topK?:number}) {
  const [open,setOpen]=useState(false);
  const comparison=diagnostics?.thinking_comparison || {},columns:Row[]=comparison.columns || [],metrics=diagnostics?.objective_metrics || {};
  const comparisonJudge=(comparison.judge_thinking || judgeThinking || '').toLowerCase();
@@ -125,9 +174,10 @@ export function ProductDiagnostics({diagnostics,judgeThinking,action}: {diagnost
  const max=columns.find(column=>thinkingKey(column)==='max'),high=columns.find(column=>thinkingKey(column)==='high');
  const maxMetrics=max?.metrics || {},highMetrics=high?.metrics || {};
  const maxCost=maxMetrics.average_estimated_cost,highCost=highMetrics.average_estimated_cost;
+ const compare = columns.length > 0 && <button className={compact ? "text-button" : "secondary"} onClick={()=>setOpen(true)}>查看对照</button>;
  return <>
-  {columns.length>0 && <Section title={`${comparisonTitle}${columns.length?`（同为 ${comparisonJudge || '未记录档位'} 判分）`:''}`} action={<button className="secondary" onClick={()=>setOpen(true)}>查看对照</button>}><p>{columns.length?columns.map(column=>`${columnName(column)}：答对 ${column.metrics?.correct_count ?? '未采集'} · Hard Gate ${column.metrics?.gate_passed ?? '—'}/${column.metrics?.gate_total ?? '—'}`).join('｜'):comparison.note || '尚无可比较的回答档位记录；保存相同判分身份的评测后可查看对照。'}</p></Section>}
-  <Section title={<IconLabel name="search">检索与用量</IconLabel>} action={action}><div className="product-objective-metrics">{[
+  {!compact && columns.length>0 && <Section title={`${comparisonTitle}（同为 ${comparisonJudge || '未记录档位'} 判分）`} action={compare}><p>{columns.map(column=>`${columnName(column)}：答对 ${column.metrics?.correct_count ?? '未采集'} · Hard Gate ${column.metrics?.gate_passed ?? '—'}/${column.metrics?.gate_total ?? '—'}`).join('｜')}</p></Section>}
+  <Section title={<IconLabel name="search">检索与用量</IconLabel>} action={compact ? <>{Number.isFinite(topK) && <span className="muted">Top-K {topK}</span>}{compare}</> : action}><div className="product-objective-metrics">{[
    ['Recall@K',numeric(metrics.recall_at_k,'%'),'标准证据原文有多少进入最终前 K 条上下文；按可评估的正向题和消融题逐题取平均。'],
    ['Precision@K',numeric(metrics.precision_at_k,'%'),'最终上下文中，包含任一标准证据原文的条目占比；按可评估的正向题和消融题逐题取平均。'],
    ['MRR',numeric(metrics.mrr,'',3),'第一条包含标准证据原文的最终上下文排名的倒数，未命中记为 0；逐题平均，越接近 1 越好。'],

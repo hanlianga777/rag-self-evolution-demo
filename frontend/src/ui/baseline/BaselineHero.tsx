@@ -1,35 +1,34 @@
-import { IconLabel } from "../icons";
+import type { CSSProperties } from "react";
 import { fmtCount, fmtPercent } from "../../presentation/format";
-import { parameterLabel } from "../../presentation/terms";
 
-/**
- * Baseline 报告首屏。
- * 第二个伏笔：Generation 占总耗时的绝大部分（堆叠条最大块高亮），为后面的"降 Thinking 档位"埋线。
- */
-/** share：页面已有的保存占比（0–100）。有就用它，保证和原页面数字一致；没有才按秒数计算。 */
 export type Stage = { label: string; seconds: number; share?: number };
+const colors = ["var(--ui-ink)", "var(--ui-accent)", "#6EA8F0", "#A1A1A6", "#C7C7CC", "var(--ui-rule)"];
 
 export function BaselineHero({ gates, correct, total, badCount, layers, thinking, p50, p99, stages }: {
   gates: { passed: number; total: number }; correct: number; total: number; badCount: number;
   layers: { label: string; count: number }[]; thinking?: string; p50?: number | null; p99?: number | null; stages: Stage[];
 }) {
-  const sum = stages.reduce((acc, item) => acc + item.seconds, 0) || 1;
+  const sum = stages.reduce((acc, item) => acc + item.seconds, 0);
   const sorted = [...stages].sort((a, b) => b.seconds - a.seconds);
-  const pctOf = (item: Stage) => fmtPercent(item.share != null ? item.share / 100 : sum ? item.seconds / sum : null);
-  const allPassed = gates.passed === gates.total;
-  return <section className="ui-bl" aria-label="Baseline 报告摘要">
+  const pctOf = (item: Stage) => item.share ?? (sum > 0 ? item.seconds / sum * 100 : 0);
+  const seconds = (value: number | null | undefined) => value != null ? value.toFixed(1) : "—";
+  return <section className="baseline-card ui-bl" aria-label="Baseline 报告摘要">
     <div className="ui-bl-grid">
-      <div className="ui-bl-cell"><span><IconLabel name="gate">Hard Gate</IconLabel></span><strong className="ui-num">{fmtCount(gates.passed, gates.total)}</strong><small>{allPassed ? "全部通过" : "未全部通过"}</small></div>
-      <div className="ui-bl-cell"><span><IconLabel name="correct">答对</IconLabel></span><strong className="ui-num">{correct} / {total}</strong><small>{badCount} 个 Bad Case</small></div>
-      <div className="ui-bl-cell"><span><IconLabel name="layers">Bad Case 分层</IconLabel></span><div className="ui-bl-layers">{layers.map(item => <span key={item.label}>{item.label} <b className="ui-num">{item.count}</b></span>)}</div></div>
-      <div className="ui-bl-cell"><span><IconLabel name="thinking">{parameterLabel("generation_thinking")}</IconLabel></span><strong>{thinking ?? "—"}</strong><small className="ui-num">P50 {p50 != null ? `${p50.toFixed(1)} 秒` : "—"} · P99 {p99 != null ? `${p99.toFixed(1)} 秒` : "—"}</small></div>
+      <div className="ui-bl-cell"><span>答对</span><strong className="ui-num">{fmtCount(correct, total)}</strong></div>
+      <div className="ui-bl-cell"><span>Hard Gate</span><strong className="ui-num">{fmtCount(gates.passed, gates.total)}</strong></div>
+      <div className="ui-bl-cell"><span>Bad Case</span><strong className="ui-num">{badCount} 道
+        {badCount > 0 && layers.length === 1 && layers[0].count === badCount && layers[0].label !== "待确认" && ` · 全在${layers[0].label}`}
+      </strong></div>
+      <div className="ui-bl-cell"><span>回答耗时 P50 / P99</span><strong className="ui-num">{seconds(p50)} / {seconds(p99)} 秒</strong></div>
     </div>
-    {stages.length > 0 && <div className="ui-bl-time">
-      <div className="ui-bl-time-head"><span><IconLabel name="time">耗时构成</IconLabel></span></div>
-      <div className="ui-bl-bar" role="img" aria-label={sorted.map(item => `${item.label} ${pctOf(item)}`).join("，")}>
-        {sorted.map((item, index) => <i key={item.label} className={index === 0 ? "top" : ""} style={{ flexGrow: item.seconds }} />)}
+    {stages.length > 0 ? <div className="ui-bl-time">
+      <div className="ui-bl-time-head"><h2>一次回答的耗时花在哪里</h2>{thinking && <small>Thinking {thinking}</small>}</div>
+      <div className="ui-bl-bar" role="img" aria-label={sorted.map(item => `${item.label} ${fmtPercent(pctOf(item) / 100)}`).join("，")}>
+        {sorted.map((item, index) => <i key={item.label} style={{ flexGrow: pctOf(item), background: colors[index % colors.length] }} />)}
       </div>
-      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} className={index === 0 ? "top" : ""}><i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item)}</b></span>)}</div>
-    </div>}
+      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} style={{ "--stage-color": colors[index % colors.length] } as CSSProperties}>
+        <i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item).toFixed(1)}%</b>
+      </span>)}</div>
+    </div> : <p className="baseline-empty">暂无保存的分段耗时。</p>}
   </section>;
 }

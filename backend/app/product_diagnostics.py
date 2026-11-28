@@ -3,6 +3,7 @@ import json
 from collections import defaultdict
 from statistics import mean, median
 
+from . import verdict
 from .diagnostics import automatic_analysis, diagnostic_view
 
 STAGE_LABELS = {'query_processing':'查询处理','vector_search':'Embedding Retrieval','bm25':'BM25',
@@ -88,6 +89,26 @@ def thinking_comparison(runs,current_id):
             'judge_thinking':runs[0][0]['judge'].get('judge_thinking',{}).get('reasoning_effort')}
 
 
+def category_scores(store, run, cases, questions):
+    total = run['result'].get('total')
+    if run['status'] != 'completed' or not total or len(cases) != total:
+        return None
+    decisions = verdict.final_verdicts(run['id'], store=store, cases=cases,
+                                       use_final=verdict.uses_final(run['result']))
+    if len(decisions) != total:
+        return None
+    scores = {category: {'correct': 0, 'total': 0} for category in ('positive', 'ablation', 'negative')}
+    for case in cases:
+        question_id = case['question_id']
+        category = questions.get(question_id, {}).get('test_category') or case.get('test_category')
+        passed = decisions.get(question_id)
+        if category not in scores or type(passed) is not bool:
+            return None
+        scores[category]['correct'] += int(passed)
+        scores[category]['total'] += 1
+    return scores
+
+
 def product_diagnostics(store,run,cases=None):
     if 'dataset_snapshot_json' not in run:
         run=store.evaluation_run(run['id'])
@@ -96,7 +117,8 @@ def product_diagnostics(store,run,cases=None):
     from .agent_inputs import baseline_bad_case_rows, baseline_review_summary
     from .optimization import baseline_diagnosis_summary, optimization_priorities
     rows=baseline_bad_case_rows(store,run)
-    result={'objective_metrics':objective_metrics(cases,questions), 'review_summary': baseline_review_summary(run),
+    result={'objective_metrics':objective_metrics(cases,questions), 'category_scores':category_scores(store,run,cases,questions),
+        'review_summary': baseline_review_summary(run),
         'optimization_priorities':optimization_priorities(rows,run['result'].get('gates',{}).get('gates',[])),
         'baseline_diagnosis_summary':baseline_diagnosis_summary(rows,run['result'].get('gates',{}).get('gates',[]))}
     designation=store.baseline_designation()

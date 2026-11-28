@@ -64,7 +64,7 @@ it('keeps the root-cause performance card empty when a slow answer passed', asyn
   expect([...document.querySelectorAll('.ui-bcl button strong')].map(item=>item.textContent)).toEqual(['0','0','0','0','0']);
 });
 
-it('maps saved gate values, thresholds and verdicts to cards while preserving mouse and keyboard drilldowns', async () => {
+it('maps saved gate values, thresholds and verdicts to the grouped table and keeps metric detail buttons', async () => {
   const gates = [
     { metric: 'positive_correctness', actual: 83, threshold: 90, operator: '>=', status: 'FAIL' },
     { metric: 'ablation_completeness', actual: 94, threshold: 80, operator: '>=', status: 'PASS' },
@@ -76,19 +76,19 @@ it('maps saved gate values, thresholds and verdicts to cards while preserving mo
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(run))));
   await mount(<EvaluationPage data={{ evaluation: run }} />);
   await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Hard Gate')!);
-  expect(document.querySelectorAll('.ui-hg-card')).toHaveLength(4);
-  const items = [...document.querySelectorAll<HTMLElement>('.ui-hg-card li')];
+  expect(document.querySelectorAll('.baseline-gate-table tbody')).toHaveLength(4);
+  const items = [...document.querySelectorAll<HTMLElement>('.gate-row')];
   expect(items[0].querySelector('.ui-hg-name')?.textContent).toContain('正确性');
-  expect(items[0].textContent).toContain('83%≥ 90%');
+  expect([...items[0].querySelectorAll('.num')].map(cell => cell.textContent)).toEqual(['83%', '≥ 90%']);
   expect(items[0].querySelector<HTMLElement>('.ui-hg-bar i')?.style.width).toBe('83%');
   expect(items[0].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('90%');
-  expect(items[0].querySelector('.ui-hg-dot')?.getAttribute('aria-label')).toBe('未通过');
-  expect(items[3].querySelector<HTMLElement>('.ui-hg-bar i')?.style.width).toBe('70%');
-  expect(items[3].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('90%');
-  await click(items[0]);
+  expect(items[0].querySelector('.gate-status')?.getAttribute('aria-label')).toBe('未通过');
+  expect(parseFloat(items[3].querySelector<HTMLElement>('.ui-hg-bar i')!.style.width)).toBeCloseTo(42 / 54 * 100);
+  expect(items[3].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('100%');
+  await click(items[0].querySelector('.gate-detail-button')!);
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('门槛是什么');
   await click(document.querySelector('[aria-label="关闭"]')!);
-  await act(async () => items[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  await click(items[3].querySelector('.gate-detail-button')!);
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('42.0 秒');
   expect(JSON.stringify(run)).toBe(before);
 });
@@ -159,13 +159,55 @@ it('refreshes an unevaluated gate verdict when saved results arrive', async () =
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(current))));
   await mount(<EvaluationPage data={{ evaluation: current }} />);
   await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Hard Gate')!);
-  expect(document.querySelector('.ui-hg-dot')?.getAttribute('aria-label')).toBe('未判定');
+  expect(document.querySelector('.gate-status')?.getAttribute('aria-label')).toBe('未判定');
   current = evaluation('FAIL');
   await act(async () => root.render(<EvaluationPage data={{ evaluation: current }} />));
-  expect(document.querySelector('.ui-hg-dot')?.getAttribute('aria-label')).toBe('未通过');
-  expect(document.querySelector('.ui-hg-card li')?.getAttribute('data-status')).not.toBe('unknown');
+  expect(document.querySelector('.gate-status')?.getAttribute('aria-label')).toBe('未通过');
+  expect(document.querySelector('.gate-row')?.getAttribute('data-status')).not.toBe('unknown');
   current = evaluation('PASS');
   await act(async () => root.render(<EvaluationPage data={{ evaluation: current }} />));
-  expect(document.querySelector('.ui-hg-dot')?.getAttribute('aria-label')).toBe('通过');
-  expect(document.querySelector('.ui-hg-card header .ui-verdict')?.classList.contains('ok')).toBe(true);
+  expect(document.querySelector('.gate-status')?.getAttribute('aria-label')).toBe('通过');
+  expect(document.querySelector('.baseline-gate-summary strong')?.textContent).toBe('1 / 1 通过');
+});
+
+it('draws saved 126b ranks and opens facts and a verified after-answer in the drawer', async () => {
+  const coverage = [
+    { claim_id: '1', claim: '缺少的必需事实', role: 'required', candidates: 10, reranked: '未进入', final: '未进入' },
+    { claim_id: '2', claim: '已经交付的条件', role: 'condition', candidates: 2, reranked: 1, final: 1 },
+  ];
+  const savedFailure = (id: string, fault: Record<string, unknown>) => ({
+    question_id: id, question: `正式题目 ${id}`, model_answer: '保存的 Baseline 回答', test_category: 'positive',
+    passed: false, judge_result: { reason: '保存的判分原因' }, evaluation_outcome: { rubric_scores: { correctness: 40 } },
+    bad_case_fault: { diagnosis_version: '126b', layer: 'retrieval', question_type: '跨段综合', ...fault },
+  });
+  const cases = [
+    savedFailure('Q29', { code: 'ranking', subtype: '找到但没交给模型', claim_coverage: coverage }),
+    savedFailure('Q21', { code: 'recall', subtype: '没检索到', claim_coverage: [
+      { ...coverage[0], candidates: '未进入' }, coverage[1],
+    ] }),
+  ];
+  const run = { id: '130e-baseline', status: 'completed', dataset_version_id: 'paper', config: { top_k: 4 }, cases };
+  const candidate = { id: 'D', status: 'evaluated', reasoning: { candidate_label: 'D' }, config: { top_k: 6 },
+    result: { all_fixed_question_ids: ['Q29'], evaluation_run_id: 'after', evaluation_complete: true } };
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('include_claim_coverage=true')
+    ? { dataset_version_id: 'paper', status: 'completed', case: { passed: true, question_id: 'Q29' },
+      claim_coverage: [{ ...coverage[0], final: 4 }] }
+    : run))));
+  history.replaceState(null, '', '#evaluation?tab=cases');
+  await mount(<EvaluationPage data={{ evaluation: run, optimization: {
+    baseline_run_id: run.id, recommendation: { recommended_candidate: 'D' }, candidates: [candidate],
+  } }} />);
+  expect(document.querySelectorAll('.rank-axis span')).toHaveLength(12);
+  expect(document.querySelector('.rank-candidate[data-rank="10"]')).toBeTruthy();
+  expect(document.querySelector('.rank-reranked[data-rank]')).toBeNull();
+  expect(document.querySelector('.evidence-ranks')?.textContent).toContain('候选池里没有这段证据');
+  expect(document.querySelector('.baseline-case-table-scroll')?.textContent).toContain('候选第 10 位、Rerank 后未出现');
+
+  await click(document.querySelector('[aria-label="查看 Q29 的诊断"]')!);
+  const drawer = document.querySelector('[role="dialog"]');
+  expect(drawer?.textContent).toContain('正式题目 Q29');
+  expect(drawer?.querySelector('.bad-case-facts')?.textContent).toContain('已经交付的条件条件已交付 · 第 1 位');
+  expect(drawer?.querySelector('.bad-case-answer-grid')?.textContent).toContain('答案正确性40');
+  expect(drawer?.querySelector('.bad-case-repair')?.textContent).toContain('交给了模型（第 4 位）');
+  expect(drawer?.querySelector('.bad-case-repair a')?.getAttribute('href')).toBe('#verification?tab=compare&q=Q29');
 });

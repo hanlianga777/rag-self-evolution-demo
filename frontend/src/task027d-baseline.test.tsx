@@ -46,7 +46,7 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   expect(document.querySelector('.ui-blb-conclusion')).toBeNull();
   await click('Bad Case 诊断');
   expect(document.body.textContent).not.toContain('进入 Agent 处理');
-  expect(document.querySelector('.ui-bcl-card')?.textContent).toContain('关键证据没有被找到');
+  expect(document.querySelector('.baseline-case-filters')?.textContent).toContain('检索层 1');
   expect(JSON.stringify(run)).toBe(original);
 });
 
@@ -54,9 +54,9 @@ it('explains each gate in its own module and shows the saved threshold and formu
   const run = { ...baseline(), gate_details: [{ ...gate('ablation_correctness'), formula: '保存公式' }], result: { gates: { gates: [gate('positive_correctness'), gate('ablation_correctness'), gate('safe_rejection_rate')] } } };
   vi.stubGlobal('fetch', vi.fn(async () => response(run)));
   await mount(<EvaluationPage data={{ evaluation: run }} />); await click('Hard Gate');
-  const rows = [...document.querySelectorAll<HTMLElement>('.ui-hg-card li')];
+  const rows = [...document.querySelectorAll<HTMLElement>('.gate-row')];
   expect(rows.every(row=>row.querySelector('.term-info'))).toBe(true);
-  await act(async()=>rows[1].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));
+  await act(async()=>rows[1].querySelector<HTMLButtonElement>('.gate-detail-button')!.click());
   const dialog=document.querySelector('[role=dialog]')!;
   expect([...dialog.querySelectorAll('.drawer-section > h3')].map(h=>h.textContent)).toEqual(['门槛是什么','这次结果','哪几题拉低了它']);
   expect(dialog.textContent).toContain('≥ 77%');expect(dialog.textContent).toContain('平均分');expect(dialog.textContent).not.toContain('保存公式');

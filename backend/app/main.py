@@ -2334,7 +2334,7 @@ def comparison_cases(run_id: str):
 @app.get('/api/evaluations/{run_id}/cases/{question_id}')
 @evaluation_display
 @read_view()
-def comparison_case(run_id: str, question_id: str):
+def comparison_case(run_id: str, question_id: str, include_claim_coverage: bool = False):
     if store.superseded_evaluation(run_id):raise HTTPException(404, 'Evaluation run not found')
     from . import verdict
     with store.connection() as connection:
@@ -2354,7 +2354,12 @@ def comparison_case(run_id: str, question_id: str):
     detail = ({**stored_verdict, 'samples': [{k: v for k, v in s.items() if k != 'case'}
                                           for s in stored_verdict['samples']]}
               if stored_verdict else None)
-    return {'status':run['status'], 'case':case, 'independent_review_notes':notes,
+    coverage = {}
+    if include_claim_coverage:
+        from .evidence_roles import saved_claim_coverage
+        coverage = {'dataset_version_id': run['dataset_version_id'],
+                    'claim_coverage': saved_claim_coverage(run['dataset_version_id'], question, case)}
+    return {'status':run['status'], 'case':case, 'independent_review_notes':notes, **coverage,
             **({'verdict': detail} if detail else {}), 'question':{key:question[key] for key in ('reference_answer','expected_response','business_requirements') if key in question}}
 
 

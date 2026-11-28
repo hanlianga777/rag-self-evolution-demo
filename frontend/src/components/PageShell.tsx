@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useEffect, useRef, type ReactNode } from "react";
 import { pagePurpose } from "../helpText";
 import type { Page } from "../types";
 import { IconTile, type IconName } from "../ui/icons";
+
+export const PageNavigationContext = createContext("");
 
 export const pageHeadings = {
   overview: { title: "RAG 自进化概览", icon: "overview" },
@@ -21,7 +23,7 @@ export function PageShell({ page, className = "page", actions, tabs, resetKey, c
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [resetKey]);
   const { title, icon } = pageHeadings[page];
-  return <div className={`${className} page-shell`}>
+  return <PageNavigationContext.Provider value={`${page}:${resetKey ?? ""}`}><div className={`${className} page-shell`}>
     <header className="page-shell-header">
       <div className="page-title">
         <div className="page-heading">
@@ -33,5 +35,5 @@ export function PageShell({ page, className = "page", actions, tabs, resetKey, c
       {tabs}
     </header>
     <div ref={content} className="page-content">{children}</div>
-  </div>;
+  </div></PageNavigationContext.Provider>;
 }

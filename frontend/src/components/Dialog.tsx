@@ -5,7 +5,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOperation } from "../operation";
-import { pageHeadings } from "./PageShell";
+import { pageHeadings, PageNavigationContext } from "./PageShell";
 import type { Page } from "../types";
 
 const DrawerContext = createContext<{ title: string; footer: HTMLDivElement | null } | null>(null);
@@ -39,6 +39,24 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
   const identityParts = [identity?.id, identity?.category, identity?.status && statusNames[identity.status]].filter((value): value is string => !!value);
   const previousFocus = useRef<HTMLElement | null>(null);
   const [dirty, setDirty] = useState(false), [discard, setDiscard] = useState(false);
+  const navigation = useContext(PageNavigationContext);
+  const previousNavigation = useRef(navigation);
+  const closeOnNavigation = useRef(onOpenChange);
+  closeOnNavigation.current = onOpenChange;
+  useEffect(() => {
+    const changed = previousNavigation.current !== navigation;
+    previousNavigation.current = navigation;
+    if (open && changed) closeOnNavigation.current(false);
+  }, [navigation, open]);
+  useEffect(() => {
+    if (!open) return;
+    const initialHash = location.hash;
+    const close = () => {
+      if (location.hash !== initialHash && location.hash !== "#main-content") closeOnNavigation.current(false);
+    };
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
+  }, [open]);
   useEffect(() => { setDirty(false); setDiscard(false); }, [open, contentKey]);
   useEffect(() => { if (editDirty === false) setDiscard(false); }, [editDirty]);
   const changeOpen = (value: boolean) => { if (!value && guardEdits && (editDirty ?? dirty)) setDiscard(true); else { setDirty(false); setDiscard(false); onOpenChange(value); } };

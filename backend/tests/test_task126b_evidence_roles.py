@@ -63,6 +63,11 @@ def test_one_equivalent_source_satisfies_the_fact(saved_case):
     fault = listed(run)
     assert fault['code'] == 'generation'
     assert fault['claim_coverage'][0]['final'] == 1
+    assert fault['claim_coverage'][0]['role'] == 'equivalent'
+    after = main.comparison_case(run['id'], 'Q01', include_claim_coverage=True)
+    assert after['claim_coverage'] == fault['claim_coverage']
+    assert after['dataset_version_id'] == run['dataset_version_id']
+    assert 'claim_coverage' not in main.comparison_case(run['id'], 'Q01')
 
 
 def test_all_final_evidence_with_saved_wrong_answer_is_generation(saved_case):
@@ -125,4 +130,5 @@ def test_saved_judge_and_question_type_explain_the_subtype(judge, question_field
             'programmatic_metrics': {'latency_ms': 70000, 'retrieval_trace': {'candidates': [source], 'final': [source]}}}
     fault = diagnose(case, question, [role], [{'metric': 'latency_p99_seconds', 'threshold': 60}])
     assert fault['subtype'] == expected
+    assert fault['claim_coverage'][0]['role'] == 'condition'
     assert fault['question_type'] == ('负向 · 需追问' if question_fields.get('negative_subtype') else question['question_subtype'])

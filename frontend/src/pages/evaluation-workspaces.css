@@ -364,10 +364,6 @@
 
 :is(.evaluation-page,.evolution-page,.versions-page).page-shell :is(button,.ui-fin-others h3) { font-weight:600; }
 
-/* The turn line and legend already carry these two facts. */
-.evaluation-page .ui-bl-cell:nth-child(2) > small,
-.evaluation-page .ui-bl-time-head > small { display:none; }
-
 .evolution-page .ui-fin-top > button { flex-shrink:0; white-space:nowrap; }
 
 /* 021y: only column geometry; extra.css owns table appearance. */
