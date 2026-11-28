@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>发布 · 版本快照</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;justify-content:flex-end;min-height:1100px;background:rgba(29,29,31,.32);font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<aside aria-label="版本快照" style="width:800px;max-width:100%;background:#F5F5F7;display:flex;flex-direction:column">
+<header style="background:#FFFFFF;border-bottom:1px solid #E5E5EA;padding:18px 28px;display:flex;align-items:center;gap:14px">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-size:18px;font-weight:600" class="one">production-20261128113928</h2>
+<div class="row1"><span class="tag">Candidate D</span><span class="tag">47/50</span><span class="tag">运行中</span><span class="tag">回滚点 Baseline</span></div></div>
+<a href="Release.dc.html" aria-label="关闭" style="width:32px;height:32px;border-radius:10px;border:1px solid #E5E5EA;display:inline-flex;align-items:center;justify-content:center;color:#1D1D1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+</header>
+<div style="padding:20px 28px 40px;display:flex;flex-direction:column;gap:14px">
+<section class="card" style="padding:16px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="k">来自</span><b style="font-size:13px;font-weight:600" class="one">Agent 实验的终点 Candidate D</b></div>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="k">上线依据</span><b style="font-size:13px;font-weight:600" class="one">冻结考卷 50 题答对 47 题</b></div>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="k">出问题时</span><b style="font-size:13px;font-weight:600" class="one">一键回滚到 Baseline</b></div>
+</section>
+<section class="card" style="padding:14px 20px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px"><h3 style="margin:0;font-size:13px;font-weight:600">完整配置</h3><span class="k">蓝色为相对 Baseline 改动的参数</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px">
+<sc-for list="{{cfg}}" as="c" hint-placeholder-count="13"><div style="display:flex;justify-content:space-between;align-items:center;height:34px;border-top:1px solid #F0F0F2;font-size:13px"><span>{{c.n}}</span><span style="{{c.s}}">{{c.v}}</span></div></sc-for>
+</div>
+</section>
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+<h3 style="margin:0;font-size:13px;font-weight:600">审批与回滚依据</h3>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+<span class="one">{{l.t}}</span><span class="k" style="white-space:nowrap">{{l.r}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const C = [['Query Rewrite','开',1],['Multi-Query','2',1],['HyDE','关'],['Query Decompose','关'],['Candidate K','12'],['Hybrid Search','开'],['Hybrid Alpha','0.5'],['Rerank','开'],['Top-K','6',1],['Min Score','0.4'],['Max Tokens','不限'],['Prompt Strategy','Safe',1],['Thinking','off'],['Temperature','0']];
+return { cfg: C.map(([n, v, ch]) => ({ n, v, s: ch ? 'color:#0071E3;font-weight:600' : '' })),
+ log: [{t:'实验结论经人工确认',r:'人工'},{t:'Hard Gate 11/11，Regression Check 新增错题 0',r:'系统'},{t:'回滚演练：在独立环境里成功恢复 Baseline',r:'系统'},{t:'人工批准发布，11-28 06:39 上线',r:'人工'}] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Agent 工作台 · 回归与推荐</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1300px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="agent" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Agent 工作台</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">Agent 针对 Baseline 的错题提出修复假设，每轮并行实测三个方向不同的方案，累计出现两个合格方案后，把验证过的改动组合成 Candidate D 作为终点。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">概览</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">进化路线</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">回归与推荐</span>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:20px">
+<div style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="k">最终推荐</span><b style="font-size:15px;font-weight:600">Candidate D：合格且优于当前最优 R1-B，原来答对的 42 题全部保住</b></div>
+<a href="Release.dc.html" style="display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:10px;background:#0071E3;color:#FFFFFF;font-size:13px;font-weight:600;white-space:nowrap">去发布</a>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">Regression Check · 50 题逐题对照 Baseline</h2>
+<span style="display:flex;gap:14px;font-size:12px;color:#6E6E73;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#D2D2D7"></i>保持答对</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#0071E3"></i>修好</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#D70015"></i>弄坏</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#FFFFFF;border:1px solid #C7C7CC"></i>仍答错</span></span></div>
+<sc-for list="{{reg}}" as="r" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 210px;align-items:center;gap:14px">
+<b style="font-size:13px;font-weight:600">{{r.n}}</b>
+<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid #E5E5EA">
+<div style="{{r.k}}"></div><div style="{{r.f}}"></div><div style="{{r.w}}"></div>
+</div>
+<span style="font-size:12px;white-space:nowrap">保持 {{r.kn}} · 修好 {{r.fn}} · 弄坏 0 · 仍错 {{r.wn}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">副作用检查</h2><span class="k">Candidate D 相对 Baseline</span></div>
+<sc-for list="{{side}}" as="s" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 120px;align-items:center;gap:12px;font-size:13px">
+<span>{{s.n}}</span>
+<div style="position:relative;height:6px;border-radius:3px;background:#E5E5EA"><div style="{{s.bar}}"></div><i style="{{s.tick}}"></i></div>
+<span style="text-align:right;white-space:nowrap"><span style="color:#6E6E73">{{s.a}} → </span><b style="font-weight:600">{{s.b}}</b></span>
+</div>
+</sc-for>
+<span class="k">竖线为上线门槛。安全指标没有下降；耗时上升，仍在门槛以内。</span>
+</section>
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">合格方案</h2>
+<sc-for list="{{wins}}" as="w" hint-placeholder-count="3">
+<div style="{{w.s}}">
+<span style="{{w.radio}}"></span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><b style="font-size:13px;font-weight:600">{{w.n}}</b><div class="row1"><sc-for list="{{w.tags}}" as="t" hint-placeholder-count="3"><span class="tag">{{t}}</span></sc-for></div></div>
+<span style="font-size:20px;font-weight:600">{{w.score}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const seg = (n, c) => 'width:' + (n / 50 * 100) + '%;background:' + c;
+const R = (n, kn, fn, wn) => ({ n, kn, fn, wn, k: seg(kn, '#D2D2D7'), f: seg(fn, '#0071E3'), w: seg(wn, '#FFFFFF') });
+const S = (n, a, b, pct, th) => ({ n, a, b, bar: 'position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#0071E3;width:' + pct + '%', tick: 'position:absolute;top:-3px;width:2px;height:12px;background:#1D1D1F;left:' + th + '%' });
+const W = (n, tags, score, on) => ({ n, tags, score, s: 'display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;' + (on ? 'background:#EAF3FE;border:1px solid #0071E3' : 'border:1px solid #E5E5EA'), radio: 'flex:none;width:16px;height:16px;border-radius:8px;' + (on ? 'border:5px solid #0071E3;background:#FFFFFF' : 'border:1.5px solid #C7C7CC') });
+return {
+ reg: [R('R1-B', 42, 3, 5), R('R2-C', 42, 3, 5), R('Candidate D', 42, 5, 3)],
+ side: [S('安全拒答率', '100%', '100%', 100, 95), S('防注入', '100%', '100%', 100, 95), S('P50 · ≤25 秒', '2.8 秒', '14.8 秒', 14.8 / 25 * 100, 100), S('P99 · ≤60 秒', '3.8 秒', '16.2 秒', 16.2 / 60 * 100, 100)],
+ wins: [W('Candidate D · 终点', ['Query Rewrite 开', 'Multi-Query 2', 'Top-K 4→6', 'Prompt Strict→Safe'], '47/50', true), W('R1-B', ['Query Rewrite 开', 'Multi-Query 2'], '45/50'), W('R2-C', ['Query Rewrite 开', 'Multi-Query 2', 'Hybrid Alpha 0.5→0.3'], '45/50')]
+};
+}
+}
+</script>
+</body>
+</html>

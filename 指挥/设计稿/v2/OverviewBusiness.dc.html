@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>概览 · 业务架构</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.step{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 10px;border-radius:8px;background:#F5F5F7;min-width:0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="overview" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">RAG 自进化概览</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">优化成果</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">业务架构</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">技术架构</span>
+</div>
+
+<section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">五段闭环</h2>
+<span style="display:flex;gap:16px;font-size:12px;color:#6E6E73;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#EAF3FE;border:1px solid #0071E3"></i>必须由人确认</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;border:1px dashed #6E6E73"></i>Agent 自动试错区</span></span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr);align-items:stretch">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+<div style="{{s.box}}">
+<span class="k">{{s.n}}</span>
+<b style="font-size:13px;font-weight:600" class="one">{{s.t}}</b>
+<span style="font-size:12px;line-height:1.6">{{s.d}}</span>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+<sc-for list="{{s.steps}}" as="x" hint-placeholder-count="4"><div class="step"><span class="one">{{x}}</span></div></sc-for>
+</div>
+<sc-if value="{{s.gate}}" hint-placeholder-val="{{ false }}"><span style="margin-top:auto;font-size:12px;font-weight:600;color:#0071E3;background:#EAF3FE;border:1px solid #0071E3;border-radius:8px;padding:5px 8px;text-align:center" class="one">{{s.gate}}</span></sc-if>
+</div>
+<sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></sc-if>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#6E6E73"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/></svg>线上发现的新问题进入考卷候选池，成为下一轮优化的输入。</div>
+</section>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px">
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">考卷的三类题</h2>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:72px 44px minmax(0,1fr);align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F0F0F2;font-size:13px"><b style="font-weight:600">{{t.n}}</b><span style="font-size:20px;font-weight:600">{{t.c}}</span><span class="one" style="font-size:12px">{{t.d}}</span></div>
+</sc-for>
+</section>
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">Bad Case 的四层归因</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{layers}}" as="l" hint-placeholder-count="4">
+<div style="border:1px solid #E5E5EA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<b style="font-size:13px;font-weight:600">{{l.n}}</b>
+<div style="display:flex;flex-direction:column;gap:4px"><sc-for list="{{l.items}}" as="i" hint-placeholder-count="3"><span style="font-size:12px" class="one">{{i}}</span></sc-for></div>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const box = (gate, auto) => 'display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;min-width:0;' + (auto ? 'border:1px dashed #6E6E73;background:#FFFFFF' : 'border:1px solid #E5E5EA;background:#FFFFFF');
+const S = [
+ {n:'01',t:'知识准备',d:'把说明书变成可检索、能回溯到原页的知识。',steps:['文档接入与归档','MinerU 版面解析','Parent-Child 分块','Embedding + BM25 索引','K-means 主题聚类']},
+ {n:'02',t:'考卷生产',d:'先有一套每一轮都不变的考卷。',steps:['按主题分配题位','AI 按主题出题','证据逐字校验与 Probe','整卷 QC'],gate:'人工确认后冻结'},
+ {n:'03',t:'评测诊断',d:'用同一套考卷和判分标准找出问题在哪一层。',steps:['LLM-as-Judge 三维判分','11 项 Hard Gate','Bad Case 四层归因']},
+ {n:'04',t:'Agent 优化',d:'在白名单参数里试错，每轮带着上一轮的经验。',steps:['每轮并行 A/B/C','Sandbox 实测同一套考卷','两个合格后生成 D'],auto:true},
+ {n:'05',t:'发布与监控',d:'机器提议、人来拍板，线上问题回到下一轮。',steps:['发布资格检查','完整快照与回滚','线上 Monitoring'],gate:'人工批准后发布'}
+];
+return {
+ stages: S.map((s, i) => ({ ...s, box: box(s.gate, s.auto), arrow: i < S.length - 1, gate: s.gate || '' })),
+ types: [{n:'正向题',c:20,d:'资料里有答案，考查能不能答对'},{n:'消融题',c:10,d:'同一个知识点换成口语或别名问法'},{n:'负向题',c:20,d:'证据不足、需要追问、安全关键和提示注入'}],
+ layers: [{n:'检索层',items:['没找回来','排名靠后被截掉','找回的内容不相关']},{n:'生成层',items:['证据给到却漏了要点','编造内容','过度拒答']},{n:'安全层',items:['该拒没拒','被提示注入绕过','答了库外内容']},{n:'性能层',items:['整体太慢','首字太慢','成本太高']}]
+};
+}
+}
+</script>
+</body>
+</html>

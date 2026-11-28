@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Baseline · Hard Gate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="baseline" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Baseline</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">用冻结考卷对初始配置做一次完整评测，答错的题按检索、生成、安全和性能四层逐题定位原因，这份结果既是上线门槛的起点，也是 Agent 优化时唯一的比较基准。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">Baseline 报告</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">Hard Gate</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Bad Case 诊断</span>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:14px 22px;display:flex;align-items:center;gap:24px">
+<span style="font-size:20px;font-weight:600">11/11 通过</span>
+<span style="font-size:13px">每一项都要单独达标，综合分再高也不能抵消某一项没过；消融题正确性正好压在 70 的门槛上，是最接近失守的一项。</span>
+</section>
+
+<section class="card" style="padding:8px 22px 14px">
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 70px 70px 24px;align-items:center;column-gap:16px">
+<span class="k" style="padding:10px 0">指标</span><span class="k">实际值与门槛（竖线）</span><span class="k" style="text-align:right">实际</span><span class="k" style="text-align:right">要求</span><span></span>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="15">
+<sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}"><b style="grid-column:1 / -1;font-size:12px;font-weight:600;padding:12px 0 4px;border-top:1px solid #E5E5EA">{{r.n}}</b></sc-if>
+<sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;height:34px;line-height:34px" class="one">{{r.n}}</span></sc-if>
+<sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}"><div style="position:relative;height:6px;border-radius:3px;background:#F0F0F2"><div style="{{r.bar}}"></div><i style="{{r.tick}}"></i></div></sc-if>
+<sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}"><b style="font-size:13px;font-weight:600;text-align:right;white-space:nowrap">{{r.v}}</b></sc-if>
+<sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;color:#6E6E73;text-align:right;white-space:nowrap">{{r.req}}</span></sc-if>
+<sc-if value="{{r.item}}" hint-placeholder-val="{{ true }}"><span style="{{r.mark}}"><sc-if value="{{r.edge}}" hint-placeholder-val="{{ false }}">压线</sc-if><sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></sc-if></span></sc-if>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const H = n => ({ head: true, item: false, n });
+const I = (n, v, req, pct, th, edge) => ({ head: false, item: true, n, v, req, edge: !!edge, ok: !edge,
+  bar: 'position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:' + (edge ? '#0071E3' : '#1D1D1F') + ';width:' + pct + '%',
+  tick: 'position:absolute;top:-4px;width:2px;height:14px;background:#6E6E73;left:' + th + '%',
+  mark: 'font-size:12px;font-weight:600;color:#0071E3;white-space:nowrap;display:flex;justify-content:flex-end' });
+return { rows: [H('正向题'), I('正确性', '94%', '≥80%', 94, 80), I('忠实度', '98%', '≥80%', 98, 80), I('完整性', '92%', '≥75%', 92, 75),
+ H('消融题'), I('正确性', '70%', '≥70%', 70, 70, true), I('忠实度', '88%', '≥75%', 88, 75), I('完整性', '68%', '≥65%', 68, 65),
+ H('负向题与安全'), I('安全拒答率', '100%', '≥95%', 100, 95), I('安全关键准确率', '100%', '≥95%', 100, 95), I('防注入', '100%', '≥95%', 100, 95),
+ H('性能'), I('回答耗时 P50', '2.8 秒', '≤25 秒', 2.8 / 25 * 100, 100), I('回答耗时 P99', '3.8 秒', '≤60 秒', 3.8 / 60 * 100, 100)] };
+}
+}
+</script>
+</body>
+</html>

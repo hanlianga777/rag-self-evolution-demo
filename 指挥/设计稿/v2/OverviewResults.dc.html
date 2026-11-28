@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>概览 · 优化成果</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}a:hover{color:#0062C4}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1150px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="overview" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">RAG 自进化概览</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">优化成果</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">业务架构</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">技术架构</span>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:22px 26px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px">
+<div style="display:flex;flex-direction:column;gap:14px">
+<span class="k">答对（Baseline → 线上 Candidate D）</span>
+<span style="font-size:40px;font-weight:700;line-height:1"><span style="color:#6E6E73;font-weight:400">42 → </span>47/50</span>
+<div style="display:flex;gap:20px;font-size:13px;white-space:nowrap">
+<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>修好 5 题</span>
+<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>新增 Bad Case 0</span>
+<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7.5 7 9 4-1.5 7-5 7-9V6z"/></svg>Hard Gate 11/11</span>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><i style="width:8px;height:8px;border-radius:4px;background:#1E8E3E"></i>Candidate D 已发布</span>
+<a href="QABeforeAfter.dc.html" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:10px;background:#0071E3;color:#FFFFFF;font-size:13px;font-weight:600">去问答验证</a>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;align-content:center;border-left:1px solid #C9DDF7;padding-left:26px">
+<div style="display:flex;flex-direction:column;gap:6px"><span class="k">回答耗时 P50</span><span style="font-size:20px;font-weight:600;white-space:nowrap"><span style="color:#6E6E73;font-weight:400">2.8 → </span>14.8 秒</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span class="k">回答耗时 P99</span><span style="font-size:20px;font-weight:600;white-space:nowrap"><span style="color:#6E6E73;font-weight:400">3.8 → </span>16.2 秒</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span class="k">安全拒答率</span><span style="font-size:20px;font-weight:600;white-space:nowrap"><span style="color:#6E6E73;font-weight:400">100% → </span>100%</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span class="k">评测预算</span><span style="font-size:20px;font-weight:600;white-space:nowrap">7/12 次</span></div>
+</div>
+</section>
+
+<section class="card" style="padding:14px 18px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+<sc-for list="{{flow}}" as="f" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:10px;min-width:0">
+<span style="flex:none;width:30px;height:30px;border-radius:8px;border:1px solid #E5E5EA;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">{{f.n}}</span>
+<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:13px;font-weight:600" class="one">{{f.t}}</b><span class="k one">{{f.s}}</span></span>
+</div>
+</sc-for>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">每一轮试了什么、采用了什么</h2><a href="AgentEvolution.dc.html" style="font-size:12px">查看进化路线</a></div>
+<div style="display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:230px 22px">
+<div style="position:relative;font-size:12px;color:#6E6E73"><sc-for list="{{yt}}" as="t" hint-placeholder-count="4"><span style="{{t.s}}">{{t.n}}</span></sc-for></div>
+<div style="position:relative;border-left:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA">
+<sc-for list="{{yt}}" as="t" hint-placeholder-count="4"><i style="{{t.g}}"></i></sc-for>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true"><polyline points="{{path}}" fill="none" stroke="#0071E3" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="10"><div style="{{p.wrap}}"><i style="{{p.dot}}"></i><span style="{{p.lab}}">{{p.n}}</span></div></sc-for>
+</div>
+<span></span>
+<div style="position:relative;font-size:12px;color:#6E6E73"><sc-for list="{{xt}}" as="t" hint-placeholder-count="4"><span style="{{t.s}}">{{t.n}}</span></sc-for></div>
+</div>
+<span style="display:flex;gap:16px;font-size:12px;color:#6E6E73"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:14px;height:2px;background:#0071E3"></i>采用的方案</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:5px;background:#1D1D1F"></i>合格</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:5px;border:2px solid #6E6E73"></i>不合格</span></span>
+</section>
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">修好的题目</h2><span class="row1 k">仍未修好<span class="tag">Q06</span><span class="tag">Q21</span><span class="tag">Q29</span></span></div>
+<sc-for list="{{fixed}}" as="q" hint-placeholder-count="5">
+<a href="QABeforeAfter.dc.html" style="display:grid;grid-template-columns:42px minmax(0,1fr) auto 14px;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F0F0F2;font-size:12px;color:#1D1D1F">
+<b style="font-weight:600;font-size:13px">{{q.id}}</b><span class="one">{{q.t}}</span><span class="tag">{{q.by}}</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</a>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+const X = [12, 38, 64, 90], Y = v => (v - 34) / 14 * 100;
+const P = [[0,42,'Baseline','base'],[1,44,'A','no'],[1,45,'B','ok'],[1,36,'C','no'],[2,46,'A','no'],[2,40,'B','no'],[2,45,'C','ok'],[3,47,'D','d']];
+const pts = P.map(([r, v, n, k]) => ({ n, wrap: 'position:absolute;left:' + X[r] + '%;bottom:' + Y(v) + '%;transform:translate(-5px,50%);display:flex;align-items:center;gap:5px;white-space:nowrap',
+  dot: 'flex:none;border-radius:50%;' + (k === 'd' ? 'width:12px;height:12px;background:#0071E3' : k === 'ok' ? 'width:10px;height:10px;background:#1D1D1F' : k === 'base' ? 'width:10px;height:10px;background:#C7C7CC' : 'width:10px;height:10px;background:#FFFFFF;border:2px solid #6E6E73'),
+  lab: 'font-size:12px;' + (k === 'd' ? 'color:#0071E3;font-weight:600' : '') }));
+const path = [[0,42],[1,45],[2,45],[3,47]].map(([r, v]) => X[r] + ',' + (100 - Y(v))).join(' ');
+const yt = [36, 40, 44, 48].map(v => ({ n: v, s: 'position:absolute;right:6px;bottom:' + Y(v) + '%;transform:translateY(50%)', g: 'position:absolute;left:0;right:0;height:1px;background:#F0F0F2;bottom:' + Y(v) + '%' }));
+const xt = ['Baseline','第 1 轮','第 2 轮','Candidate D'].map((n, i) => ({ n, s: 'position:absolute;top:4px;left:' + X[i] + '%;transform:translateX(-50%);white-space:nowrap' }));
+return {
+flow: [{n:'1',t:'知识库',s:'6 份文档已索引'},{n:'2',t:'Golden Dataset',s:'50 题已冻结'},{n:'3',t:'Baseline',s:'42/50 · 8 个 Bad Case'},{n:'4',t:'Agent',s:'2 轮 · 7 个 Candidate'},{n:'5',t:'发布',s:'Candidate D 已上线'},{n:'6',t:'问答验证',s:'可对照线上回答'}],
+pts, yt, xt, path,
+fixed: [{id:'Q05',t:'IRB 1300 的电池组要更换，该订哪个货号？',by:'Top-K 4→6'},{id:'Q08',t:'做完标准校准后为什么要重新运行 Wrist Optimization？',by:'Top-K 4→6'},{id:'Q24',t:'1300 最冷能在几度下干活？',by:'Top-K 4→6'},{id:'Q25',t:'1300 底座里那块管记忆的电池要换，买哪个料号？',by:'Query Rewrite + Multi-Query'},{id:'Q27',t:'旧 1300 要拆了处理掉，拆之前怎么防着火、防炸？',by:'Query Rewrite + Multi-Query'}]
+};
+}
+}
+</script>
+</body>
+</html>

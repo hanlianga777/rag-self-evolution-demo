@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>概览 · 技术架构</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="overview" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">RAG 自进化概览</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">优化成果</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">业务架构</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">技术架构</span>
+</div>
+
+<section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">在线问答链路</h2><span class="k">标签为 Agent 可调参数</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr)">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+<div style="border:1px solid #E5E5EA;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0">
+<span class="k">{{s.n}}</span><b style="font-size:13px;font-weight:600" class="one">{{s.t}}</b>
+<span style="font-size:12px;line-height:1.6">{{s.d}}</span>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:auto"><sc-for list="{{s.p}}" as="p" hint-placeholder-count="3"><span class="tag" style="align-self:flex-start">{{p}}</span></sc-for></div>
+</div>
+<sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></sc-if>
+</sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">模型与存储</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<sc-for list="{{models}}" as="m" hint-placeholder-count="8">
+<div style="border:1px solid #E5E5EA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0">
+<span class="k one">{{m.role}}</span><b style="font-size:13px;font-weight:600" class="one">{{m.name}}</b><span class="k one">{{m.by}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = [
+ {n:'01',t:'查询理解',d:'把口语问题改写成更好检索的问法，或先写一段假设答案再去检索。',p:['Query Rewrite','Multi-Query','HyDE','Query Decompose']},
+ {n:'02',t:'检索召回',d:'向量检索看语义，BM25 看原词，两者按权重融合后得到候选池。',p:['Candidate K','Hybrid Search','Hybrid Alpha']},
+ {n:'03',t:'筛选排序',d:'Rerank 重新打分并过滤，把命中的 Child 换成完整的 Parent 交给模型。',p:['Rerank','Top-K','Min Score']},
+ {n:'04',t:'回答生成',d:'按回答策略组织答案，安全警告在前，句末用角标标出原页。',p:['Prompt Strategy','Thinking','Temperature']}
+];
+return {
+ stages: S.map((s, i) => ({ ...s, arrow: i < S.length - 1 })),
+ models: [{role:'PDF 版面解析',name:'MinerU vlm',by:'OpenDataLab'},{role:'Embedding · 1024 维',name:'text-embedding-v4',by:'阿里云百炼'},{role:'Rerank',name:'qwen3-rerank',by:'阿里云百炼'},{role:'生成',name:'deepseek-flash',by:'深度求索'},{role:'Judge · LLM-as-Judge',name:'deepseek-flash',by:'深度求索'},{role:'向量索引',name:'FAISS',by:'Meta 开源'},{role:'关键词索引',name:'BM25',by:'经典算法'},{role:'记录与快照',name:'SQLite',by:'开源'}]
+};
+}
+}
+</script>
+</body>
+</html>

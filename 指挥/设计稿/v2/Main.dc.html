@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>UI 统一规范 v2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}a:hover{color:#0062C4}
+</style>
+</helmet>
+<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F;padding:40px 48px;max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:20px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">UI 统一规范 v2</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">以概览、Baseline 和问答验证三页为锚点，所有页面、tab 和抽屉都只用这一页定义的颜色、字号、卡片和写法，任何一页出现规范之外的样式都按这一页改回来。</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:15px;font-weight:600">1 · 文字只有三种颜色</h2>
+<div style="display:flex;gap:24px;font-size:13px;align-items:center">
+<span style="display:inline-flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:4px;background:#1D1D1F"></i>黑 #1D1D1F 正文与重点</span>
+<span style="display:inline-flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:4px;background:#0071E3"></i><span style="color:#0071E3">蓝 #0071E3 链接与强调</span></span>
+<span style="display:inline-flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:4px;background:#6E6E73"></i><span style="color:#6E6E73">灰 #6E6E73 说明与单位</span></span>
+</div>
+<div style="display:flex;gap:20px;font-size:13px;align-items:center">
+<span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>答对</span>
+<span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>答错</span>
+<span style="color:#6E6E73;font-size:12px">绿和红只用在图标上，文字一律黑色。</span>
+</div>
+<div style="display:flex;gap:12px;align-items:center;font-size:12px">
+<span style="display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:10px;background:#EAF3FE;border:1px solid #0071E3;color:#0071E3;font-weight:600">修好的 5</span>
+<span style="display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:10px;background:#FFFFFF;border:1px solid #E5E5EA">仍未修好 3</span>
+<span style="color:#6E6E73">选中与重点卡：底 #EAF3FE，边 1px #0071E3，圆角 10</span>
+</div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">2 · 字号：小字更显精致</h2>
+<div style="display:grid;grid-template-columns:150px 1fr;row-gap:10px;align-items:baseline;font-size:12px;color:#6E6E73">
+<span>页面标题 22 / 600</span><span style="font-size:22px;font-weight:600;color:#1D1D1F">Agent 工作台</span>
+<span>区块标题 15 / 600</span><span style="font-size:15px;font-weight:600;color:#1D1D1F">本轮结论</span>
+<span>卡片标题 13 / 600</span><span style="font-size:13px;font-weight:600;color:#1D1D1F">Candidate B</span>
+<span>正文 13 / 400</span><span style="font-size:13px;color:#1D1D1F">关键证据没有进入候选池。</span>
+<span>说明、标签 12 / 400</span><span style="font-size:12px">P50 7.2 秒</span>
+<span>卡内数字 20 / 600</span><span style="font-size:20px;font-weight:600;color:#1D1D1F">45/50</span>
+<span>页面主数字 40 / 700</span><span style="font-size:40px;font-weight:700;color:#1D1D1F">47/50</span>
+</div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">3 · 一组数字用同一个字号</h2>
+<div style="display:flex;align-items:baseline;gap:28px">
+<span style="font-size:32px;font-weight:700"><span style="color:#6E6E73;font-weight:400">42 → </span>47/50</span>
+<span style="font-size:20px;font-weight:600"><span style="color:#6E6E73;font-weight:400">2.8 → </span>14.8 秒</span>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.7">「47/50」「42 → 47」整体放大或缩小，不再一个大一个小；对照值只用灰色区分，单位跟随同一字号。</p>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">4 · 卡片只有三种</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px">
+<div style="border:1px solid #E5E5EA;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px"><b style="font-size:13px;font-weight:600">普通卡</b><span style="color:#6E6E73">白底，1px #E5E5EA</span></div>
+<div style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px"><b style="font-size:13px;font-weight:600">重点卡</b><span>每屏最多两张</span></div>
+<div style="border:1px dashed #C7C7CC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px"><b style="font-size:13px;font-weight:600">次要卡</b><span style="color:#6E6E73">空状态、使用提示</span></div>
+</div>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:15px;font-weight:600">5 · 标签与短文本永远单行</h2>
+<div style="display:flex;gap:6px;width:420px;overflow:hidden;white-space:nowrap">
+<span style="flex:none;font-size:12px;height:22px;line-height:22px;padding:0 8px;border-radius:6px;background:#F5F5F7">Query Rewrite 开</span>
+<span style="flex:none;font-size:12px;height:22px;line-height:22px;padding:0 8px;border-radius:6px;background:#F5F5F7">Multi-Query 2</span>
+<span style="flex:none;font-size:12px;height:22px;line-height:22px;padding:0 8px;border-radius:6px;background:#F5F5F7">Top-K 4→6</span>
+<span style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;height:22px;line-height:22px;padding:0 8px;border-radius:6px;background:#F5F5F7">Prompt Strict→Safe</span>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.7">先压短写法，再按重要程度排列，最后一个放不下就用省略号收尾，全文在悬停或抽屉里看；不出现「+2」、展开按钮或换行。标题、卡片名、表格单元格、按钮同样单行，只有正文段落正常换行。</p>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">6 · 表达规则</h2>
+<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.9">
+<li><b style="font-weight:600">结论先行</b>：结论和判断放在最前，实测对比放在最后。</li>
+<li><b style="font-weight:600">同类同格式</b>：第 1 轮、第 2 轮和 Candidate D 结构一致，A/B/C/D 抽屉结构一致。</li>
+<li><b style="font-weight:600">题目少占位置</b>：页面上只出现题号，题干只在抽屉里逐题查看。</li>
+<li><b style="font-weight:600">不出现</b>：Agent 推理原文、JSON、日志、配置原文、未知、未保存、不适用。</li>
+<li><b style="font-weight:600">术语用英文</b>：Query Rewrite、Multi-Query、Top-K、Candidate K、Rerank、Hybrid Alpha、HyDE、Prompt Strategy、Hard Gate、Bad Case，不再中英并列或硬翻译。</li>
+<li><b style="font-weight:600">灰字少而完整</b>：只在页面标题下写一句完整的长句说明页面用途，卡片里不再加解释性小字。</li>
+</ol>
+</section>
+
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">7 · 图表只在比文字更快看懂时使用</h2>
+<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.9">
+<li><b style="font-weight:600">趋势用折线</b>：概览的「每一轮试了什么、采用了什么」。</li>
+<li><b style="font-weight:600">比较用条形</b>：题型答对、Hard Gate 实际值与门槛、方案实测对比。</li>
+<li><b style="font-weight:600">构成用堆叠条</b>：耗时构成、Bad Case 分层、Regression Check。</li>
+<li><b style="font-weight:600">取舍用散点</b>：答对题数与回答耗时。</li>
+<li><b style="font-weight:600">定位用点图</b>：关键证据排在第几位，与 Top-K 截断线对照。</li>
+<li>图表颜色只用黑、蓝、灰，蓝色只给被采用或需要关注的那一项。</li>
+</ol>
+</section>
+
+<section style="background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">8 · 不留大片空白，每一项都讲得出来</h2>
+<ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.9">
+<li>卡片高度跟内容走，不为了和旁边对齐而拉高；列表行高统一在 34～36px。</li>
+<li>并排的两张卡内容差距大时，改成一张卡或上下排列，必要时换一种表达形式。</li>
+<li>每张卡、每个数字都要能在面试讲解时用一句话说清楚它证明了什么；讲不清、面试官不关心的内容（内部编号、审批流水号、技术字段）不上屏。</li>
+<li>讲解主线：知识准备 → 冻结考卷 → Baseline 找到 8 道错题 → Agent 两轮实测 → 两个合格方案组合成 D → 47/50 上线 → 问答验证与监控闭环。</li>
+</ol>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

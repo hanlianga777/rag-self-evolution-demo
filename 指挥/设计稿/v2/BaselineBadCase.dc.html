@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Baseline · Bad Case 诊断</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+button{font-family:inherit}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.th{padding:10px 12px;font-size:12px;color:#6E6E73;border-bottom:1px solid #E5E5EA;white-space:nowrap}
+.td{padding:11px 12px;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1100px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="baseline" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Baseline</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">用冻结考卷对初始配置做一次完整评测，答错的题按检索、生成、安全和性能四层逐题定位原因，这份结果既是上线门槛的起点，也是 Agent 优化时唯一的比较基准。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">Baseline 报告</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Hard Gate</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">Bad Case 诊断</span>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:16px 22px;display:flex;flex-direction:column;gap:4px">
+<b style="font-size:15px;font-weight:600">8 道 Bad Case 全部出在检索层：2 道的证据没被检索到，6 道的证据已经找到，却因为排名靠后没有交给模型</b>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">关键证据排在第几位</h2>
+<span style="display:flex;gap:16px;font-size:12px;color:#6E6E73;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;border:2px solid #6E6E73;background:#FFFFFF"></i>候选池排名</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#0071E3"></i>Rerank 后排名</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:2px;background:#EAF3FE;border:1px solid #0071E3"></i>Top-K 4 交给模型</span></span></div>
+<div style="display:grid;grid-template-columns:60px minmax(0,1fr) 150px;row-gap:4px;align-items:center">
+<span></span>
+<div style="position:relative;height:20px;font-size:12px;color:#6E6E73"><sc-for list="{{ticks}}" as="t" hint-placeholder-count="12"><span style="{{t.s}}">{{t.n}}</span></sc-for></div>
+<span></span>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<b style="font-size:13px;font-weight:600">{{r.id}}</b>
+<div style="position:relative;height:30px;border-radius:6px;background:#FAFAFA">
+<div style="position:absolute;left:0;top:0;bottom:0;width:33.33%;background:#EAF3FE;border-right:1px solid #0071E3;border-radius:6px 0 0 6px"></div>
+<sc-if value="{{r.line}}" hint-placeholder-val="{{ true }}"><i style="{{r.lineS}}"></i></sc-if>
+<sc-if value="{{r.hasC}}" hint-placeholder-val="{{ true }}"><i style="{{r.cS}}"></i></sc-if>
+<sc-if value="{{r.hasR}}" hint-placeholder-val="{{ true }}"><i style="{{r.rS}}"></i></sc-if>
+<sc-if value="{{r.miss}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:36%;top:7px;font-size:12px;color:#6E6E73">候选池里没有这段证据</span></sc-if>
+</div>
+<span style="font-size:12px;padding-left:12px" class="one">{{r.note}}</span>
+</sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:6px"><sc-for list="{{segs}}" as="s" hint-placeholder-count="5"><span style="{{s.style}}">{{s.label}} {{s.n}}</span></sc-for></div>
+<div style="display:grid;grid-template-columns:56px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.3fr) 64px minmax(0,1.6fr) 56px">
+<span class="th">题号</span><span class="th">题目</span><span class="th">题型细分</span><span class="th">根因</span><span class="th">严重</span><span class="th">依据</span><span class="th"></span>
+<sc-for list="{{table}}" as="r" hint-placeholder-count="8">
+<span class="td" style="font-weight:600">{{r.id}}</span><span class="td">{{r.q}}</span><span class="td">{{r.t}}</span><span class="td">{{r.c}}</span><span class="td">{{r.s}}</span><span class="td">{{r.e}}</span><a href="BadCaseDrawer.dc.html" class="td">详情</a>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const pos = n => ((n - 0.5) / 12 * 100);
+const dot = (n, filled) => 'position:absolute;top:9px;width:12px;height:12px;border-radius:6px;margin-left:-6px;left:' + pos(n) + '%;' + (filled ? 'background:#0071E3' : 'background:#FFFFFF;border:2px solid #6E6E73');
+const D = [['Q05',4,6,'Rerank 第 6，被截掉'],['Q06',2,10,'Rerank 第 10，被截掉'],['Q08',3,10,'Rerank 第 10，被截掉'],['Q24',12,7,'Rerank 第 7，被截掉'],['Q27',1,7,'Rerank 第 7，被截掉'],['Q29',10,0,'Rerank 后未出现'],['Q21',0,0,'没检索到'],['Q25',0,0,'没检索到']];
+const rows = D.map(([id, c, r, note]) => {
+  const a = Math.min(c || r, r || c), b = Math.max(c, r);
+  return { id, note, hasC: c > 0, hasR: r > 0, miss: !c && !r, line: c > 0 && r > 0,
+    cS: dot(c, false), rS: dot(r, true),
+    lineS: 'position:absolute;top:14px;height:2px;background:#C7C7CC;left:' + pos(a) + '%;width:' + (pos(b) - pos(a)) + '%' };
+});
+const ticks = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, s: 'position:absolute;top:2px;margin-left:-4px;left:' + pos(i + 1) + '%' }));
+const sb = 'height:30px;line-height:28px;padding:0 10px;border-radius:10px;font-size:12px;white-space:nowrap;';
+const seg = (label, n, on) => ({ label, n, style: sb + (on ? 'background:#EAF3FE;border:1px solid #0071E3;color:#0071E3;font-weight:600' : 'background:#FFFFFF;border:1px solid #E5E5EA;color:#1D1D1F') });
+const T = [['Q05','IRB 1300 的电池组要更换，该订哪个货号？','跨段综合','找到但没交给模型','严重','候选第 4、Rerank 第 6'],['Q06','一台 IRB 1300 要报废，拆解前要怎样防护？','跨段综合','找到但没交给模型','严重','候选第 2、Rerank 第 10'],['Q08','做完标准校准后为什么要重新运行 Wrist Optimization？','跨段综合','找到但没交给模型','严重','候选第 3、Rerank 第 10'],['Q21','1300 底座里那块测量板要换，订哪个料号？','别名与间接描述','没检索到','致命','候选池未命中'],['Q24','1300 最冷能在几度下干活？','口语与弱关键词','找到但没交给模型','严重','候选第 12、Rerank 第 7'],['Q25','1300 底座里那块管记忆的电池要换，买哪个料号？','口语与弱关键词','没检索到','致命','候选池未命中'],['Q27','旧 1300 要拆了处理掉，拆之前怎么防着火、防炸？','复杂子问','找到但没交给模型','严重','候选第 1、Rerank 第 7'],['Q29','食品厂用卫生型、食品级润滑的 1200……','条件与跨段表达','找到但没交给模型','致命','候选第 10，Rerank 后未出现']];
+return { rows, ticks, segs: [seg('全部', 8, true), seg('检索层', 8), seg('生成层', 0), seg('安全层', 0), seg('性能层', 0)],
+  table: T.map(([id, q, t, c, s, e]) => ({ id, q, t, c, s, e })) };
+}
+}
+</script>
+</body>
+</html>

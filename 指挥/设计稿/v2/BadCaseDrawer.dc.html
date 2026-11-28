@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Baseline · Bad Case 抽屉</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.th{padding:8px 0;font-size:12px;color:#6E6E73;border-bottom:1px solid #E5E5EA}
+.td{padding:10px 0;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="display:flex;justify-content:flex-end;min-height:1250px;background:rgba(29,29,31,.32);font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<aside aria-label="Bad Case 详情" style="width:800px;max-width:100%;background:#F5F5F7;display:flex;flex-direction:column">
+<header style="background:#FFFFFF;border-bottom:1px solid #E5E5EA;padding:18px 28px;display:flex;align-items:center;gap:14px">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-size:18px;font-weight:600">Q05</h2>
+<div class="row1"><span class="tag">正向题</span><span class="tag">跨段综合</span><span class="tag">检索层</span><span class="tag">找到但没交给模型</span><span class="tag">严重</span></div></div>
+<a href="BaselineBadCase.dc.html" aria-label="关闭" style="width:32px;height:32px;border-radius:10px;border:1px solid #E5E5EA;display:inline-flex;align-items:center;justify-content:center;color:#1D1D1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+</header>
+<div style="padding:20px 28px 40px;display:flex;flex-direction:column;gap:14px">
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:6px">
+<span class="k">问题</span>
+<span style="font-size:15px;font-weight:600;line-height:1.7">IRB 1300 的电池组要更换，该订哪个货号？换完把 SMB 盖装回底座时用什么螺钉、几个、拧多紧？</span>
+</section>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<b style="font-size:15px;font-weight:600;line-height:1.6">电池组货号这条证据已经在候选池第 4 位，Rerank 后排到第 6 位，而 Top-K 只交 4 条给模型，所以回答里没有货号</b>
+<div class="row1" style="font-size:12px"><span class="tag">候选池 第 4 位</span><span style="color:#6E6E73">→</span><span class="tag">Rerank 第 6 位</span><span style="color:#6E6E73">→</span><span class="tag" style="display:inline-flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Top-K 4 截掉</span></div>
+</section>
+
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="margin:0;font-size:13px;font-weight:600">答对这道题需要的事实</h3><span class="k">逐条检查证据有没有交给模型</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.2fr)">
+<span class="th">事实</span><span class="th">作用</span><span class="th">交给模型</span>
+<span class="td">电池组货号 3HAC044075-001</span><span class="td">必需</span><span class="td" style="display:flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>没有</span>
+<span class="td">只能用规定或 ABB 认可的同等质量备件</span><span class="td">条件</span><span class="td" style="display:flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>没有</span>
+<span class="td" style="border-bottom:0">SMB 盖螺钉 M4x10 12.9 Lafre，6 个，2.6 Nm</span><span class="td" style="border-bottom:0">必需</span><span class="td" style="display:flex;align-items:center;gap:6px;border-bottom:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>已交给模型</span>
+</div>
+</section>
+
+<section class="card" style="padding:16px 20px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px">
+<div style="display:flex;flex-direction:column;gap:8px;min-width:0"><h3 style="margin:0;font-size:13px;font-weight:600">Baseline 的回答</h3><div style="height:120px;overflow:auto;font-size:13px;line-height:1.75;padding-right:6px">电池组货号：提供的资料里没有找到电池组本身的订货号，只给出了 SMB 盖垫圈 3HAC067820-001（IP67、Clean Room、Foundry Plus 机型需检查更换）。<br>SMB 盖装回底座：螺钉 M4x10 12.9 Lafre，6 份，拧紧转矩 2.6 Nm。</div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:13px;font-weight:600">判分</h3>
+<div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px"><span class="k">正确性</span><b style="font-weight:600">40</b><span class="k">忠实度</span><b style="font-weight:600">80</b><span class="k">完整性</span><b style="font-weight:600">40</b></div></div>
+</section>
+
+<section class="card" style="padding:16px 20px;display:flex;align-items:center;gap:12px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+<span style="font-size:13px;flex:1">Candidate D 把 Top-K 从 4 提到 6 后，这条证据进入第 4 位，这道题已答对。</span>
+<a href="QABeforeAfter.dc.html" style="font-size:12px;white-space:nowrap">看回答对比</a>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

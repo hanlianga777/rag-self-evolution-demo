@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pipeline 配置 · 参数说明</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th{padding:10px 12px;font-size:12px;color:#6E6E73;border-bottom:1px solid #E5E5EA;white-space:nowrap}
+.td{padding:11px 12px;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="display:flex;justify-content:flex-end;min-height:1000px;background:rgba(29,29,31,.32);font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<aside aria-label="参数说明" style="width:800px;max-width:100%;background:#F5F5F7;display:flex;flex-direction:column">
+<header style="background:#FFFFFF;border-bottom:1px solid #E5E5EA;padding:18px 28px;display:flex;align-items:center;gap:14px">
+<h2 style="margin:0;font-size:18px;font-weight:600;flex:1">参数说明</h2>
+<a href="Pipeline.dc.html" aria-label="关闭" style="width:32px;height:32px;border-radius:10px;border:1px solid #E5E5EA;display:inline-flex;align-items:center;justify-content:center;color:#1D1D1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+</header>
+<div style="padding:20px 28px 40px">
+<section class="card" style="padding:6px 16px 10px">
+<div style="display:grid;grid-template-columns:130px minmax(0,1fr) 120px 66px 66px">
+<span class="th">参数</span><span class="th">作用</span><span class="th">可选值</span><span class="th">Baseline</span><span class="th">线上</span>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="13">
+<span class="td" style="font-weight:600">{{r.n}}</span><span class="td" title="{{r.d}}">{{r.d}}</span><span class="td">{{r.o}}</span><span class="td" style="color:#6E6E73">{{r.b}}</span><span style="{{r.ls}}">{{r.l}}</span>
+</sc-for>
+</div>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = [
+ ['Query Rewrite','把口语问题改写成手册里的规范说法再检索','关 / 开','关','开'],
+ ['Multi-Query','从不同角度多生成几种问法，分别检索后合并','关 / 2 / 4 / 6','关','2'],
+ ['HyDE','先写一段假设答案，再拿它去检索','关 / 开','关','关'],
+ ['Query Decompose','把一问多件事的问题拆成子问题分别检索','关 / 开','关','关'],
+ ['Candidate K','第一轮先捞回多少段资料留给排序挑选','12 / 24','12','12'],
+ ['Hybrid Search','同时使用向量检索和 BM25 关键词检索','开 / 关','开','开'],
+ ['Hybrid Alpha','混合检索中语义分数所占的比重','0.3 / 0.5 / 0.7','0.5','0.5'],
+ ['Rerank','用排序模型逐段判断相关程度再重新排队','开 / 关 / 只看原问题','开','开'],
+ ['Top-K','排序后真正交给模型写回答的资料段数','4 / 6','4','6'],
+ ['Min Score','相关分低于这条线的资料直接丢掉','0 ～ 0.4','0.4','0.4'],
+ ['Max Tokens','交给模型的资料总长度上限','不限 / 8192 / 4096','不限','不限'],
+ ['Prompt Strategy','回答提示词的档位，决定怎么组织和拒答','Strict / Looser / Safe','Strict','Safe'],
+ ['Thinking','模型思考的深度，越深越慢','off / low / high / max','off','off']
+];
+return { rows: R.map(([n, d, o, b, l]) => ({ n, d, o, b, l, ls: 'padding:11px 12px;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;' + (b !== l ? 'color:#0071E3;font-weight:600' : '') })) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Agent 工作台 · 进化路线</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}a:hover{color:#0062C4}
+button{font-family:inherit}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:22px;padding:0 8px;border-radius:6px;background:#F5F5F7;color:#1D1D1F;white-space:nowrap}
+.q{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 7px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:2050px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="agent" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Agent 工作台</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">Agent 针对 Baseline 的错题提出修复假设，每轮并行实测三个方向不同的方案，累计出现两个合格方案后，把验证过的改动组合成 Candidate D 作为终点。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">概览</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">进化路线</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">回归与推荐</span>
+</div>
+
+<div style="position:sticky;top:0;z-index:2;background:#F5F5F7;padding:2px 0 6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;color:#6E6E73">起点 · Baseline</span><span style="font-size:20px;font-weight:600;color:#6E6E73">42/50</span>
+</div>
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+<button type="button" onClick="{{st.pick}}" style="{{st.style}}">
+<span style="display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0"><span style="font-size:13px;font-weight:600" class="one">{{st.label}}</span><span style="font-size:12px;color:#6E6E73" class="one">{{st.note}}</span></span>
+<span style="font-size:20px;font-weight:600">{{st.score}}</span>
+</button>
+</sc-for>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:6px">
+<b style="font-size:15px;font-weight:600">{{r.headline}}</b>
+<span style="font-size:13px;line-height:1.7">{{r.sub}}</span>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<sc-for list="{{r.judge}}" as="j" hint-placeholder-count="3">
+<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px;min-width:0">
+<sc-if value="{{j.ok}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></sc-if>
+<sc-if value="{{j.no}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></sc-if>
+<sc-if value="{{j.info}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></sc-if>
+<b style="font-size:13px;font-weight:600" class="one">{{j.a}}</b>
+</div>
+<span style="font-size:13px;line-height:1.7">{{j.b}}</span>
+</div>
+</sc-for>
+<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px;color:#0071E3"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b style="font-size:13px;font-weight:600" class="one">{{r.nextA}}</b></div>
+<span style="font-size:13px;line-height:1.7">{{r.nextB}}</span>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">{{r.fTitle}}</h2><span style="font-size:12px;color:#6E6E73">按证据在检索链路中丢失的位置归类</span></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:#F5F5F7;font-size:12px;min-width:0"><b style="font-weight:600;color:#6E6E73">{{s.n}}</b><span class="one">{{s.t}}</span></div>
+</sc-for>
+<sc-for list="{{r.loss}}" as="l" hint-placeholder-count="2">
+<div style="{{l.style}}">
+<div style="display:flex;align-items:center;gap:8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
+<b style="font-size:13px;font-weight:600" class="one">{{l.name}}</b><span style="margin-left:auto;font-size:20px;font-weight:600">{{l.n}} 题</span>
+</div>
+<span style="font-size:12px;color:#6E6E73" class="one">{{l.why}}</span>
+<div class="row1"><sc-for list="{{l.qs}}" as="q" hint-placeholder-count="4"><span class="q" title="{{q.t}}">{{q.id}}</span></sc-for></div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:15px;font-weight:600">{{r.runTitle}}</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{r.runs}}" as="c" hint-placeholder-count="3">
+<a href="CandidateDrawer.dc.html" style="{{c.style}}">
+<div style="display:flex;align-items:center;gap:8px;min-width:0">
+<b style="font-size:13px;font-weight:600;color:#1D1D1F" class="one">{{c.name}}</b><span class="tag">{{c.role}}</span>
+<span style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#1D1D1F;white-space:nowrap">
+<sc-if value="{{c.pass}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></sc-if>
+<sc-if value="{{c.fail}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></sc-if>
+{{c.verdict}}</span>
+</div>
+<div class="row1"><sc-for list="{{c.tags}}" as="t" hint-placeholder-count="2"><span class="tag" style="background:#FFFFFF;border:1px solid #E5E5EA">{{t}}</span></sc-for></div>
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<span style="font-size:20px;font-weight:600;color:#1D1D1F">{{c.score}}</span>
+<span style="display:flex;gap:12px;font-size:12px;color:#1D1D1F;white-space:nowrap">
+<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>修好 {{c.fx}}</span>
+<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>弄坏 {{c.br}}</span>
+<span>Hard Gate {{c.g}}/11</span></span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6E6E73"><span class="one">针对 {{c.target}}</span><span style="color:#0071E3;white-space:nowrap">查看详情</span></div>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">方案实测对比</h2><span style="font-size:12px;color:#6E6E73">同一套 50 题</span></div>
+<div style="display:grid;grid-template-columns:120px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.6fr);align-items:center;font-size:12px;color:#6E6E73">
+<span style="padding:10px 0">方案</span><span style="padding:10px 12px">答对（满分 50）</span><span style="padding:10px 12px">{{r.fbLabel}}</span><span style="padding:10px 12px">Hard Gate（11 项）</span><span style="padding:10px 12px">回答耗时 P50</span>
+</div>
+<sc-for list="{{r.cmp}}" as="m" hint-placeholder-count="4">
+<div style="{{m.rowStyle}}">
+<b style="font-size:13px;font-weight:600;padding:12px 0 12px 10px" class="one">{{m.name}}</b>
+<div style="display:flex;align-items:center;gap:10px;padding:0 12px"><div style="flex:1;height:8px;border-radius:4px;background:#E5E5EA;overflow:hidden"><div style="{{m.barS}}"></div></div><span style="font-size:13px;font-weight:600;width:44px;text-align:right">{{m.s}}/50</span></div>
+<span style="display:flex;gap:12px;padding:0 12px;font-size:12px;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{m.fx}}</span><span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>{{m.br}}</span></span>
+<div style="display:flex;align-items:center;gap:8px;padding:0 12px"><div style="display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;flex:1"><sc-for list="{{m.seg}}" as="g" hint-placeholder-count="11"><i style="{{g}}"></i></sc-for></div><span style="font-size:13px;font-weight:600;width:40px;text-align:right">{{m.g}}/11</span></div>
+<div style="display:flex;align-items:center;gap:10px;padding:0 12px"><div style="flex:1;height:8px;border-radius:4px;background:#F5F5F7;overflow:hidden"><div style="{{m.barP}}"></div></div><span style="font-size:13px;width:48px;text-align:right">{{m.p}} 秒</span></div>
+</div>
+</sc-for>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2050}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { tab: 'r1' }; }
+renderVals() {
+const T = {Q05:'电池组要换，订哪个货号？',Q06:'整机报废，拆解前怎样防火防爆？',Q08:'校准后为什么要重跑 Wrist Optimization？',Q21:'测量板要换，订哪个料号？',Q24:'最冷能在几度下工作？',Q25:'管记忆的电池要换，买哪个料号？',Q27:'旧机拆除前怎么防火防爆？',Q29:'食品级润滑的 1200 怎么保养？'};
+const qs = a => a.map(id => ({ id, t: id + ' ' + T[id] }));
+const lossS = (col, span) => 'grid-column:' + col + ' / span ' + span + ';border:1px solid #E5E5EA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0';
+const runS = hi => 'display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:14px;text-decoration:none;' + (hi ? 'background:#EAF3FE;border:1px solid #0071E3' : 'background:#FFFFFF;border:1px solid #E5E5EA');
+const run = o => ({ ...o, style: runS(o.hi), pass: o.ok === true, fail: o.ok === false, fx: o.fx, br: o.br });
+const cmp = (name, s, fx, br, g, p, hi) => ({ name, s, fx, br, g, p,
+  rowStyle: 'display:grid;grid-template-columns:120px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.6fr);align-items:center;border-radius:10px;' + (hi ? 'background:#EAF3FE;border:1px solid #0071E3' : 'border:1px solid transparent;border-top-color:#F0F0F2'),
+  barS: 'height:100%;border-radius:4px;background:' + (hi ? '#0071E3' : '#1D1D1F') + ';width:' + (s / 50 * 100) + '%',
+  barP: 'height:100%;border-radius:4px;background:#C7C7CC;width:' + Math.min(100, p / 25 * 100) + '%',
+  seg: Array.from({ length: 11 }, (_, i) => 'height:10px;border-radius:2px;background:' + (i < g ? (hi ? '#0071E3' : '#1D1D1F') : '#E5E5EA')) });
+const R = {
+r1: { headline: '第 1 轮：Candidate B 合格并成为当前最优，答对 45/50，没有弄坏任何一道题',
+  sub: 'A 和 C 各自修好了 3 到 4 题，但 A 让防注入题 Q50 失守，C 一次弄坏了 10 题，因此这两个方案都不采用。',
+  judge: [{ok:true,a:'B 是唯一可以采用的方案',b:'它在 11 项 Hard Gate 全部通过的同时没有新增错题，下一轮就在它的配置上继续叠加改动。'},
+    {info:true,a:'Top-K 6 有效，但有副作用',b:'A 把交给模型的资料从 4 条提到 6 条后修好了 Q05、Q08、Q24，却让 Q50 失守，这个改动先记下，等找到压住副作用的办法再用。'},
+    {no:true,a:'只按原问题 Rerank 不可行',b:'C 虽然修好 4 题，却弄坏了 10 题并有 4 项 Hard Gate 没有通过，这个方向不再尝试。'}],
+  nextA: '进入第 2 轮', nextB: '在 B 的基础上继续攻 Q06、Q08、Q24、Q29 这四道证据排名靠后的题，目前合格方案累计 1 个，还没有到生成 D 的条件。',
+  fTitle: '这一轮要修的题：Baseline 的 8 道错题都卡在检索层',
+  loss: [{name:'没检索到',n:2,why:'证据没有进入候选池，问法和手册的写法对不上',qs:qs(['Q21','Q25']),style:lossS(2,1)},{name:'被 Top-K 截掉',n:6,why:'证据已在候选池，但排在第 5 位之后，没有交给模型',qs:qs(['Q05','Q06','Q08','Q24','Q27','Q29']),style:lossS(3,2)}],
+  runTitle: '三个方案（点击查看详情）',
+  runs: [run({name:'Candidate A',role:'主线优化',tags:['Top-K 4→6'],score:'44/50',fx:3,br:1,g:10,target:'Q05',verdict:'不合格',ok:false}),
+    run({name:'Candidate B',role:'互补修复',tags:['Query Rewrite 开','Multi-Query 2'],score:'45/50',fx:3,br:0,g:11,target:'Q21 Q25',verdict:'合格 · 当前最优',ok:true,hi:true}),
+    run({name:'Candidate C',role:'差异化探索',tags:['Rerank 只看原问题'],score:'36/50',fx:4,br:10,g:7,target:'Q06 Q08 Q24 Q27 Q29',verdict:'不合格',ok:false})],
+  fbLabel: '修好 / 弄坏（相对 Baseline）',
+  cmp: [cmp('Baseline',42,'—','—',11,2.8), cmp('A',44,3,1,10,2.5), cmp('B',45,3,0,11,7.2,true), cmp('C',36,4,10,7,3.1)] },
+r2: { headline: '第 2 轮：Candidate C 合格但与当前最优打平，合格方案累计达到 2 个，触发 Candidate D',
+  sub: 'A 第二次修好了 Q06、Q08，也第二次让 Q50 失守；B 扩大候选池后反而弄坏 5 题，回答也明显变慢。',
+  judge: [{ok:true,a:'C 合格，但没有超过 B',b:'C 把 Hybrid Alpha 从 0.5 调到 0.3 后成绩仍是 45/50，因此不替换当前最优，但它让合格方案累计达到两个，满足生成 D 的条件。'},
+    {info:true,a:'Top-K 6 的副作用已经确认',b:'两轮实测中 Top-K 6 都能修题，也都弄坏了 Q50，所以 D 需要额外配一个专门压住这个副作用的调节参数。'},
+    {no:true,a:'扩大候选池不可行',b:'B 把 Candidate K 从 12 提到 24 后弄坏 5 题，P50 升到 11.1 秒，这个方向放弃。'}],
+  nextA: '生成 Candidate D 作为终点', nextB: '两个合格方案已经出现，不再开第 3 轮，D 综合前两轮验证过的改动后只跑一次就结束。',
+  fTitle: '这一轮要修的题：当前最优 B 还剩 5 道错题',
+  loss: [{name:'没检索到',n:1,why:'别名没有收录进知识库',qs:qs(['Q21']),style:lossS(2,1)},{name:'被 Top-K 截掉',n:4,why:'证据仍排在第 5 位之后，没有交给模型',qs:qs(['Q06','Q08','Q24','Q29']),style:lossS(3,2)}],
+  runTitle: '三个方案（都在 B 上叠加，点击查看详情）',
+  runs: [run({name:'Candidate A',role:'主线优化',tags:['Top-K 4→6'],score:'46/50',fx:2,br:1,g:10,target:'Q06 Q08 Q24 Q29',verdict:'不合格',ok:false}),
+    run({name:'Candidate B',role:'互补修复',tags:['Candidate K 12→24'],score:'40/50',fx:0,br:5,g:9,target:'Q06 Q08 Q29',verdict:'不合格',ok:false}),
+    run({name:'Candidate C',role:'差异化探索',tags:['Hybrid Alpha 0.5→0.3'],score:'45/50',fx:0,br:0,g:11,target:'Q08 Q24 Q29',verdict:'合格 · 与最优打平',ok:true,hi:true})],
+  fbLabel: '修好 / 弄坏（相对当前最优）',
+  cmp: [cmp('R1-B 当前最优',45,'—','—',11,7.2), cmp('A',46,2,1,10,9.6), cmp('B',40,0,5,9,11.1), cmp('C',45,0,0,11,12.9,true)] },
+d: { headline: 'Candidate D：合格并优于当前最优，答对 47/50，没有新增错题，已发布到线上',
+  sub: 'D 以第 1 轮的 B 为底座，并入第 2 轮 A 验证过的 Top-K 6，再用 Prompt Safe 压住 Q50 的副作用。',
+  judge: [{ok:true,a:'触发条件已经满足',b:'第 2 轮结束时已有 R1-B 和 R2-C 两个合格方案，两者都是 45/50，按规则生成 D 并以 D 收尾。'},
+    {ok:true,a:'底座选择 R1-B',b:'两个合格方案成绩相同，R1-B 改动更少、P50 更快，更适合作为组合的底座。'},
+    {ok:true,a:'Prompt Safe 压住了副作用',b:'Top-K 6 两次弄坏的 Q50 在 D 中答对，11 项 Hard Gate 全部通过，安全拒答率保持 100%。'}],
+  nextA: '实验结束，D 已发布', nextB: 'Q06、Q29 的证据排名仍然过低，Q21 的别名没有收录进知识库，这三题转为后续的工程改进项。',
+  fTitle: 'D 要修的题：当前最优 B 剩下的 5 道错题',
+  loss: [{name:'没检索到 · 仍未修好',n:1,why:'别名没有收录，调参修不了',qs:qs(['Q21']),style:lossS(2,1)},{name:'被 Top-K 截掉 · 修好 2 道',n:4,why:'Top-K 6 后 Q08、Q24 答对，Q06、Q29 证据仍在第 7 位之后',qs:qs(['Q08','Q24','Q06','Q29']),style:lossS(3,2)}],
+  runTitle: 'D 的组合方式（点击查看详情）',
+  runs: [run({name:'底座 R1-B',role:'第 1 轮合格',tags:['Query Rewrite 开','Multi-Query 2'],score:'45/50',fx:3,br:0,g:11,target:'Q21 Q25',verdict:'合格',ok:true}),
+    run({name:'并入 + 调节',role:'两项改动',tags:['Top-K 4→6 · 来自 R2-A','Prompt Strict→Safe · 新增'],score:'2 项改动',fx:'—',br:'—',g:'—',target:'Q06 Q08 Q24 Q29 · 压住 Q50',verdict:'组合进 D'}),
+    run({name:'Candidate D',role:'终点',tags:['R1-B','Top-K 6','Prompt Safe'],score:'47/50',fx:5,br:0,g:11,target:'Q06 Q08 Q24 Q29',verdict:'合格 · 已发布',ok:true,hi:true})],
+  fbLabel: '修好 / 弄坏（相对 Baseline）',
+  cmp: [cmp('Baseline',42,'—','—',11,2.8), cmp('R1-B',45,3,0,11,7.2), cmp('R2-C',45,3,0,11,12.9), cmp('D',47,5,0,11,14.8,true)] }
+};
+const tab = this.state.tab;
+const sb = 'cursor:pointer;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:inherit;color:#1D1D1F;';
+const mk = (id, label, note, score) => ({ label, note, score, pick: () => this.setState({ tab: id }), style: sb + (tab === id ? 'background:#EAF3FE;border:1px solid #0071E3' : 'background:#FFFFFF;border:1px solid #E5E5EA') });
+return { r: R[tab], stages: [{n:'1',t:'知识库'},{n:'2',t:'检索候选池'},{n:'3',t:'Rerank 排序'},{n:'4',t:'Top-K 交给模型'},{n:'5',t:'生成回答'}],
+  steps: [mk('r1','第 1 轮','合格方案 1 个','45/50'), mk('r2','第 2 轮','合格方案累计 2 个','45/50'), mk('d','Candidate D · 终点','已发布','47/50')] };
+}
+}
+</script>
+</body>
+</html>

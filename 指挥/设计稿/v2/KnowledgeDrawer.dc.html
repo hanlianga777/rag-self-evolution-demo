@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识库 · 文档抽屉</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+button{font-family:inherit}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;justify-content:flex-end;min-height:1100px;background:rgba(29,29,31,.32);font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<aside aria-label="文档详情" style="width:800px;max-width:100%;background:#F5F5F7;display:flex;flex-direction:column">
+<header style="background:#FFFFFF;border-bottom:1px solid #E5E5EA;padding:18px 28px 0;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:14px">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-size:18px;font-weight:600" class="one">IRB 1300 产品手册 第 1 部分</h2>
+<div class="row1"><span class="tag">产品手册</span><span class="tag">184 页</span><span class="tag">46 个 Parent</span><span class="tag">357 个 Child</span><span class="tag">已索引</span></div></div>
+<a href="Knowledge.dc.html" aria-label="关闭" style="width:32px;height:32px;border-radius:10px;border:1px solid #E5E5EA;display:inline-flex;align-items:center;justify-content:center;color:#1D1D1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+</div>
+<div role="tablist" style="display:flex;gap:24px;font-size:13px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+</header>
+<div style="padding:20px 28px 40px;display:flex;flex-direction:column;gap:14px">
+
+<sc-if value="{{isChunk}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px">
+<section class="card" style="padding:10px;display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{parents}}" as="p" hint-placeholder-count="6">
+<div style="{{p.s}}"><div style="display:flex;justify-content:space-between;font-size:12px"><b style="font-weight:600">Parent {{p.id}}</b><span style="color:#6E6E73">第 {{p.pg}} 页</span></div><span class="one" style="font-size:12px">{{p.path}}</span><span class="k">{{p.n}} 个 Child</span></div>
+</sc-for>
+</section>
+<section class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><b style="font-size:13px;font-weight:600" class="one">Parent 12 · 维修 › 更换电池组</b><span class="k" style="white-space:nowrap">第 137–141 页 · 1,320 token</span></div>
+<sc-for list="{{children}}" as="c" hint-placeholder-count="5">
+<div style="border:1px solid #E5E5EA;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#6E6E73"><span>Child {{c.id}}</span><span>第 {{c.pg}} 页</span></div>
+<span style="font-size:13px;line-height:1.7">{{c.t}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isPdf}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px">第 <b style="font-weight:600">137</b> / 184 页</span><span class="row1"><span class="tag">上一页</span><span class="tag">下一页</span></span></div>
+<div style="height:640px;border-radius:10px;background:#F5F5F7;display:flex;align-items:center;justify-content:center"><div style="width:420px;height:580px;background:#FFFFFF;border:1px solid #E5E5EA;border-radius:4px;padding:36px 32px;display:flex;flex-direction:column;gap:10px"><i style="height:10px;width:60%;background:#E5E5EA;border-radius:2px"></i><i style="height:8px;width:90%;background:#F0F0F2;border-radius:2px"></i><i style="height:8px;width:85%;background:#F0F0F2;border-radius:2px"></i><i style="height:48px;width:100%;background:#EAF3FE;border:1px solid #0071E3;border-radius:4px"></i><i style="height:8px;width:80%;background:#F0F0F2;border-radius:2px"></i><i style="height:8px;width:88%;background:#F0F0F2;border-radius:2px"></i></div></div>
+<span class="k">蓝框为被引用的段落位置</span>
+</section>
+</sc-if>
+
+<sc-if value="{{isIndex}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="padding:16px 18px;display:grid;grid-template-columns:140px minmax(0,1fr);row-gap:12px;font-size:13px">
+<span class="k">版面解析</span><span>MinerU vlm</span>
+<span class="k">分块方式</span><span>Parent 1400 / Child 300 / 重叠 50</span>
+<span class="k">Embedding</span><span>text-embedding-v4 · 1024 维</span>
+<span class="k">向量索引</span><span>FAISS</span>
+<span class="k">关键词索引</span><span>BM25</span>
+<span class="k">索引状态</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:6px;height:6px;border-radius:3px;background:#1E8E3E"></i>已索引，可检索</span>
+</section>
+</sc-if>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { tab: 'chunk' }; }
+renderVals() {
+const tab = this.state.tab;
+const tb = 'background:none;border:0;padding:10px 0;font-size:13px;cursor:pointer;';
+const mk = (id, label) => ({ label, pick: () => this.setState({ tab: id }), style: tb + (tab === id ? 'font-weight:600;color:#1D1D1F;border-bottom:2px solid #1D1D1F' : 'color:#6E6E73;border-bottom:2px solid transparent') });
+const ps = (on) => 'border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;' + (on ? 'background:#EAF3FE;border:1px solid #0071E3' : 'border:1px solid transparent');
+return {
+ tabs: [mk('pdf', 'PDF 原文'), mk('chunk', '分块结果'), mk('index', '索引信息')],
+ isPdf: tab === 'pdf', isChunk: tab === 'chunk', isIndex: tab === 'index',
+ parents: [{id:10,pg:'128–132',path:'维修 › 更换 SMB 单元',n:8},{id:11,pg:'132–137',path:'维修 › 更换 SMB 单元（续）',n:9},{id:12,pg:'137–141',path:'维修 › 更换电池组',n:10},{id:13,pg:'141–142',path:'维修 › 装回 SMB 盖',n:7},{id:14,pg:'142–147',path:'维修 › 更换下臂',n:11},{id:15,pg:'147–151',path:'维修 › 更换外壳',n:9}].map(p => ({ ...p, s: ps(p.id === 12) })),
+ children: [{id:1,pg:137,t:'电池组货号 3HAC044075-001。电池包含保护电路，请只使用规定的备件或 ABB 认可的同等质量备件。'},{id:2,pg:138,t:'操作前须确认机器人的电源、液压源、气压源已全部关闭。'},{id:3,pg:138,t:'该装置易受 ESD 影响，操作前请先阅读 ESD 安全信息。'},{id:4,pg:140,t:'拆下 SMB 盖，断开电池电缆，取出旧电池组。'},{id:5,pg:141,t:'更换电池后需要更新转数计数器。'}]
+};
+}
+}
+</script>
+</body>
+</html>

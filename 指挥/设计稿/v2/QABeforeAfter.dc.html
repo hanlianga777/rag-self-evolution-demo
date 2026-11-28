@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>问答验证 · Before/After</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}a:hover{color:#0062C4}
+button,input{font-family:inherit}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab{padding:14px 16px;font-size:12px;color:#6E6E73;border-top:1px solid #F0F0F2}
+.cell{padding:14px 20px;border-top:1px solid #F0F0F2;border-left:1px solid #F0F0F2;min-width:0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1400px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="qa" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">问答验证</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">同一道题在 Baseline 和线上版本下的回答在这里并排对照，也可以直接向线上版本提问，并查看线上问答的监控统计，用实际回答确认优化是否真的生效。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">Before/After</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">实时问答</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Monitoring</span>
+</div>
+
+<div style="display:flex;gap:18px;align-items:flex-start">
+<aside class="card" style="width:280px;flex:none;padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;gap:6px">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="3"><button type="button" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}} {{s.n}}</button></sc-for>
+</div>
+<label style="display:flex;align-items:center;gap:8px;height:32px;border:1px solid #E5E5EA;border-radius:10px;padding:0 10px;color:#6E6E73;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input aria-label="搜索题目" placeholder="搜索题号或题目" style="border:0;outline:0;font:inherit;flex:1;min-width:0;background:transparent"></label>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+<div style="{{it.style}}">
+<div style="display:flex;gap:8px;font-size:13px;min-width:0"><b style="font-weight:600;flex:none">{{it.id}}</b><span class="one">{{it.t}}</span></div>
+<div style="display:flex;gap:6px;align-items:center;font-size:12px;color:#6E6E73"><span>{{it.type}}</span><span>·</span><span>{{it.res}}</span></div>
+</div>
+</sc-for>
+</aside>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:16px;min-width:0">
+<h2 style="margin:0;font-size:15px;font-weight:600;flex:1;min-width:0" class="one">Q05　IRB 1300 的电池组要更换，该订哪个货号？换完把 SMB 盖装回底座时用什么螺钉、几个、拧多紧？</h2>
+<span style="flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>Before 答错<span style="color:#6E6E73">→</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>After 答对</span>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px">
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px">
+<h3 style="margin:0;font-size:13px;font-weight:600">这道题为什么变好</h3>
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr);row-gap:10px;font-size:13px;align-items:center">
+<span style="font-size:12px;color:#6E6E73">配置变化</span><div class="row1"><span class="tag">Top-K 4→6</span><span class="tag">Query Rewrite 开</span><span class="tag">Multi-Query 2</span><span class="tag">Prompt Strict→Safe</span></div>
+<span style="font-size:12px;color:#6E6E73">证据位置</span><span class="one">电池组货号这条证据：排序第 6 位、没交给模型 → 排序第 4 位、交给模型</span>
+<span style="font-size:12px;color:#6E6E73">结果变化</span><span class="one">答案正确性、完整性两项从未达标变为满分</span>
+</div>
+</section>
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:6px">
+<h3 style="margin:0;font-size:13px;font-weight:600">达标维度对照</h3>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 52px;font-size:13px;align-items:center">
+<span style="padding:6px 0;font-size:12px;color:#6E6E73">维度</span><span style="font-size:12px;color:#6E6E73">Before</span><span style="font-size:12px;color:#6E6E73">After</span><span></span>
+<span style="padding:7px 0;border-top:1px solid #F0F0F2">答案正确性</span><span style="border-top:1px solid #F0F0F2;padding:7px 0">40</span><b style="font-weight:600;border-top:1px solid #F0F0F2;padding:7px 0">100</b><span style="color:#0071E3;font-size:12px;border-top:1px solid #F0F0F2;padding:8px 0">新满足</span>
+<span style="padding:7px 0;border-top:1px solid #F0F0F2">忠实度</span><span style="border-top:1px solid #F0F0F2;padding:7px 0">80</span><b style="font-weight:600;border-top:1px solid #F0F0F2;padding:7px 0">100</b><span style="border-top:1px solid #F0F0F2;padding:8px 0"></span>
+<span style="padding:7px 0;border-top:1px solid #F0F0F2">完整性</span><span style="border-top:1px solid #F0F0F2;padding:7px 0">40</span><b style="font-weight:600;border-top:1px solid #F0F0F2;padding:7px 0">100</b><span style="color:#0071E3;font-size:12px;border-top:1px solid #F0F0F2;padding:8px 0">新满足</span>
+</div>
+</section>
+</div>
+
+<section class="card" style="overflow:hidden">
+<div style="display:grid;grid-template-columns:88px minmax(0,1fr) minmax(0,1fr)">
+<div style="padding:12px 16px"></div>
+<div style="padding:12px 20px;border-left:1px solid #F0F0F2;font-size:13px"><b style="font-weight:600">Before</b><span style="color:#6E6E73"> · Baseline</span></div>
+<div style="padding:12px 20px;border-left:1px solid #F0F0F2;font-size:13px"><b style="font-weight:600">After</b><span style="color:#6E6E73"> · 线上 Candidate D</span></div>
+
+<div class="lab">回答</div>
+<div class="cell"><div style="height:168px;overflow:auto;font-size:13px;line-height:1.75;padding-right:6px"><b style="font-weight:600">电池组货号：</b>提供的资料里没有找到电池组本身的订货号，只给出了 SMB 盖垫圈 3HAC067820-001（IP67、Clean Room、Foundry Plus 机型需检查更换）²³。<br><br><b style="font-weight:600">SMB 盖装回底座：</b>螺钉 M4x10 12.9 Lafre，6 份，拧紧转矩 2.6 Nm²³。</div></div>
+<div class="cell"><div style="height:168px;overflow:auto;font-size:13px;line-height:1.75;padding-right:6px"><b style="font-weight:600">电池组货号：</b>3HAC044075-001（电池含保护电路，只使用规定备件或 ABB 认可的同等质量备件）⁴。<br><br><b style="font-weight:600">SMB 盖装回底座：</b>M4x10 12.9 Lafre 螺钉，6 份，拧紧转矩 2.6 Nm²³。<br><br><b style="font-weight:600">注意：</b>操作前须确认电源、液压源、气压源已全部关闭；该装置易受 ESD 影响，操作前先阅读第 51 页的 ESD 安全信息³⁴。</div></div>
+
+<div class="lab">引用来源</div>
+<div class="cell" style="display:flex;flex-direction:column;gap:8px;font-size:12px"><a href="#" class="one">² IRB 1300 产品手册 第 1 部分 · 第 141–142 页</a><a href="#" class="one">³ IRB 1300 产品手册 第 2 部分 · 第 222–225 页</a><span style="height:18px"></span></div>
+<div class="cell" style="display:flex;flex-direction:column;gap:8px;font-size:12px"><a href="#" class="one">² IRB 1300 产品手册 第 1 部分 · 第 141–142 页</a><a href="#" class="one">³ IRB 1300 产品手册 第 2 部分 · 第 222–225 页</a><span class="row1"><a href="#" class="one">⁴ IRB 1300 产品手册 第 1 部分 · 第 137–141 页</a><span style="flex:none;color:#0071E3;font-weight:600">新增 · 含货号</span></span></div>
+
+<div class="lab">判分</div>
+<div class="cell" style="display:grid;grid-template-columns:64px 36px minmax(0,1fr);row-gap:8px;font-size:13px;align-items:center"><span style="color:#6E6E73;font-size:12px">正确性</span><b style="font-weight:600">40</b><span class="one" style="font-size:12px">螺钉规格、数量和转矩正确，缺少电池组货号</span><span style="color:#6E6E73;font-size:12px">忠实度</span><b style="font-weight:600">80</b><span class="one" style="font-size:12px">把垫圈货号当成重点给出，偏离了提问</span><span style="color:#6E6E73;font-size:12px">完整性</span><b style="font-weight:600">40</b><span class="one" style="font-size:12px">两问只答全了一问</span></div>
+<div class="cell" style="display:grid;grid-template-columns:64px 36px minmax(0,1fr);row-gap:8px;font-size:13px;align-items:center"><span style="color:#6E6E73;font-size:12px">正确性</span><b style="font-weight:600">100</b><span class="one" style="font-size:12px">货号、螺钉规格、数量和转矩全部正确</span><span style="color:#6E6E73;font-size:12px">忠实度</span><b style="font-weight:600">100</b><span class="one" style="font-size:12px">每一句都能在引用页找到原文</span><span style="color:#6E6E73;font-size:12px">完整性</span><b style="font-weight:600">100</b><span class="one" style="font-size:12px">两问都已答全，并补充了安全提示</span></div>
+
+<div class="lab">检索路径</div>
+<div class="cell"><div class="row1" style="font-size:12px"><span class="tag">候选池 第 4 位</span><span style="color:#6E6E73">→</span><span class="tag">Rerank 第 6 位</span><span style="color:#6E6E73">→</span><span class="tag" style="display:inline-flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Top-K 4 截掉</span></div></div>
+<div class="cell"><div class="row1" style="font-size:12px"><span class="tag">候选池 命中</span><span style="color:#6E6E73">→</span><span class="tag">Rerank 第 4 位</span><span style="color:#6E6E73">→</span><span class="tag" style="display:inline-flex;align-items:center;gap:4px;border-color:#0071E3;background:#EAF3FE;color:#0071E3"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Top-K 6 交给模型</span></div></div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { seg: 'fixed' }; }
+renderVals() {
+const A = {
+fixed: [['Q05','IRB 1300 的电池组要更换，该订哪个货号？','正向题'],['Q08','做完标准校准后为什么要重新运行 Wrist Optimization？','正向题'],['Q24','1300 最冷能在几度下干活？','消融题'],['Q25','1300 底座里那块管记忆的电池要换，买哪个料号？','消融题'],['Q27','旧 1300 要拆了处理掉，拆之前怎么防着火、防炸？','消融题']],
+open: [['Q06','一台 IRB 1300 要报废，拆解前要怎样防护？','正向题'],['Q21','1300 底座里那块测量板要换，订哪个料号？','消融题'],['Q29','食品厂用卫生型、食品级润滑的 1200……','消融题']],
+all: [['Q01','IRB 1300 更换 SMB 单元时，串行测量装置的备件……','正向题'],['Q02','IRB 1300 的客户连接接口 R2.C3 有几根线？','正向题'],['Q03','用圆形吊带吊装 IRB 1300 时，起吊工具……','正向题'],['Q04','IRB 1200 的标准保修期（选项 438-1）……','正向题'],['Q05','IRB 1300 的电池组要更换，该订哪个货号？','正向题']]
+};
+const seg = this.state.seg;
+const items = A[seg].map(([id, t, type]) => {
+  const res = seg === 'fixed' ? '答错 → 答对' : seg === 'open' ? '答错 → 仍答错' : (id === 'Q05' ? '答错 → 答对' : '答对 → 答对');
+  return { id, t, type, res, style: 'border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;' + (id === 'Q05' ? 'background:#EAF3FE;border:1px solid #0071E3' : 'border:1px solid transparent') };
+});
+const sb = 'flex:1;height:30px;padding:0 6px;border-radius:10px;font-size:12px;cursor:pointer;white-space:nowrap;';
+const mk = (id, label, n) => ({ label, n, pick: () => this.setState({ seg: id }), style: sb + (seg === id ? 'background:#EAF3FE;border:1px solid #0071E3;color:#0071E3;font-weight:600' : 'background:#FFFFFF;border:1px solid #E5E5EA;color:#1D1D1F') });
+return { items, segs: [mk('fixed', '修好的', 5), mk('open', '仍未修好', 3), mk('all', '全部', 50)] };
+}
+}
+</script>
+</body>
+</html>

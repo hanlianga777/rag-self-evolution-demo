@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Agent 工作台 · 概览</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1200px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="agent" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Agent 工作台</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">Agent 针对 Baseline 的错题提出修复假设，每轮并行实测三个方向不同的方案，累计出现两个合格方案后，把验证过的改动组合成 Candidate D 作为终点。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">概览</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">进化路线</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">回归与推荐</span>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:18px 22px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:20px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">实验已结束</span><b style="font-size:15px;font-weight:600">推荐 Candidate D，已发布到线上</b></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">答对</span><span style="font-size:20px;font-weight:600"><span style="color:#6E6E73;font-weight:400">42 → </span>47/50</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">实测方案</span><span style="font-size:20px;font-weight:600">2 轮 · 7 个</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">合格方案</span><span style="font-size:20px;font-weight:600">3 个</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">评测预算</span><span style="font-size:20px;font-weight:600">7/12 次</span></div>
+</section>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px">
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">答对题数与回答耗时</h2>
+<span style="display:flex;gap:14px;font-size:12px;color:#6E6E73;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#1D1D1F"></i>合格</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;border:2px solid #6E6E73;background:#FFFFFF"></i>不合格</span></span></div>
+<div style="display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:300px 22px">
+<div style="position:relative;font-size:12px;color:#6E6E73"><sc-for list="{{yt}}" as="t" hint-placeholder-count="4"><span style="{{t.s}}">{{t.n}}</span></sc-for></div>
+<div style="position:relative;border-left:1px solid #E5E5EA;border-bottom:1px solid #E5E5EA">
+<sc-for list="{{yt}}" as="t" hint-placeholder-count="4"><i style="{{t.g}}"></i></sc-for>
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="8"><div style="{{p.wrap}}"><i style="{{p.dot}}"></i><span style="{{p.lab}}">{{p.n}}</span></div></sc-for>
+</div>
+<span></span>
+<div style="position:relative;font-size:12px;color:#6E6E73"><sc-for list="{{xt}}" as="t" hint-placeholder-count="5"><span style="{{t.s}}">{{t.n}}</span></sc-for></div>
+</div>
+<span class="k">横轴：回答耗时 P50（秒）；纵轴：答对题数。越靠左上越好。</span>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">8 道 Bad Case 的修复进度</h2><span class="k">每一列是当时采用的方案</span></div>
+<div style="display:grid;grid-template-columns:52px repeat(4,minmax(0,1fr));row-gap:6px;column-gap:6px;align-items:center">
+<span></span><span class="k" style="text-align:center">Baseline</span><span class="k" style="text-align:center">第 1 轮 · B</span><span class="k" style="text-align:center">第 2 轮 · B</span><span class="k" style="text-align:center;color:#0071E3;font-weight:600">D</span>
+<sc-for list="{{matrix}}" as="m" hint-placeholder-count="8">
+<b style="font-size:13px;font-weight:600">{{m.id}}</b>
+<sc-for list="{{m.cells}}" as="c" hint-placeholder-count="4"><span style="{{c.s}}"><sc-if value="{{c.ok}}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></sc-if><sc-if value="{{c.no}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D70015" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></sc-if></span></sc-for>
+</sc-for>
+</div>
+<span class="k">第 1 轮修好 3 道，D 再修好 2 道；Q06、Q21、Q29 仍未修好。</span>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const X = v => v / 16 * 100, Y = v => (v - 34) / (48 - 34) * 100;
+const P = [['Baseline',2.8,42,'base'],['R1-A',2.5,44,'no'],['R1-B',7.2,45,'ok'],['R1-C',3.1,36,'no'],['R2-A',9.6,46,'no'],['R2-B',11.1,40,'no'],['R2-C',12.9,45,'ok'],['D',14.8,47,'d']];
+const pts = P.map(([n, x, y, k]) => ({ n,
+  wrap: 'position:absolute;left:' + X(x) + '%;bottom:' + Y(y) + '%;transform:translate(-50%,50%);display:flex;align-items:center;gap:6px;white-space:nowrap',
+  dot: 'width:' + (k === 'd' ? 14 : 11) + 'px;height:' + (k === 'd' ? 14 : 11) + 'px;border-radius:50%;flex:none;' + (k === 'd' ? 'background:#0071E3;box-shadow:0 0 0 4px #EAF3FE' : k === 'ok' ? 'background:#1D1D1F' : k === 'base' ? 'background:#C7C7CC' : 'background:#FFFFFF;border:2px solid #6E6E73'),
+  lab: 'font-size:12px;' + (k === 'd' ? 'color:#0071E3;font-weight:600' : 'color:#1D1D1F') }));
+const yt = [36, 40, 44, 48].map(v => ({ n: v, s: 'position:absolute;right:8px;bottom:' + Y(v) + '%;transform:translateY(50%)', g: 'position:absolute;left:0;right:0;height:1px;background:#F0F0F2;bottom:' + Y(v) + '%' }));
+const xt = [0, 4, 8, 12, 16].map(v => ({ n: v, s: 'position:absolute;top:4px;left:' + X(v) + '%;transform:translateX(-50%)' }));
+const cell = v => ({ ok: v === 1, no: v === 0, s: 'height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;' + (v === 1 ? 'background:#F5F5F7' : 'background:#FFFFFF;border:1px solid #E5E5EA') });
+const M = [['Q05',[0,1,1,1]],['Q25',[0,1,1,1]],['Q27',[0,1,1,1]],['Q08',[0,0,0,1]],['Q24',[0,0,0,1]],['Q06',[0,0,0,0]],['Q21',[0,0,0,0]],['Q29',[0,0,0,0]]];
+return { pts, yt, xt, matrix: M.map(([id, v]) => ({ id, cells: v.map(cell) })) };
+}
+}
+</script>
+</body>
+</html>

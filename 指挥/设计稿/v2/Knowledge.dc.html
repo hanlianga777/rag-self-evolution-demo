@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识库</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}a:hover{color:#0062C4}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;border:1px solid #E5E5EA;background:#FFFFFF;font-size:13px;color:#1D1D1F;white-space:nowrap}
+.th{padding:10px 12px;font-size:12px;color:#6E6E73;border-bottom:1px solid #E5E5EA;white-space:nowrap}
+.td{padding:12px;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;background:#F5F5F7;font-size:12px;min-width:0}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1500px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="knowledge" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">知识库</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">两款 ABB 机器人的手册经过版面解析、Parent-Child 分块和向量化后建立索引，这里可以查看每份文档的处理结果，并回溯到任意一段原文所在的页码。</p>
+</div>
+<div style="display:flex;gap:8px"><a href="KnowledgeDrawer.dc.html" class="btn">分块浏览器</a><span class="btn">新增文档</span><span class="btn">重建 Knowledge Pipeline</span></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div class="card" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="k">文档</span><span style="font-size:20px;font-weight:600">6 份 · 991 页</span></div>
+<div class="card" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="k">Parent</span><span style="font-size:20px;font-weight:600">211</span></div>
+<div class="card" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="k">Child</span><span style="font-size:20px;font-weight:600">1,910</span></div>
+<div class="card" style="padding:14px 18px;display:flex;flex-direction:column;gap:6px"><span class="k">平均每个 Parent</span><span style="font-size:20px;font-weight:600">9.1 个 Child</span></div>
+</div>
+
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">业务主题覆盖</h2><span class="k">按手册章节划分 9 个业务主题，出题时按主题分配题位</span></div>
+<div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px">
+<sc-for list="{{topics}}" as="t" hint-placeholder-count="9"><div style="border:1px solid #E5E5EA;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px;min-width:0"><span class="k">{{t.n}}</span><b style="font-size:13px;font-weight:600" class="one">{{t.t}}</b></div></sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:15px;font-weight:600">文档列表</h2>
+<label style="display:flex;align-items:center;gap:8px;height:32px;width:220px;border:1px solid #E5E5EA;border-radius:10px;padding:0 10px;color:#6E6E73;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input aria-label="搜索文档" placeholder="搜索文档" style="border:0;outline:0;font:inherit;flex:1;min-width:0;background:transparent"></label></div>
+<div style="display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr) 70px 80px 80px 90px 90px 60px">
+<span class="th">文档名</span><span class="th">类别</span><span class="th">页数</span><span class="th">Parent</span><span class="th">Child</span><span class="th">解析</span><span class="th">索引</span><span class="th"></span>
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
+<span class="td" style="font-weight:600">{{d.n}}</span><span class="td">{{d.c}}</span><span class="td">{{d.p}}</span><span class="td">{{d.pa}}</span><span class="td">{{d.ch}}</span>
+<span class="td"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:6px;height:6px;border-radius:3px;background:#1E8E3E"></i>完成</span></span>
+<span class="td"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:6px;height:6px;border-radius:3px;background:#1E8E3E"></i>已索引</span></span>
+<a href="KnowledgeDrawer.dc.html" class="td">查看</a>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+ topics: ['安全','安装和调试','维护','维修','校准','退役','参考信息','备件','电路图'].map((t, i) => ({ n: String(i + 1).padStart(2, '0'), t })),
+ docs: [{n:'IRB 1300 产品手册 第 1 部分',c:'产品手册',p:184,pa:46,ch:357},{n:'IRB 1300 产品手册 第 2 部分',c:'产品手册',p:184,pa:38,ch:361},{n:'IRB 1300 产品手册 第 3 部分',c:'产品手册',p:184,pa:33,ch:344},{n:'IRB 1300 产品手册 第 4 部分',c:'产品手册',p:184,pa:41,ch:378},{n:'IRB 1300 产品手册 第 5 部分',c:'产品手册',p:183,pa:38,ch:349},{n:'IRB 1200 产品规格',c:'产品规格',p:72,pa:15,ch:121}]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>发布</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:22px;line-height:20px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;border:1px solid #E5E5EA;background:#FFFFFF;font-size:12px;color:#1D1D1F;white-space:nowrap}
+.th{padding:10px 12px;font-size:12px;color:#6E6E73;border-bottom:1px solid #E5E5EA;white-space:nowrap}
+.td{padding:12px;font-size:13px;border-bottom:1px solid #F0F0F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1350px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="release" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">发布</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">Agent 推荐的方案必须先通过发布资格检查，再由人工批准才能上线，每次发布都会保存完整的配置快照和审批记录，出现问题时可以整体回滚到上一个版本。</p>
+</div>
+
+<section style="background:#EAF3FE;border:1px solid #0071E3;border-radius:14px;padding:20px 24px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:20px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6E6E73"><i style="width:8px;height:8px;border-radius:4px;background:#1E8E3E"></i>当前线上</span><b style="font-size:15px;font-weight:600" class="one">Candidate D · production-20261128113928</b></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">答对</span><span style="font-size:20px;font-weight:600">47/50</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">发布时间</span><span style="font-size:20px;font-weight:600">11-28 06:39</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">回滚点</span><span style="font-size:20px;font-weight:600">Baseline</span></div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">上线前的三道检查</h2><span class="k">机器提议，人来拍板</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr);align-items:stretch">
+<sc-for list="{{gates}}" as="g" hint-placeholder-count="3">
+<div style="border:1px solid #E5E5EA;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E8E3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b style="font-size:13px;font-weight:600" class="one">{{g.n}}</b><span class="k" style="margin-left:auto;white-space:nowrap">{{g.who}}</span></div>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="2"><span style="font-size:12px" class="one">{{i}}</span></sc-for>
+</div>
+<sc-if value="{{g.arrow}}" hint-placeholder-val="{{ true }}"><span style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></sc-if>
+</sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">相对 Baseline 改了什么</h2><span class="k">其余 9 项参数保持不变</span></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<sc-for list="{{diff}}" as="d" hint-placeholder-count="4"><div style="border:1px solid #E5E5EA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px"><span class="k">{{d.n}}</span><span style="font-size:15px;font-weight:600;white-space:nowrap"><span style="color:#6E6E73;font-weight:400">{{d.a}} → </span>{{d.b}}</span></div></sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:15px;font-weight:600">版本记录</h2>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 90px 100px minmax(0,1fr) 190px">
+<span class="th">版本</span><span class="th">方案</span><span class="th">答对</span><span class="th">状态</span><span class="th">发布时间</span><span class="th"></span>
+<span class="td" style="font-weight:600">production-20261128113928</span><span class="td">Candidate D</span><span class="td">47/50</span><span class="td" style="gap:6px"><i style="width:6px;height:6px;border-radius:3px;background:#1E8E3E"></i>运行中</span><span class="td">11-28 06:39</span><span class="td" style="gap:8px;justify-content:flex-end"><a href="ReleaseDrawer.dc.html" class="btn">查看快照</a></span>
+<span class="td" style="font-weight:600;border-bottom:0">rollback-point-126d-baseline</span><span class="td" style="border-bottom:0">Baseline</span><span class="td" style="border-bottom:0">42/50</span><span class="td" style="border-bottom:0;color:#6E6E73">回滚点</span><span class="td" style="border-bottom:0">11-27 11:10</span><span class="td" style="gap:8px;justify-content:flex-end;border-bottom:0"><span class="btn">查看快照</span><span class="btn">回滚至此版本</span></span>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1350}}'>
+class Component extends DCLogic {
+renderVals() {
+const G = [{n:'推荐确认',who:'Gate 2 · 人工',items:['Agent 推荐 Candidate D','实验结论已复核']},{n:'发布资格',who:'系统检查',items:['Hard Gate 11/11','Regression Check 通过，新增错题 0']},{n:'发布批准',who:'Gate 3 · 人工',items:['回滚演练通过','批准上线并保存快照']}];
+return { gates: G.map((g, i) => ({ ...g, arrow: i < G.length - 1 })),
+ diff: [{n:'Query Rewrite',a:'关',b:'开'},{n:'Multi-Query',a:'关',b:'2'},{n:'Top-K',a:'4',b:'6'},{n:'Prompt Strategy',a:'Strict',b:'Safe'}] };
+}
+}
+</script>
+</body>
+</html>

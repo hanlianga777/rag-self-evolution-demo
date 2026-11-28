@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pipeline 配置</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;border:1px solid #E5E5EA;background:#FFFFFF;font-size:13px;color:#1D1D1F;white-space:nowrap}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1150px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="pipeline" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Pipeline 配置</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">固定的技术选型决定系统的基本能力，Agent 只能在下方列出的参数和可选值范围内调整，每个参数的 Baseline 起点和当前线上取值都标在同一行里。</p>
+</div>
+<a href="PipelineDrawer.dc.html" class="btn">参数说明</a>
+</div>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">技术选型</h2><span class="k">固定，不参与调参</span></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="8"><div style="border:1px solid #E5E5EA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0"><span class="k one">{{f.k}}</span><b style="font-size:13px;font-weight:600" class="one">{{f.v}}</b></div></sc-for>
+</div>
+</section>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">Agent 可调参数 · 13 项</h2>
+<span style="display:flex;gap:16px;font-size:12px;color:#6E6E73;white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:4px;background:#EAF3FE;border:1px solid #0071E3"></i>当前线上 · Candidate D</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:6px;height:6px;border-radius:3px;background:#6E6E73"></i>Baseline 起点</span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="border:1px solid #E5E5EA;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px">
+<b style="font-size:13px;font-weight:600;padding-bottom:6px">{{g.name}}</b>
+<sc-for list="{{g.items}}" as="p" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F0F0F2">
+<span style="font-size:13px" class="one">{{p.n}}</span>
+<div style="display:flex;gap:6px;overflow:hidden;white-space:nowrap"><sc-for list="{{p.opts}}" as="o" hint-placeholder-count="3"><span style="{{o.s}}"><sc-if value="{{o.base}}" hint-placeholder-val="{{ false }}"><i style="width:5px;height:5px;border-radius:3px;background:#6E6E73"></i></sc-if>{{o.v}}</span></sc-for></div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+const os = on => 'display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px;border-radius:7px;font-size:12px;' + (on ? 'background:#EAF3FE;border:1px solid #0071E3;color:#0071E3;font-weight:600' : 'background:#FFFFFF;border:1px solid #E5E5EA;color:#1D1D1F');
+const P = (n, opts, base, online) => ({ n, opts: opts.map(v => ({ v, base: v === base, s: os(v === online) })) });
+return {
+ facts: [{k:'版面解析',v:'MinerU vlm'},{k:'分块',v:'Parent 1400 / Child 300 / 重叠 50'},{k:'Embedding',v:'text-embedding-v4 · 1024 维'},{k:'Rerank',v:'qwen3-rerank'},{k:'生成',v:'deepseek-flash'},{k:'Judge',v:'deepseek-flash'},{k:'索引',v:'FAISS + BM25'},{k:'Temperature',v:'0，固定'}],
+ groups: [
+  {name:'查询理解',items:[P('Query Rewrite',['关','开'],'关','开'),P('Multi-Query',['关','2','4','6'],'关','2'),P('HyDE',['关','开'],'关','关'),P('Query Decompose',['关','开'],'关','关')]},
+  {name:'检索召回',items:[P('Candidate K',['12','24'],'12','12'),P('Hybrid Search',['开','关'],'开','开'),P('Hybrid Alpha',['0.3','0.5','0.7'],'0.5','0.5')]},
+  {name:'筛选排序',items:[P('Rerank',['开','关','只看原问题'],'开','开'),P('Top-K',['4','6'],'4','6'),P('Min Score',['0','0.1','0.2','0.3','0.4'],'0.4','0.4'),P('Max Tokens',['不限','8192','4096'],'不限','不限')]},
+  {name:'回答生成',items:[P('Prompt Strategy',['Strict','Looser','Safe'],'Strict','Safe'),P('Thinking',['off','low','high','max'],'off','off')]}
+ ]
+};
+}
+}
+</script>
+</body>
+</html>

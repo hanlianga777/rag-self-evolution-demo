@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>问答验证 · 实时问答</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+input{font-family:inherit}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.tag{flex:none;font-size:12px;height:24px;line-height:22px;padding:0 9px;border-radius:7px;border:1px solid #E5E5EA;background:#FFFFFF;white-space:nowrap}
+.row1{display:flex;gap:6px;overflow:hidden;white-space:nowrap;min-width:0;align-items:center}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1000px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="qa" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">问答验证</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">同一道题在 Baseline 和线上版本下的回答在这里并排对照，也可以直接向线上版本提问，并查看线上问答的监控统计，用实际回答确认优化是否真的生效。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" style="padding:10px 0;color:#6E6E73">Before/After</span>
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">实时问答</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Monitoring</span>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="align-self:flex-end;max-width:70%;background:#EAF3FE;border:1px solid #0071E3;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:13px;line-height:1.7">IRB 1300 的电池组要更换，该订哪个货号？换完把 SMB 盖装回底座时用什么螺钉、几个、拧多紧？</div>
+<section class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:86%">
+<div class="row1"><span class="tag">正常问答</span><span class="tag">线上 Candidate D</span><span class="k">耗时 14.2 秒</span></div>
+<div style="font-size:13px;line-height:1.8"><b style="font-weight:600">电池组货号：</b>3HAC044075-001（电池含保护电路，只使用规定备件或 ABB 认可的同等质量备件）<sup style="color:#0071E3">4</sup>。<br><b style="font-weight:600">SMB 盖装回底座：</b>M4x10 12.9 Lafre 螺钉，6 份，拧紧转矩 2.6 Nm<sup style="color:#0071E3">2 3</sup>。<br><b style="font-weight:600">注意：</b>操作前须确认电源、液压源、气压源已全部关闭；该装置易受 ESD 影响<sup style="color:#0071E3">3 4</sup>。</div>
+<div style="display:flex;gap:8px;align-items:center;padding-top:8px;border-top:1px solid #F0F0F2"><span class="k">这条回答</span><span class="tag">正确</span><span class="tag">有瑕疵</span><span class="tag">错误</span><span class="tag">应拒答却回答</span></div>
+</section>
+<div style="display:flex;gap:8px;align-items:center"><span class="k">试试</span><span class="tag">正常问答</span><span class="tag">需要追问</span><span class="tag">应拒答 / 安全</span></div>
+<label style="display:flex;align-items:center;gap:10px;height:48px;border:1px solid #E5E5EA;border-radius:12px;padding:0 8px 0 16px;background:#FFFFFF"><input aria-label="输入问题" placeholder="向线上版本提问，例如：IRB 1300 的最低操作温度是多少？" style="border:0;outline:0;font-size:13px;flex:1;min-width:0;background:transparent"><span style="display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:10px;background:#0071E3;color:#FFFFFF;font-size:13px;font-weight:600">发送</span></label>
+</div>
+
+<aside class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:13px;font-weight:600">版本与引用来源</h2>
+<div style="display:flex;justify-content:space-between;font-size:12px"><span class="k">回答版本</span><span>production-20261128113928</span></div>
+<sc-for list="{{refs}}" as="r" hint-placeholder-count="3">
+<div style="border:1px solid #E5E5EA;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;font-size:12px"><b style="font-weight:600;color:#0071E3">[{{r.n}}]</b><a href="KnowledgeDrawer.dc.html">查看原文</a></div>
+<span style="font-size:12px" class="one">{{r.doc}}</span><span class="k">{{r.pg}}</span>
+</div>
+</sc-for>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { refs: [{n:2,doc:'IRB 1300 产品手册 第 1 部分',pg:'第 141–142 页'},{n:3,doc:'IRB 1300 产品手册 第 2 部分',pg:'第 222–225 页'},{n:4,doc:'IRB 1300 产品手册 第 1 部分',pg:'第 137–141 页'}] };
+}
+}
+</script>
+</body>
+</html>

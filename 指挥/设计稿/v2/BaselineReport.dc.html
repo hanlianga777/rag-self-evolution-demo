@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Baseline · Baseline 报告</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F5F5F7}
+*{box-sizing:border-box}
+a{color:#0071E3;text-decoration:none}
+.card{background:#FFFFFF;border:1px solid #E5E5EA;border-radius:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{font-size:12px;color:#6E6E73}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid #F0F0F2;font-size:13px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1000px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;color:#1D1D1F">
+<dc-import name="Sidebar" active="baseline" hint-size="240px,760px"></dc-import>
+<main style="flex:999 1 560px;min-width:0;padding:32px 44px 48px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:22px;font-weight:600">Baseline</h1>
+<p style="margin:0;font-size:13px;color:#6E6E73;line-height:1.7">用冻结考卷对初始配置做一次完整评测，答错的题按检索、生成、安全和性能四层逐题定位原因，这份结果既是上线门槛的起点，也是 Agent 优化时唯一的比较基准。</p>
+</div>
+<div role="tablist" style="display:flex;gap:28px;border-bottom:1px solid #E5E5EA;font-size:13px">
+<span role="tab" aria-selected="true" style="padding:10px 0;font-weight:600;border-bottom:2px solid #1D1D1F">Baseline 报告</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Hard Gate</span>
+<span role="tab" style="padding:10px 0;color:#6E6E73">Bad Case 诊断</span>
+</div>
+
+<section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">答对</span><span style="font-size:20px;font-weight:600">42/50</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">Hard Gate</span><span style="font-size:20px;font-weight:600">11/11</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">Bad Case</span><span style="font-size:20px;font-weight:600">8 道 · 全在检索层</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><span class="k">回答耗时 P50 / P99</span><span style="font-size:20px;font-weight:600">2.8 / 3.8 秒</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid #F0F0F2">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:13px;font-weight:600">一次回答的耗时花在哪里</b><span class="k">Thinking 关闭</span></div>
+<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px">
+<sc-for list="{{time}}" as="t" hint-placeholder-count="6"><div style="{{t.bar}}"></div></sc-for>
+</div>
+<div style="display:flex;gap:18px;font-size:12px;white-space:nowrap;overflow:hidden">
+<sc-for list="{{time}}" as="t" hint-placeholder-count="6"><span style="display:inline-flex;align-items:center;gap:6px"><i style="{{t.dot}}"></i>{{t.n}} <b style="font-weight:600">{{t.v}}%</b></span></sc-for>
+</div>
+</div>
+</section>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start">
+<section class="card" style="padding:16px 22px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:4px"><h2 style="margin:0;font-size:15px;font-weight:600">按题型看答对</h2><span class="k">消融题是主要短板</span></div>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+<div style="display:grid;grid-template-columns:56px minmax(0,1fr) 52px;align-items:center;gap:12px;height:36px;border-top:1px solid #F0F0F2;font-size:13px">
+<span>{{t.n}}</span>
+<div style="height:8px;border-radius:4px;background:#F0F0F2;overflow:hidden"><div style="{{t.bar}}"></div></div>
+<b style="font-weight:600;text-align:right">{{t.v}}</b>
+</div>
+</sc-for>
+</section>
+<section class="card" style="padding:16px 22px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:4px"><h2 style="margin:0;font-size:15px;font-weight:600">检索与用量</h2><span class="k">K = Top-K 4</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px">
+<sc-for list="{{usage}}" as="u" hint-placeholder-count="6"><div class="kv"><span style="color:#6E6E73;font-size:12px">{{u.n}}</span><b style="font-weight:600">{{u.v}}</b></div></sc-for>
+</div>
+</section>
+</div>
+
+<section class="card" style="padding:16px 22px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:15px;font-weight:600">8 道 Bad Case</h2><a href="BaselineBadCase.dc.html" style="font-size:12px">查看诊断</a></div>
+<div style="display:flex;gap:10px;align-items:center">
+<div style="flex:none;display:flex;height:28px;width:420px;border-radius:8px;overflow:hidden;font-size:12px;color:#FFFFFF">
+<div style="flex:2;background:#1D1D1F;display:flex;align-items:center;padding:0 10px" class="one">没检索到 2</div>
+<div style="flex:6;background:#0071E3;display:flex;align-items:center;padding:0 10px" class="one">找到了但被 Top-K 截掉 6</div>
+</div>
+<div style="display:flex;gap:6px;overflow:hidden;white-space:nowrap"><sc-for list="{{bad}}" as="b" hint-placeholder-count="8"><span style="flex:none;font-size:12px;height:24px;line-height:22px;padding:0 8px;border-radius:6px;border:1px solid #E5E5EA">{{b}}</span></sc-for></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const C = ['#1D1D1F', '#0071E3', '#6EA8F0', '#A1A1A6', '#C7C7CC', '#E5E5EA'];
+const T = [['回答生成', 52.0], ['Embedding Retrieval', 18.6], ['Rerank', 18.2], ['检索其他处理', 8.8], ['BM25', 2.0], ['其他环节', 0.3]];
+const t = (n, a, b) => ({ n, v: a + '/' + b, bar: 'height:100%;border-radius:4px;background:' + (a / b < 0.7 ? '#0071E3' : '#1D1D1F') + ';width:' + (a / b * 100) + '%' });
+return {
+ time: T.map(([n, v], i) => ({ n, v: v.toFixed(1), bar: 'flex:' + Math.max(v, 0.6) + ';background:' + C[i], dot: 'width:8px;height:8px;border-radius:2px;background:' + C[i] })),
+ types: [t('正向题', 17, 20), t('消融题', 5, 10), t('负向题', 20, 20)],
+ usage: [{n:'Recall@K',v:'73.8%'},{n:'Precision@K',v:'27.5%'},{n:'MRR',v:'0.703'},{n:'TTFT',v:'0.3 秒'},{n:'每题 Token',v:'3,843'},{n:'每题回答费用（估算）',v:'¥0.0045'}],
+ bad: ['Q05','Q06','Q08','Q21','Q24','Q25','Q27','Q29']
+};
+}
+}
+</script>
+</body>
+</html>
