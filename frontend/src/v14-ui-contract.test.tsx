@@ -319,12 +319,12 @@ it("review R4 pending Trigger ignores prior ABC and explicitly starts its same R
   expect(document.body.textContent).not.toContain("old-A");
   await clickText("人工确认");
   expect(posts[0]).toEqual({ url: expect.stringContaining("/api/monitoring/triggers/T1/confirm"), body: { decision: "approved" } });
-  expect(document.querySelector(".monitoring-context")?.textContent).toContain("Round 1启动");
+  expect(document.querySelector(".monitoring-context")?.textContent).toContain("待启动 Round 1");
   expect([...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "启动此上下文 Agent · Round 1")?.disabled).toBe(false);
   await clickText("查看进化上下文");
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain("关联优化：已建立");
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Baseline：当前 Baseline");
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("待启动Round 1");
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("待启动 Round 1");
   expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("E-prior");
   await act(async () => document.querySelector<HTMLButtonElement>(".drawer-head button")!.click());
   await clickText("启动此上下文 Agent · Round 1");

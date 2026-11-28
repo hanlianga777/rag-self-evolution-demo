@@ -1,6 +1,27 @@
 import { pipelineValue } from "../display";
 import { fmtEmpty, diffParams } from "../presentation/format";
 import { parameterNames, statusNames } from "../presentation/terms";
+import type { ClaimCoverage, SavedRank } from "../ui/baseline/evidenceRanks";
+
+export type RetrievalCheck = {
+  quote: string;
+  candidate_rank?: number | null;
+  rerank_rank?: number | null;
+  final_rank?: number | null;
+  candidate_hit?: boolean;
+};
+
+export function comparisonRetrievalChecks(row: any, coverage?: ClaimCoverage[]): RetrievalCheck[] {
+  if (!coverage?.length) return row?.diagnostic_view?.evidence_checks || [];
+  const rank = (value: SavedRank) => typeof value === 'number' ? value : value === '未进入' ? null : undefined;
+  return coverage.map(claim => ({
+    quote: claim.claim,
+    candidate_rank: rank(claim.candidates),
+    rerank_rank: rank(claim.reranked),
+    final_rank: rank(claim.final),
+    candidate_hit: claim.candidates === '待确认' ? undefined : typeof claim.candidates === 'number',
+  }));
+}
 export type Point = {number:number; text:string; before:boolean; after:boolean; fresh:boolean; beforeQuotes:string[]; afterQuotes:string[]};
 export const categoryName = (value:string) => ({positive:'正向题',ablation:'消融题',negative:'负向题'}[value] || '题型未记录');
 export const verdict = (row:any) => row?.passed===true ? statusNames.correct : row?.passed===false ? statusNames.incorrect : fmtEmpty();
@@ -40,9 +61,9 @@ export function comparisonPoints(before:any,after:any,question:any={}):Point[] {
   });
 }
 
-export function explanation(before:any,after:any,beforeConfig:any,afterConfig:any,points:Point[]) {
-  const steps:{label:string;text:string;key?:boolean}[]=[],left=before?.diagnostic_view?.evidence_checks || [],right=after?.diagnostic_view?.evidence_checks || [];
-  const pairs=left.flatMap((a:any)=>{const b=right.find((b:any)=>a.quote && a.quote===b.quote);return b ? [{a,b}] : [];});
+export function explanation(before:any,after:any,beforeConfig:any,afterConfig:any,points:Point[],left=comparisonRetrievalChecks(before),right=comparisonRetrievalChecks(after)) {
+  const steps:{label:string;text:string;key?:boolean;summary?:string}[]=[];
+  const pairs=left.flatMap(a=>{const b=right.find(b=>a.quote && a.quote===b.quote);return b ? [{a,b}] : [];});
   const expanded=pairs.find(({a,b}:any)=>a.final_rank==null && Number.isFinite(a.rerank_rank) && a.rerank_rank<=(finalEvidence(after)?.length || 0) && b.final_rank!=null);
   const recalled=pairs.find(({a,b}:any)=>a.candidate_hit===false && b.candidate_hit===true);
   const pair=expanded || recalled || pairs.find(({a,b}:any)=>a.final_rank!==b.final_rank || a.candidate_rank!==b.candidate_rank || a.rerank_rank!==b.rerank_rank);
@@ -50,21 +71,22 @@ export function explanation(before:any,after:any,beforeConfig:any,afterConfig:an
   const key=negative ? undefined : expanded ? 'top_k' : recalled ? 'candidate_k' : undefined;
   const changes=configChanges(beforeConfig,afterConfig),change=changes.find(change=>change.key===key);
   if(change)steps.push({label:'配置变化',text:`${change.label} ${change.before} → ${change.after}`,key:true});
-  else if(changes.length)steps.push({label:'配置变化',text:negative?changes.map(change=>`${change.label} ${change.before}→${change.after}`).join('、'):'配置差异见下方'});
+  else if(changes.length)steps.push({label:'配置变化',text:changes.map(change=>`${change.label} ${change.before} → ${change.after}`).join('、')});
   if(pair && !negative){
     const cleaned=(pair.a.quote as string).trim().replace(/^(?:[^=；;\n]{1,12}=[^；;\n]*[；;]\s*)+/,'').replace(/^[^=；;\n]{1,12}=\s*/,'').replace(/^\s*(?:\d+[.、)）]\s*)+/,'').trim();
     const characters=Array.from(cleaned),excerpt=/[\u4e00-\u9fff]{4}/.test(cleaned) && !/[={}\[\]]/.test(cleaned)?(characters.length>24?characters.slice(0,23).join('')+'…':cleaned):'关键说明';
     const {a,b}=pair;
     let movement:string;
     if(expanded)movement=`Before 重排 第 ${a.rerank_rank} 位，被 Top-K 截掉；After 重排 ${b.rerank_rank != null ? `第 ${b.rerank_rank} 位` : '位置未记录'}，进入 Top-K 第 ${b.final_rank} 位`;
-    else if(recalled)movement=`Before没进候选，After${b.final_rank!=null?`进入 Top-K 第 ${b.final_rank} 位`:'进入候选'}`;
+    else if(recalled)movement=`Before 未进候选，After ${b.final_rank!=null?`进入 Top-K 第 ${b.final_rank} 位`:'进入候选'}`;
     else {
       const stage=a.final_rank!==b.final_rank?'final_rank':a.rerank_rank!==b.rerank_rank?'rerank_rank':'candidate_rank';
       const label={final_rank:'进入回答的位置',rerank_rank:'重排 位置',candidate_rank:'候选位置'}[stage];
       const position=(rank:number|null|undefined)=>rank==null?(stage==='final_rank'?'未进入':'—'):`第 ${rank} 位`;
       movement=`${label}：${position(a[stage])}→${position(b[stage])}`;
     }
-    steps.push({label:'关键证据位置',text:`“${excerpt}”：${movement}`});
+    const summary = expanded ? `重排第 ${a.rerank_rank} 位未交付 → Final 第 ${b.final_rank} 位` : undefined;
+    steps.push({label:'关键证据位置',text:`“${excerpt}”：${movement}`,summary});
   }
   if(before?.test_category==='negative' && typeof before.passed==='boolean' && typeof after.passed==='boolean')steps.push({label:'回答结果',text:`Before${before.passed?'正确拒答':'拒答判定未通过'}，After${after.passed?'正确拒答':'拒答判定未通过'}`});
   else if(points.some(point=>point.fresh))steps.push({label:'回答结果',text:`达标的维度 ${points.filter(point=>point.fresh).map(point=>`${String.fromCodePoint(0x2460+point.number-1)} ${point.text}`).join('；')}`});

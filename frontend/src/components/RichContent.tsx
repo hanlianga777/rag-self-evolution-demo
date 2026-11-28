@@ -1,3 +1,4 @@
+import { spaceHanNumbers } from "../presentation/format";
 import {useId, useLayoutEffect, useRef, useState} from 'react';
 import {CitationViewer} from './CitationViewer';
 import {Children, cloneElement, isValidElement, type ReactNode} from 'react';
@@ -15,7 +16,7 @@ export type AnswerSource = Parameters<typeof answerCitationDisplay>[1][number] &
 type Source = {number:number; document?:string; section?:string; page?:number; end?:number; citation?:AnswerSource};
 const sourceToken = /\uE000(\d+)\uE001/g;
 const numberedCitation = /(?<!\\)\[([1-9]\d*)\](?!\d|\()/g;
-export const readableSourceName = (text:string) => text.replace(/\.pdf$/i,'').replace(/^(?:卡赫|宇树)[_\s]*/,'').replace(/[_（(]?中文版[）)]?|完整|四足机器人(?=用户手册)/g,'').replace(/_/g,' ').replace(/([A-Za-z0-9])(?=[\u4e00-\u9fff])/g,'$1 ').replace(/\s+/g,' ').trim();
+export const readableSourceName = (text:string) => spaceHanNumbers(text.replace(/\.pdf$/i,'').replace(/^(?:卡赫|宇树)[_\s]*/,'').replace(/[_（(]?中文版[）)]?|完整|四足机器人(?=用户手册)/g,'').replace(/_/g,' ').replace(/([A-Za-z0-9])(?=[\u4e00-\u9fff])/g,'$1 ').replace(/\s+/g,' ').trim());
 const compact = (text:string) => text.toLowerCase().replace(/\.pdf|完整|操作说明|中文版|中文|用户手册|使用说明|使用手册|宇树|卡赫|v\d+(?:\.\d+)?|[\s_（）()&与和]/g,'');
 
 /** Replace source spans before Markdown sees underscores; keep all other characters. */
@@ -118,9 +119,37 @@ function citationLocation(source:Source):Citation {
   };
 }
 
-function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=false,streaming=false,points=[],side='before',onOpenCitation}:{
+export function savedAnswerDisplay(answer: string, evidence: AnswerSource[], numberedEvidence: AnswerSource[] = [], reference = false) {
+  const readable = reference ? answer : answerCitationDisplay(answer, numberedEvidence).text;
+  const display = citationText(readable, evidence, numberedEvidence);
+  if (!display.sources.length && !reference) {
+    for (const source of numberedEvidence) {
+      const document = source.document || source.document_name;
+      if (document && !display.sources.some(item => item.document === document && item.page === source.page_start)) {
+        display.sources.push({number: display.sources.length + 1, document, section: source.section_path || source.section, page: source.page_start, end: source.page_end, citation: source});
+      }
+    }
+  }
+  return display;
+}
+
+export function answerSources(sources: Source[]) {
+  return sources.filter(source => source.document).sort((a,b) => a.number - b.number).map(source => {
+    const citation = citationLocation(source);
+    const page = citation.book_page_start, end = citation.book_page_end;
+    return {
+      number: source.number,
+      citation,
+      name: readableSourceName(citation.document),
+      pages: page == null ? '' : `第 ${page}${end != null && end !== page ? `–${end}` : ''} 页`,
+      key: JSON.stringify([citation.document, page, end]),
+    };
+  });
+}
+
+function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=false,streaming=false,points=[],side='before',onOpenCitation, scroll=false, showSources=true}:{
   text:string; evidence?:AnswerSource[]; numberedEvidence?:AnswerSource[]; reference?:boolean; streaming?:boolean;
-  points?:Point[]; side?:'before'|'after'; onOpenCitation?:(citation:Citation)=>void;
+  scroll?: boolean; showSources?: boolean; points?:Point[]; side?:'before'|'after'; onOpenCitation?:(citation:Citation)=>void;
 }) {
   const [citation,setCitation]=useState<Citation|null>(null);
   const openCitation=onOpenCitation || setCitation;
@@ -128,7 +157,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
   const limit = useRef<HTMLDivElement>(null), contentId = useId();
   useLayoutEffect(() => {
     const element = limit.current;
-    if (!element || expanded || streaming) return;
+    if (!element || expanded || streaming || scroll) return;
     const check = () => setOverflow(element.scrollHeight > element.clientHeight + 1);
     check();
     if (typeof ResizeObserver === 'undefined') return;
@@ -136,18 +165,11 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
     observer.observe(element);
     if (element.firstElementChild) observer.observe(element.firstElementChild);
     return () => observer.disconnect();
-  }, [answer, expanded, streaming]);
+  }, [answer, expanded, streaming, scroll]);
 
-  const readable = reference ? answer : answerCitationDisplay(answer,numberedEvidence || []).text;
-  const display=citationText(readable,evidence,numberedEvidence);
+  const display = savedAnswerDisplay(answer, evidence, numberedEvidence, reference);
   const hasBody = !!display.text.trim();
-  const tree=answerMarkup(display.text,reference ? 'reference' : 'model');
-  if(!display.sources.length && !reference) for(const source of numberedEvidence || []) {
-    const document = source.document || source.document_name;
-    if(document && !display.sources.some(item=>item.document===document && item.page===source.page_start)) {
-      display.sources.push({number:display.sources.length+1,document,section:source.section_path || source.section,page:source.page_start,end:source.page_end,citation:source});
-    }
-  }
+  const tree = answerMarkup(display.text, reference ? 'reference' : 'model');
   const flatten=(node:ReactNode):string=>typeof node==='string' || typeof node==='number'?String(node):isValidElement<{children?:ReactNode}>(node)?flatten(node.props.children):Array.isArray(node)?node.map(flatten).join(''):'';
   const text=flatten(tree),indexes:number[]=[],characters:string[]=[];
   // Map normalized visible characters back to React text offsets, across bold/list nodes.
@@ -190,22 +212,20 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
     if(!isValidElement<{children?:ReactNode;className?:string}>(node))return node;
     return cloneElement(node,{},decorate(node.props.children));
   }
-  const knownSources = display.sources.filter(source => source.document).sort((a,b) => a.number-b.number);
+  const knownSources = showSources ? answerSources(display.sources) : [];
   const decoratedBody = decorate(tree);
   return <div className="structured-answer">
     {hasBody && <div className="comparison-body">
-      <div id={contentId} ref={limit} className={!expanded && !streaming ? `answer-preview${overflow ? ' is-overflowing' : ''}` : undefined} onFocusCapture={event => {
-        if (!expanded && overflow && (event.target as HTMLElement).getBoundingClientRect().bottom > event.currentTarget.getBoundingClientRect().bottom) setExpanded(true);
+      <div id={contentId} ref={limit} tabIndex={scroll ? 0 : undefined} aria-label={scroll ? "回答全文" : undefined} className={scroll ? "comparison-scroll" : !expanded && !streaming ? `answer-preview${overflow ? ' is-overflowing' : ''}` : undefined} onFocusCapture={event => {
+        if (!scroll && !expanded && overflow && (event.target as HTMLElement).getBoundingClientRect().bottom > event.currentTarget.getBoundingClientRect().bottom) setExpanded(true);
       }}>{decoratedBody}</div>
-      {!streaming && (overflow || expanded) && <button type="button" className="answer-toggle" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? '收起回答' : '展开回答'}</button>}
+      {!scroll && !streaming && (overflow || expanded) && <button type="button" className="answer-toggle" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? '收起回答' : '展开回答'}</button>}
     </div>}
-    {!!knownSources.length && <footer className="comparison-sources"><div className="comparison-source-title">引用来源</div><ol>{knownSources.map(source=>{
-      const location = citationLocation(source);
-      const page = location.book_page_start, end = location.book_page_end;
-      return <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" onClick={()=>openCitation(location)}>
-        {readableSourceName(source.document!)}{page!=null && ` · 第 ${page}${end!=null && end!==page?`–${end}`:''} 页`}
-      </button></li>;
-    })}</ol></footer>}
+    {!!knownSources.length && <footer className="comparison-sources"><div className="comparison-source-title">引用来源</div><ol>{knownSources.map(source =>
+      <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" onClick={() => openCitation(source.citation)}>
+        {source.name}{source.pages && ` · ${source.pages}`}
+      </button></li>
+    )}</ol></footer>}
     {!onOpenCitation && citation && <CitationViewer citation={citation} onClose={()=>setCitation(null)}/>}
   </div>;
 }

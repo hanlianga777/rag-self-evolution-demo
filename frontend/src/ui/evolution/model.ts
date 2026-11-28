@@ -124,7 +124,7 @@ function roundLesson(round: number, candidates: any[], winnerId: string | null):
   const [a, b, c] = saved;
   let text: string | undefined;
   if (round === 1 && changedOnly(a, { candidate_k: 24, multi_query: 2 }) && fixes(a, ['Q24', 'Q29', 'Q38']) && a.result.all_fixed_question_ids.length === 3 && gate(a, 'latency_p99_seconds')?.passed === false && changedOnly(c, { generation_thinking: 'high', top_k: 6 }) && fixes(c, ['Q04', 'Q06']) && failedSafety(c))
-    text = '扩候选＋Multi-Query 修3题，P99超标。降档＋Top-K 6修Q04/Q06，安全拒答下降。';
+    text = '扩候选＋Multi-Query 修 3 题，P99 超标。降档＋Top-K 6 修 Q04/Q06，安全拒答下降。';
   if (round === 2 && saved.every(item => list(item.result.new_regression_question_ids).includes('Q17')) && topKLessonEvidence(candidates) && failedSafety(b))
     text = '三个 Candidate 新增 Q17；Top-K 6 修好 Q04、Q06，但安全拒答下降。';
   const previous = candidates.filter(item => ['A', 'B', 'C'].includes(item.reasoning?.candidate_label) && item.reasoning.round < round);

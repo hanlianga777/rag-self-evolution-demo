@@ -78,7 +78,7 @@ it("orders verification tabs and reduces Monitoring to question, state, judgemen
 it("requires human judgement and confirmation before starting only the linked Monitoring context", async () => {
   let assessed = false, confirmed = false, started = false;
   const posts: { url: string; body: any }[] = [];
-  const monitoring = () => ({ events: [{ id: "M1", question: "人工发现的问题", determinable: assessed, bad_case: assessed }], triggers: assessed ? [{ id: "T1", event_id: "M1", reason: "人工 Bad Case", status: confirmed ? "human_confirmed" : "pending_human_confirm", optimization_run_id: confirmed ? "EXP-same" : null }] : [] });
+  const monitoring = () => ({ current_experiment_id: confirmed ? "EXP-same" : null, events: [{ id: "M1", question: "人工发现的问题", determinable: assessed, bad_case: assessed }], triggers: assessed ? [{ id: "T1", event_id: "M1", reason: "人工 Bad Case", status: confirmed ? "human_confirmed" : "pending_human_confirm", optimization_run_id: confirmed ? "EXP-same" : null }] : [] });
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") { posts.push({ url, body: JSON.parse(String(init.body)) }); if (url.endsWith("/assessment")) assessed = true; if (url.endsWith("/confirm")) confirmed = true; if (url.endsWith("/experiments/run")) started = true; }
     const value = url.endsWith("/monitoring?page=1&limit=50") ? monitoring() : url.includes("/experiments/") ? { id: "EXP-same", baseline_run_id: "B1", status: started ? "completed" : "pending_agent", result: { round: started ? 1 : 0 }, candidates: started ? [{ id: "A" }] : [] } : {};

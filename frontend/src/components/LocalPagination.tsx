@@ -12,5 +12,5 @@ export function useLocalPage<T extends { id?: string; question_id?: string }>(ro
 }
 
 export function LocalPagination({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (page: number) => void }) {
-  return total <= 200 ? null : <div className="review-batch" aria-label="本地分页"><button disabled={page === 1} onClick={() => onPage(page - 1)}>上一页</button><span>第 {page} / {pages} 页 · 共 {total} 条 · 每页最多200条</span><button disabled={page === pages} onClick={() => onPage(page + 1)}>下一页</button></div>;
+  return total <= 200 ? null : <div className="review-batch" aria-label="本地分页"><button disabled={page === 1} onClick={() => onPage(page - 1)}>上一页</button><span>第 {page} / {pages} 页 · 共 {total} 条 · 每页最多 200 条</span><button disabled={page === pages} onClick={() => onPage(page + 1)}>下一页</button></div>;
 }

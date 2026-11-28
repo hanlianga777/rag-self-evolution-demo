@@ -31,7 +31,7 @@ it.each(['overview','knowledge','evolution','verification'])('warms page content
   releasePipeline();
   await act(async()=>new Promise(r=>setTimeout(r,1800)));
   if (start !== 'evolution') expect(reads).toContain('/api/evaluations/after');
-  expect(reads).toContain('/api/evaluations/base/cases/Q04');expect(reads).toContain('/api/evaluations/after/cases/Q04');
+  expect(reads).toContain('/api/evaluations/base/cases/Q04?include_claim_coverage=true');expect(reads).toContain('/api/evaluations/after/cases/Q04?include_claim_coverage=true');
   expect(reads).toContain('/api/governance/candidates?run_id=run&status=all&group=all&limit=100&offset=0');expect(writes).toEqual([]);
   expect(reads).toContain('/api/optimization?light=true&planning=true');expect(reads).toContain('/api/evaluation');expect(reads).toContain('/api/bad-cases?light=true');
   block=true;

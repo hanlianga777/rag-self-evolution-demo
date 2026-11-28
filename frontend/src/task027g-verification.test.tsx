@@ -26,7 +26,7 @@ it('structures a saved chat answer without changing its full audit copy or sourc
  expect(document.querySelector('.answer-text')?.textContent).toContain('正文中的依据：保留');
  expect(document.querySelector('.answer-text')?.textContent).toContain('操作说明的保存证据');
  expect(document.querySelector('.answer-text')?.textContent).toContain('依据：操作说明的保存证据');
- expect([...document.querySelectorAll('.comparison-sources button')].map(n=>n.textContent)).toEqual(['KIRA 操作说明 · 第 48 页','KIRA 操作说明 · 第 12 页']);
+ expect([...document.querySelectorAll('.chat-source-panel li')].map(n=>n.textContent)).toEqual(['[1]查看原文KIRA 操作说明第 48 页','[2]查看原文KIRA 操作说明第 12 页']);
  expect(document.querySelector('.message-sources [title]')).toBeNull();
  expect(document.querySelector('.qa-answer-audit')).toBeNull();
  expect(document.querySelector('.qa-answer-actions .clue-button')?.classList.contains('primary')).toBe(true);
@@ -44,7 +44,49 @@ it('combines saved feedback and local-only answers, counting linked answers once
  expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(2);
  expect([...document.querySelectorAll('.monitoring-table th')].map(n=>n.textContent)).toEqual(['时间','问题','耗时','引用数','标注状态','操作']);
  expect(document.querySelectorAll('.monitoring-assessment button')).toHaveLength(3);
+ expect(document.querySelector('.monitoring-issues tbody')?.textContent).toContain('已有关联问题');
+ expect(document.querySelector('.monitoring-issues tbody')?.textContent).not.toContain('仅本机问题');
  expect(document.body.textContent).toContain('仅本机保存');expect(document.querySelector('.feedback-loop')).toBeNull();expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('uses seven calendar days and counts only saved problem assessments', async () => {
+ location.hash='#verification?tab=monitoring';
+ const events = [
+  {id:'one',created_at:new Date().toISOString(),question:'有问题',determinable:true,bad_case:true},
+  {id:'two',created_at:new Date().toISOString(),question:'未判定',determinable:false,bad_case:true},
+  {id:'old',created_at:'2020-01-01T12:00:00Z',question:'过往问题',determinable:true,bad_case:true},
+ ];
+ await mount(<VerificationPage data={{monitoring:{events,agent_progress:{window:20,problem_count:2,threshold:4}}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
+ const days = [...document.querySelectorAll('.monitoring-day')];
+ expect(days).toHaveLength(7);
+ expect(days.at(-1)?.getAttribute('aria-label')).toContain('2 条问答，1 条有问题');
+ expect(document.querySelector('.monitoring-agent')?.textContent).toContain('2 / 4');
+ expect(document.querySelector<HTMLButtonElement>('.monitoring-agent .monitoring-start')?.disabled).toBe(true);
+});
+
+it('replaces the chart with an empty card when no online answers are saved', async () => {
+ location.hash='#verification?tab=monitoring';
+ await mount(<VerificationPage data={{monitoring:{events:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
+ expect(document.querySelector('.monitoring-chart-empty')?.textContent).toBe('上线后的问答会在这里按天统计');
+ expect(document.querySelector('.monitoring-bars')).toBeNull();
+});
+
+it('assesses the exact saved live answer and reads its request version', async () => {
+ const time = new Date().toISOString(), event = {id:'event-live',created_at:time,question:'已保存问题',answer:'已保存回答',determinable:false};
+ const message = {id:'answer',role:'assistant',createdAt:time,question:event.question,content:event.answer,monitoringEventId:event.id,productionVersion:'production-at-request'};
+ localStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify([{id:'chat',title:'保存的会话',updatedAt:time,messages:[message]}]));
+ const fetcher = vi.fn(async (_url:string, init?:RequestInit) => new Response(JSON.stringify(init?.method === 'POST' ? {} : {events:[{...event,determinable:true}]})));
+ vi.stubGlobal('fetch',fetcher);
+ location.hash = '#verification?tab=qa';
+ await mount(<VerificationPage data={{workspace:{active_version:'production-now'},monitoring:{events:[event]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
+ await act(async () => document.querySelector<HTMLButtonElement>('.conversation-item > button')!.click());
+ expect(document.querySelector('.chat-source-version strong')?.textContent).toBe('production-at-request');
+ expect([...document.querySelectorAll('.qa-assessment button')].map(node => node.textContent)).toEqual(['正确','有瑕疵','错误','应拒答却回答']);
+ expect(fetcher).not.toHaveBeenCalled();
+ await click('正确');
+ expect(fetcher.mock.calls[0][0]).toContain('/events/event-live/assessment');
+ expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({bad_case:false,severity:'ordinary',label:'correct'});
+ expect(document.querySelector('.qa-assessment [aria-pressed=true]')?.textContent).toBe('正确');
 });
 it('labels the three release gates and keeps only the two secondary review actions',async()=>{
  const d={id:'exp-D',reasoning:{candidate_label:'D'},config:{top_k:6},result:{gates:{passed:true,passed_count:11,total:11},new_regression_question_ids:[],all_fixed_question_ids:['Q04']}};
@@ -55,10 +97,10 @@ it('labels the three release gates and keeps only the two secondary review actio
  expect(document.querySelector('.release-history-table button.secondary')?.textContent).toBe('回滚至此版本');
  await click('回滚至此版本');expect(document.querySelector('.confirm-dialog')).not.toBeNull();
 });
-it('removes answer boundary notes and citation counts while preserving the saved row',async()=>{
+it('preserves answer boundary notes and the unchanged saved row',async()=>{
  const row={model_answer:'正文。\n\n**证据边界：**边界备注。\n\n未确认条件：条件备注。',programmatic_metrics:{retrieval_trace:{final:[]}}},original=JSON.stringify(row);
  await mount(<ComparisonAnswer row={row} points={[]} side="before" onOpenCitation={()=>{}}/>);
- expect(document.querySelector('.comparison-body')?.textContent).toBe('正文。');expect(document.querySelector('.comparison-more')).toBeNull();expect(JSON.stringify(row)).toBe(original);
+ expect(document.querySelector('.comparison-body')?.textContent).toBe('正文。边界备注。条件备注。');expect(document.querySelector('.comparison-more')).toBeNull();expect(JSON.stringify(row)).toBe(original);
 });
 it('normalizes parameter prose without touching saved Agent reasoning',()=>{
  const text='降thinking档位，TopK=6，topk=4，思考档位从Max降到High，修好2题。';

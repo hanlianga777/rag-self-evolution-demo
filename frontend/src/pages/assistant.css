@@ -16,3 +16,33 @@
 .message-label > span:first-child {border:1px solid var(--ui-chat-label-border);border-radius:5px;padding:2px 7px;}
 .thinking-message .thinking-dots {display:inline-block;animation:thinking-pulse 1.2s infinite;}
 @keyframes thinking-pulse {50% {opacity:.25;}}
+
+.verification-page .assistant-workspace {
+  grid-template-columns: minmax(145px, 168px) minmax(0, 1fr) minmax(215px, 300px);
+  align-items: start;
+  grid-template-rows:minmax(0, 1fr);
+}
+.verification-page .conversation-sidebar { height:100%; min-height:0; }
+.chat-source-panel { min-width:0; max-height:100%; overflow:auto; padding:16px; }
+.chat-source-panel h2 { font-size:var(--ui-fs-body); margin:0 0 12px; }
+.chat-source-version { display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; align-items:baseline; font-size:var(--ui-fs-meta); }
+.chat-source-version > span { color:var(--ui-muted); }
+.chat-source-version strong { overflow-wrap:anywhere; font-weight:500; }
+.chat-source-panel ol { list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px; }
+.chat-source-panel li { display:grid; gap:4px; min-width:0; border:1px solid var(--ui-rule); border-radius:var(--ui-r-inner); padding:8px 10px; font-size:var(--ui-fs-meta); }
+.chat-source-panel li > div { display:flex; align-items:baseline; justify-content:space-between; color:var(--ui-accent); }
+.chat-source-panel li .text-button, .qa-show-sources { padding:0; font-size:var(--ui-fs-meta); }
+.chat-source-panel p { margin:10px 0 0; }
+.verification-page .qa-answer-actions { align-items:center; justify-content:space-between; flex-wrap:nowrap; }
+.qa-assessment { display:flex; flex-wrap:nowrap; gap:4px; min-width:0; overflow:auto; }
+.qa-assessment .secondary.small { flex:none; white-space:nowrap; padding:0 6px; }
+.qa-assessment [aria-pressed=true] { color:var(--ui-accent); background:var(--ui-accent-tint); border:var(--ui-selected-border); }
+.qa-show-sources { flex:none; }
+@media (max-width:1100px) {
+  .verification-page .assistant-workspace { grid-template-columns: minmax(130px, 160px) minmax(0, 1fr); grid-template-rows:clamp(440px, 65dvh, 620px) auto; height:auto; }
+  .chat-source-panel { grid-column:2; }
+}
+@media (max-width:700px) {
+  .verification-page .assistant-workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(400px, 65dvh) auto; }
+  .chat-source-panel { grid-column:1; }
+}

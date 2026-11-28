@@ -31,6 +31,18 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(row['metrics']['human_assessment']['reason'],'遗漏安全前提')
         self.assertEqual((row['answer'],row['metrics']['latency_ms']),('原始回答',42))
 
+    def test_monitoring_progress_and_labels_follow_saved_assessments(self):
+        event = self.store.record_monitoring_event(question='问题', answer='原始回答', bad_case=False, severity='ordinary', determinable=False)
+        path = '/api/monitoring/events/' + event['id'] + '/assessment'
+        response = self.client.post(path, json={'bad_case':True,'severity':'critical','label':'minor_issue','reason':'缺少说明'})
+        self.assertEqual(response.status_code, 422)
+        response = self.client.post(path, json={'bad_case':True,'severity':'ordinary','label':'minor_issue','reason':'缺少说明'})
+        self.assertEqual(response.status_code, 200)
+        monitoring = self.client.get('/api/monitoring?page=2&limit=1').json()
+        self.assertEqual(monitoring['events'], [])
+        self.assertEqual(monitoring['agent_progress'], {'window':20,'threshold':4,'problem_count':1})
+        self.assertEqual(self.store.monitoring_events()[0]['metrics']['human_assessment']['label'], 'minor_issue')
+
     def test_stream_delivers_generation_deltas_and_records_one_final_answer(self):
         def answer(question,*,on_token=None):
             on_token('甲');on_token('乙')

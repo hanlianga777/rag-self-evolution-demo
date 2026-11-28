@@ -146,7 +146,7 @@
 .versions-page .release-history-meta { display: inline; margin-inline-start: 6px; color: var(--ui-muted); font-size: var(--ui-fs-meta); }
 .versions-page .unpublished-candidates article {padding:var(--card-padding);border:1px solid var(--line);border-radius:var(--card-radius);}
 .verification-page.page-shell .page-content > .experiment-page {height:auto;display:block;padding:0;max-width:none;}
-.verification-page .assistant-workspace {min-height:0;grid-template-rows:minmax(0,1fr);border-radius:var(--card-radius);}
+.verification-page .assistant-workspace {min-height:0;border-radius:var(--card-radius);}
 .verification-page .chat-panel {min-height:0;}
 .verification-page .message-list.is-empty {display:block;flex:1;}
 .verification-page .empty-chat {padding:20px;margin:0;text-align:left;max-width:none;}
@@ -529,3 +529,9 @@ body :is(.evolution-page.page-shell,.drawer.workbench-drawer) .candidate-story-b
 
 :is(.versions-page, .verification-page).page-shell :is(.release-history-table, .monitoring-table) tbody td { height: 35px; }
 .evolution-page .candidate-overview-table th[scope="row"] { height: 35px; }
+
+@media (max-width:1100px) {
+  .verification-page.page-shell:has(.assistant-page) > .page-content { overflow-y:auto; }
+  .verification-page.page-shell .page-content > .assistant-page { height:auto; }
+  .verification-page .assistant-workspace { height:auto; }
+}

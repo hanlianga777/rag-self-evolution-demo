@@ -16,3 +16,33 @@
 .verification-page .monitoring-assessment button { white-space:nowrap; padding:2px 4px; }
 
 .monitoring-reflow {padding-left:20px;line-height:2;}
+
+.verification-page .monitoring-stats { margin-bottom:0; }
+.monitoring-chart, .monitoring-chart-empty, .monitoring-overview { margin:14px 0; }
+.monitoring-chart { padding:14px 18px; }
+.monitoring-chart header, .monitoring-legend { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.monitoring-chart header { justify-content:space-between; }
+.monitoring-chart h2, .monitoring-agent h2 { margin:0; font-size:var(--ui-fs-card); }
+.monitoring-legend, .monitoring-day { color:var(--ui-muted); font-size:var(--ui-fs-meta); }
+.monitoring-legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; background:var(--ui-faint); margin-right:6px; }
+.monitoring-legend span + span::before { background:var(--ui-accent); }
+.monitoring-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); list-style:none; margin:10px 0 0; padding:0; }
+.monitoring-day { display:grid; gap:4px; text-align:center; }
+.monitoring-bars { height:125px; display:flex; justify-content:center; align-items:end; gap:4px; border-bottom:1px solid var(--ui-rule); }
+.monitoring-bars span { width:min(18px, 40%); border-radius:3px 3px 0 0; background:var(--ui-faint); }
+.monitoring-bars span + span { background:var(--ui-accent); }
+.monitoring-chart-empty { padding:16px 18px; color:var(--ui-muted); }
+.monitoring-overview { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; align-items:start; }
+.monitoring-overview > .panel { margin:0; min-width:0; }
+.monitoring-issues table { table-layout:fixed; }
+.monitoring-issues th:nth-child(1) { width:42%; }
+.monitoring-issues th:nth-child(2) { width:19%; }
+.monitoring-issues th:nth-child(3) { width:16%; }
+.monitoring-agent { padding:14px 18px; background:var(--ui-accent-tint); border:var(--ui-selected-border); min-width:0; }
+.monitoring-agent p { margin:8px 0; }
+.monitoring-agent-progress { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+.monitoring-agent-progress progress { flex:1; min-width:60px; height:8px; accent-color:var(--ui-accent); }
+.monitoring-agent .monitoring-context { padding:0; }
+@media (max-width:900px) {
+  .monitoring-overview { grid-template-columns:minmax(0,1fr); }
+}

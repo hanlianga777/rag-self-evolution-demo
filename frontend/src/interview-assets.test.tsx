@@ -87,13 +87,13 @@ it("keeps compact pool toolbar and stashes selections across browse mode", async
   expect(document.querySelector('input[type="checkbox"]')).toBeNull();
   const click = async (text:string) => act(async () => { [...toolbar.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent===text)!.click(); });
   await click("创建Golden");
-  expect(toolbar.textContent).toContain("已选0/20");
+  expect(toolbar.textContent).toContain("已选 0 / 20");
   await act(async () => { document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(); });
-  expect(toolbar.textContent).toContain("已选1/20");
-  expect(document.querySelector(".pool-selection-status")?.textContent).toContain("还差19题");
+  expect(toolbar.textContent).toContain("已选 1 / 20");
+  expect(document.querySelector(".pool-selection-status")?.textContent).toContain("还差 19 题");
   expect([...toolbar.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent==="创建待审核测试集")!.disabled).toBe(true);
   await click("返回浏览"); await click("创建Golden");
-  expect(toolbar.textContent).toContain("已选1/20");
+  expect(toolbar.textContent).toContain("已选 1 / 20");
   expect(document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
   expect(fetcher.mock.calls.every(([url]) => !url.includes("source=") && !url.includes("search="))).toBe(true);
   await act(async () => root.unmount()); sessionStorage.clear();

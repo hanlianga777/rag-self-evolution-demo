@@ -79,7 +79,7 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
     ...reason, count: cases.filter(row => caseData(row).bad_case_fault?.code === reason.code).length,
   })).filter(reason => reason.count > 0);
   const summary = retrieval === cases.length
-    ? `这 ${cases.length} 道 Bad Case 全部出在检索层${reasons.length ? `，其中${reasons.map(reason => `${reason.count} 道${reason.label}`).join("，")}` : ""}。`
+    ? `这 ${cases.length} 道 Bad Case 全部出在检索层${reasons.length ? `，其中 ${reasons.map(reason => `${reason.count} 道${reason.label}`).join("，")}` : ""}。`
     : `${cases.length} 道 Bad Case 中，${[...layers.filter(layer => layer.count).map(layer => `${layer.count} 道出在${layer.name}`), ...(incomplete.length ? [`${incomplete.length} 道根因待确认`] : [])].join("，")}。`;
   const claimsFor = (row: Row) => {
     const fault = caseData(row).bad_case_fault;

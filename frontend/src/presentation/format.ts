@@ -1,3 +1,7 @@
+export function spaceHanNumbers(text: string): string {
+  return text.replace(/(\p{Script=Han})(?=\d)|(\d)(?=\p{Script=Han})/gu, "$& ");
+}
+
 const empty = {
   missing: "—",
   not_applicable: "—",

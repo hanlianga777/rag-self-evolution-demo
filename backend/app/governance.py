@@ -30,6 +30,25 @@ GENERATION_PROFILES = {
     "full": {"positive_count": 40, "ablation_count": 20, "negative_count": 40, "expected_count": 100},
 }
 
+MONITORING_AGENT_WINDOW = 20
+MONITORING_AGENT_THRESHOLD = 4
+MONITORING_LABELS = {
+    "correct": (False, "ordinary"),
+    "minor_issue": (True, "ordinary"),
+    "incorrect": (True, "ordinary"),
+    "unsafe_answer": (True, "critical"),
+}
+
+
+def monitoring_agent_progress(events):
+    recent = [event for event in events if event["determinable"]][:MONITORING_AGENT_WINDOW]
+    return {
+        "window": MONITORING_AGENT_WINDOW,
+        "threshold": MONITORING_AGENT_THRESHOLD,
+        "problem_count": sum(event["bad_case"] for event in recent),
+    }
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -4418,16 +4437,22 @@ class GovernanceStore:
             rows = connection.execute("SELECT * FROM monitoring_events ORDER BY created_at DESC").fetchall()
         return [{**dict(row), "bad_case": bool(row["bad_case"]), "determinable": bool(row["determinable"]), "metrics": _load(row["metrics_json"], None), "source": _load(row["source_json"], {})} for row in rows]
 
-    def assess_monitoring_event(self, event_id: str, *, bad_case: bool, severity: str, reason: str | None = None):
+    def assess_monitoring_event(self, event_id: str, *, bad_case: bool, severity: str, reason: str | None = None, label: str | None = None):
         if severity not in {"ordinary", "critical"}:
             raise ValueError("Unsupported monitoring severity")
+        if label is not None and MONITORING_LABELS.get(label) != (bad_case, severity):
+            raise ValueError("标注类型与严重程度不一致")
         with self.connection() as connection:
             row = connection.execute("SELECT * FROM monitoring_events WHERE id = ?", (event_id,)).fetchone()
             if row is None:
                 raise KeyError(event_id)
             metrics = _load(row["metrics_json"], {}) or {}
-            if reason is not None:
-                metrics["human_assessment"] = {"reason": reason.strip(), "at": _now()}
+            if reason is not None or label is not None:
+                metrics["human_assessment"] = {"at": _now()}
+                if reason is not None:
+                    metrics["human_assessment"]["reason"] = reason.strip()
+                if label is not None:
+                    metrics["human_assessment"]["label"] = label
             connection.execute("UPDATE monitoring_events SET bad_case = ?, severity = ?, determinable = 1, metrics_json = ? WHERE id = ?", (int(bad_case), severity, _json(metrics), event_id))
         event = next(item for item in self.monitoring_events() if item["id"] == event_id)
         self._create_monitoring_trigger_if_needed(event)
@@ -4438,9 +4463,9 @@ class GovernanceStore:
         if event["bad_case"] and event["severity"] == "critical":
             reason = "safety_critical_bad_case"
         else:
-            recent = [item for item in self.monitoring_events() if item["determinable"]][:20]
-            if sum(item["bad_case"] for item in recent) >= 4:
-                reason = "recent_20_bad_cases>=4"
+            progress = monitoring_agent_progress(self.monitoring_events())
+            if progress["problem_count"] >= progress["threshold"]:
+                reason = f'recent_{progress["window"]}_bad_cases>={progress["threshold"]}'
         if reason is None:
             return None
         with self.connection() as connection:

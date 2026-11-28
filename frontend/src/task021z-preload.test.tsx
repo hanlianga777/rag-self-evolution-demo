@@ -134,8 +134,8 @@ it('keeps the complete comparison list when the selected case fails and retries 
  const fetcher=vi.fn(async(input:string)=>{
   const base=input.includes('/base/'),rows=[{question_id:'Q1',question:'正常题目',passed:!base},{question_id:'Q2',question:'需要重试的题目',passed:false}];
   if(input.endsWith('/comparison-cases'))return new Response(JSON.stringify({id:base?'base':'after',status:'completed',dataset_version_id:'golden',judge:{evaluation_identity:'same'},cases:rows}));
-  if(input.endsWith('/Q2')&&fail)return new Response('{"detail":"单题读取失败"}',{status:503});
-  return new Response(JSON.stringify({status:'completed',case:{...rows[input.endsWith('/Q2')?1:0],model_answer:'保存的回答'}}));
+  if(new URL(input).pathname.endsWith('/Q2')&&fail)return new Response('{"detail":"单题读取失败"}',{status:503});
+  return new Response(JSON.stringify({status:'completed',case:{...rows[new URL(input).pathname.endsWith('/Q2')?1:0],model_answer:'保存的回答'}}));
  });vi.stubGlobal('fetch',fetcher);
  root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<SavedAnswerComparison data={{evaluation:{id:'base'},optimization:{recommendation:{recommended_candidate:'D'},candidates:[{id:'D',status:'evaluated',result:{evaluation_run_id:'after',total:2,evaluation_complete:true}}]}}} onOpenCitation={()=>{}}/>));
  expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(1);
@@ -154,7 +154,7 @@ it('paginates a knowledge document list over 200 locally and resets its page on 
 it('paginates the preloaded Before/After rail locally beyond 200 questions',async()=>{
  const {SavedAnswerComparison}=await import('./components/SavedAnswerComparison');
  const rows=Array.from({length:205},(_,i)=>({question_id:`Q${i}`,question:`保存的问题${i}`,test_category:'positive'}));
- const fetcher=vi.fn(async(input:string)=>{const base=input.includes('/base/');return new Response(JSON.stringify(input.endsWith('/comparison-cases')?{id:base?'base':'after',status:'completed',dataset_version_id:'golden',judge:{evaluation_identity:'same'},cases:rows.map(row=>({...row,passed:!base}))}:{status:'completed',case:{...rows.find(row=>input.endsWith('/'+row.question_id)),passed:!base,model_answer:'保存的回答'}}));});vi.stubGlobal('fetch',fetcher);
+ const fetcher=vi.fn(async(input:string)=>{const base=input.includes('/base/');return new Response(JSON.stringify(input.endsWith('/comparison-cases')?{id:base?'base':'after',status:'completed',dataset_version_id:'golden',judge:{evaluation_identity:'same'},cases:rows.map(row=>({...row,passed:!base}))}:{status:'completed',case:{...rows.find(row=>new URL(input).pathname.endsWith('/'+row.question_id)),passed:!base,model_answer:'保存的回答'}}));});vi.stubGlobal('fetch',fetcher);
  root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<SavedAnswerComparison data={{evaluation:{id:'base'},optimization:{recommendation:{recommended_candidate:'D'},candidates:[{id:'D',status:'evaluated',result:{evaluation_run_id:'after',total:205,evaluation_complete:true}}]}}} onOpenCitation={()=>{}}/>));
  expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(200);expect(fetcher).toHaveBeenCalledTimes(4);
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(5);expect(document.querySelector('.comparison-qhead')?.textContent).toContain('保存的问题200');expect(fetcher).toHaveBeenCalledTimes(6);

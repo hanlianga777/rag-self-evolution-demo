@@ -589,7 +589,7 @@ function regressionText(result: any): string {
 }
 
 function accountingText(value:any):string {
-  if (!value) return "历史费用未完整记录，不能按0元计算";
+  if (!value) return "历史费用未完整记录，不能按 0 元计算";
   const cost=value.cost_estimation;
   return `${value.call_events ?? "未采集"} 次调用记录，${value.unknown_usage_events ?? "未采集"} 次，用量未记录；${cost?.status === "estimated" ? `${yuanText(cost.amount, cost.currency) || "费用待核对"}（按Usage核算，非账户实扣）` : "完整费用待账单核对"}`;
 }

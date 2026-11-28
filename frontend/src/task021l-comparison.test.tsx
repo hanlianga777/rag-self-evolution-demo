@@ -20,15 +20,18 @@ it('loads the question list and selected answer pair, then filters and searches 
  await mount(<SavedAnswerComparison data={data} onOpenCitation={()=>{}}/>);
  expect(fetcher.mock.calls).toHaveLength(4);expect(fetcher.mock.calls.every(([p])=>/comparison-cases|\/cases\/Q04/.test(p))).toBe(true);
  expect(document.querySelector('.comparison-rail')?.textContent).toContain('修好的1');
- expect([...document.querySelectorAll('.comparison-step .comparison-t')].map(n=>n.textContent)).toEqual(['配置变化','证据位置变化','结果变化']);
+ expect([...document.querySelectorAll('.comparison-step .comparison-t')].map(n=>n.textContent)).toEqual(['配置变化','证据位置','结果变化']);
  expect(document.querySelector('.comparison-steps')?.textContent).toContain('Top-K 4 → 6');
  expect(document.querySelector('.comparison-steps')?.textContent).toContain('达标的维度 ①');
  expect(document.querySelectorAll('.comparison-ptable .ui-clamp')).toHaveLength(0);
  expect(document.querySelector('mark')?.textContent).toContain('只在室内');
+ expect([...document.querySelectorAll('.comparison-ans')].map(column => [...column.querySelectorAll('[data-comparison-row]')].map(row => row.getAttribute('data-comparison-row')))).toEqual(Array(2).fill(['answer','sources','judge','path']));
+ expect(document.querySelectorAll('.comparison-scroll')).toHaveLength(2);
+ expect(document.querySelector('.comparison-answers .answer-toggle')).toBeNull();
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='仍未修好1')!.click());
  expect(document.querySelector('.comparison-rail')?.textContent).toContain('Q06');expect(fetcher.mock.calls).toHaveLength(6);expect(document.querySelector('.case-detail-skeleton')).toBeNull();
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='修好的1')!.click());
- expect(fetcher.mock.calls.filter(([p])=>p.endsWith('/cases/Q04'))).toHaveLength(2);
+ expect(fetcher.mock.calls.filter(([p])=>new URL(p).pathname.endsWith('/cases/Q04'))).toHaveLength(2);
  const input=document.querySelector('input')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'不存在');input.dispatchEvent(new Event('input',{bubbles:true}));});
  expect(document.querySelector('.comparison-qlist')?.textContent).not.toContain('如何存放');
 });
@@ -54,7 +57,7 @@ it('replaces citations before markdown, keeps only cited sources and highlights 
  await mount(<ComparisonAnswer row={after} points={points} side="after" onOpenCitation={open}/>);
  expect(document.querySelector('h5')?.textContent).toBe('存放');expect(document.querySelector('strong mark')?.textContent).toContain('只在室内');
  expect(document.body.textContent).not.toMatch(/\*\*|操作_说明\.pdf|同上/);expect(document.querySelectorAll('.comparison-sources li')).toHaveLength(1);
- expect(document.querySelector('.comparison-note')).toBeNull();expect(document.querySelector('.comparison-body')?.textContent).not.toContain('其他条件未知');
+ expect(document.querySelector('.comparison-note')).toBeNull();expect(document.querySelector('.comparison-body')?.textContent).toContain('其他条件未知');
  await act(async()=>document.querySelector<HTMLButtonElement>('.comparison-sources button')!.click());expect(open.mock.calls[0][0]).toMatchObject({chunk_id:'chunk',savedEvidence:true});
 });
 it('never guesses highlights or missing metrics, and derives the critical parameter from evidence',()=>{

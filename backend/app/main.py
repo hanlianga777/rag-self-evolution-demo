@@ -31,7 +31,7 @@ from .config import load_settings
 from .evaluation import EvaluationRunner, gate_details
 from .evaluation_contract import policy_current, VERSIONS, validate_business_judgment
 from .evaluation_contract import CURRENT_JUDGE_PROMPT as BUSINESS_JUDGE_PROMPT
-from .governance import GovernanceStore, GENERATION_PROFILES
+from .governance import GovernanceStore, GENERATION_PROFILES, monitoring_agent_progress
 from .optimization import OptimizationAgent
 from .workflow_engine import WorkflowEngine, recover_pending
 from .diagnostics import diagnostic_view
@@ -246,6 +246,7 @@ class MonitoringEventRequest(BaseModel):
 
 
 class MonitoringAssessmentRequest(BaseModel):
+    label: Literal["correct", "minor_issue", "incorrect", "unsafe_answer"] | None = None
     reason: str | None = Field(default=None, max_length=2000)
     bad_case: bool
     severity: str = Field(pattern="^(ordinary|critical)$")
@@ -1901,7 +1902,7 @@ def monitoring(page: int = Query(1, ge=1), limit: int = Query(50, ge=1, le=50)):
     event_ids={e['id'] for e in events};triggers={}
     for trigger in store.optimization_triggers():
         if trigger['event_id'] in event_ids:triggers.setdefault(trigger['event_id'],trigger)
-    return {"events": events, "triggers": list(triggers.values()), "recommendation": {"status": "needs_human_review" if confirmed else "insufficient_signal", "event_ids": [e['id'] for e in confirmed], "reason": "已有人工判定QA失败，建议核对影响与兼容回滚范围；不自动回滚" if confirmed else "已有QA信号不足以建议回滚；不产生额外监测或Judge调用"}, **store.current_baseline_identity()}
+    return {"events": events, "triggers": list(triggers.values()), "agent_progress": monitoring_agent_progress(all_events), "recommendation": {"status": "needs_human_review" if confirmed else "insufficient_signal", "event_ids": [e['id'] for e in confirmed], "reason": "已有人工判定QA失败，建议核对影响与兼容回滚范围；不自动回滚" if confirmed else "已有QA信号不足以建议回滚；不产生额外监测或Judge调用"}, **store.current_baseline_identity()}
 
 
 @app.post("/api/monitoring/events", status_code=201, dependencies=[Depends(require_trusted_origin)])
@@ -1916,7 +1917,7 @@ def record_monitoring_event(payload: MonitoringEventRequest):
 @app.post("/api/monitoring/events/{event_id}/assessment", dependencies=[Depends(require_trusted_origin)])
 def assess_monitoring_event(event_id: str, payload: MonitoringAssessmentRequest):
     try:
-        event = store.assess_monitoring_event(event_id, bad_case=payload.bad_case, severity=payload.severity, reason=payload.reason)
+        event = store.assess_monitoring_event(event_id, bad_case=payload.bad_case, severity=payload.severity, reason=payload.reason, label=payload.label)
         return {"event": event, "trigger": store.optimization_trigger_for_event(event_id)}
     except KeyError:
         raise HTTPException(status_code=404, detail="Monitoring event not found")
