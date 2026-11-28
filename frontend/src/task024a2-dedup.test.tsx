@@ -3,7 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {EvolutionPage} from './pages/EvolutionPage';
-import {sampleExperiment,sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>;
 let data:any;

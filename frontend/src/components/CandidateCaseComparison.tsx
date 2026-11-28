@@ -5,7 +5,7 @@ import { displayText } from "../display";
 import { useEffect, useState } from 'react';
 import { detailJson } from '../preload';
 import { cachedJson, errorMessage } from '../api';
-import { LoadingSkeleton, TableVerdict, TruncatedText } from './Primitives';
+import { LoadingSkeleton, TableVerdict, TruncatedText } from '../ui/Primitives';
 import { FilterButtons } from './Storytelling';
 import { questionLabel } from './EvaluationDiagnosis';
 

@@ -1,4 +1,4 @@
-import { DrawerFooter, FullTextContext } from "./Primitives";
+import { DrawerFooter, FullTextContext } from "../ui/Primitives";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";

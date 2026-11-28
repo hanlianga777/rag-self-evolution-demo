@@ -1,7 +1,6 @@
 import { helpText } from "../../helpText";
 import { ICONS, type IconName } from "../icons";
 import { Band, C, Defs, Figure, Node, Tag, Wire } from "./svgkit";
-import "./architecture.css";
 
 /**
  * 概览 →「技术架构」（11-14 第三版，总指挥编写）。

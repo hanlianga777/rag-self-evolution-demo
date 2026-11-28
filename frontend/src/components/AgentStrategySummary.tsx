@@ -2,14 +2,14 @@ import { currentQualification, formerQualification, qualificationWord } from '..
 import { currentRoot } from './EvaluationDiagnosis';
 import { schemeName, shortQuestionId, storyText } from './EvolutionStory';
 import { formatValue, parameterNames } from './PipelineFields';
-import { Section } from './Primitives';
+import { Section } from '../ui/Primitives';
 
 const layerNames: Record<string, string> = {
   检索层: '检索层', 生成层: '生成层', 安全边界: '安全边界', 性能: '性能',
   Retrieval: '检索层', Ranking: '检索层', Query: '检索层', 'Metadata / Entity': '检索层',
   Generation: '生成层', Safety: '安全边界', Performance: '性能',
 };
-export const diagnosisLayer = (layer?: string) => layerNames[layer?.replace(/问题$/, '') || ''] || '分类未知';
+export const diagnosisLayer = (layer?: string) => layerNames[layer?.replace(/问题$/, '') || ''] || '未分类';
 
 export function roundStrategy(experiment: any, round: number) {
   const result = experiment?.result;
@@ -21,8 +21,8 @@ export function roundStrategy(experiment: any, round: number) {
 }
 
 export const questionIds = (ids: string[]) => [...new Set(ids.map(shortQuestionId))];
-export const questions = (ids?: string[]) => Array.isArray(ids) ? questionIds(ids).join('、') || '无' : '未知';
-export const candidateStrategyName = (candidate: any) => storyText(candidate.reasoning?.strategy_name || '策略名未知');
+export const questions = (ids?: string[]) => Array.isArray(ids) ? questionIds(ids).join('、') || '无' : '—';
+export const candidateStrategyName = (candidate: any) => storyText(candidate.reasoning?.strategy_name || '策略名未记录');
 
 export function SummaryText({ text }: { text: string }) {
   const line = text.replace(/\s*\n\s*/g, ' ');
@@ -49,8 +49,8 @@ function parameterChanges(candidate: any, baseline: Record<string, unknown>) {
 
 function changesText(candidate: any, baseline: Record<string, unknown>, changes = parameterChanges(candidate, baseline)) {
   if (changes.length) return changes.map(({ key, from, to }) =>
-    `${parameterNames[key] || key} ${from === undefined ? '未知' : formatValue(from, key)} → ${formatValue(to, key)}`).join('；');
-  return Object.keys(baseline).length && Object.keys(candidate.config || {}).length ? '参数未变' : '参数变化未知';
+    `${parameterNames[key] || key} ${from == null || to == null ? formatValue(to, key) : `${formatValue(from, key)} → ${formatValue(to, key)}`}`).join('；');
+  return Object.keys(baseline).length && Object.keys(candidate.config || {}).length ? '参数未变' : '参数变化未记录';
 }
 
 function targetText(candidate: any, experiment: any, targets: any[]) {
@@ -73,7 +73,7 @@ function targetText(candidate: any, experiment: any, targets: any[]) {
     byLayer.set(layer, [...(byLayer.get(layer) || []), id]);
   }
   return [...byLayer].map(([layer, ids]) => `${layer} ${ids.length} 题：${ids.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join('、')}`).join('；')
-    || '目标题未知';
+    || '目标题未记录';
 }
 
 function basisText(candidate: any, experiment: any, changes: ReturnType<typeof parameterChanges>) {
@@ -96,12 +96,12 @@ export const evaluatedCandidate = (candidate: any) => candidate?.status === 'eva
 
 export function scoreText(result: any) {
   const { total, bad_case_count: bad } = result || {};
-  return Number.isFinite(total) && Number.isFinite(bad) ? `${total - bad}/${total}` : '未知';
+  return Number.isFinite(total) && Number.isFinite(bad) ? `${total - bad}/${total}` : '—';
 }
 
 export function gatesText(result: any) {
   const { passed_count: passed, total } = result?.gates || {};
-  return Number.isFinite(passed) && Number.isFinite(total) ? `${passed}/${total}` : '未知';
+  return Number.isFinite(passed) && Number.isFinite(total) ? `${passed}/${total}` : '—';
 }
 
 const newFailures = (result: any) =>
@@ -129,7 +129,7 @@ export function sandboxBlock(result: any) {
   const safety = result.metrics?.safe_rejection_rate ?? result.safety_metrics?.safe_rejection_rate
     ?? result.gates?.gates?.find((gate: any) => gate.metric === 'safe_rejection_rate')?.actual;
   const score = scoreText(result);
-  return `被沙盒拦下${score === '未知' ? '' : `：${score}`}${Number.isFinite(safety) ? `，安全拒答率 ${safety}%` : ''}`;
+  return `被沙盒拦下${score === '—' ? '' : `：${score}`}${Number.isFinite(safety) ? `，安全拒答率 ${safety}%` : ''}`;
 }
 
 export function candidateSummary(candidate: any, baseline: Record<string, unknown>, experiment: any, targets: any[]) {
@@ -191,7 +191,7 @@ export function CandidateOverviewTable({ evaluation, candidates, rounds }: {
   ]));
   const labels = ['Baseline', ...numbers.flatMap(round => ['A', 'B', 'C'].map(label => `R${round}-${label}`)), 'D'];
   const baselineStatus = !evaluation.id || evaluation.status === 'not_run' ? '未运行' : evaluation.status === 'running' ? '运行中'
-    : evaluation.status === 'failed' ? '运行失败' : '未知';
+    : evaluation.status === 'failed' ? '运行失败' : '—';
   const baselineResult = evaluation.status === 'completed' && evaluation.result?.evaluation_complete !== false ? evaluation.result : undefined;
   const columns = [
     ['—', baselineResult ? gatesText(baselineResult) : baselineStatus, baselineResult ? scoreText(baselineResult) : baselineStatus, '—', '—', '—'],

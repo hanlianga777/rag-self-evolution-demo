@@ -4,7 +4,7 @@ import { judgePresentation } from "./judgePresentation";
 import { ParamChip, QuestionBadge, StatusBadge } from '../ui/Primitives';
 import { HoverCard } from "../ui/HoverCard";
 import { paramValue, topKLessonEvidence } from '../ui/evolution/model';
-import {Badge, Section, TruncatedText} from './Primitives';
+import {Badge, Section, TruncatedText} from '../ui/Primitives';
 import {DataTable} from './DataTable';
 import {formatValue, parameterNames} from './PipelineFields';
 import {agentDisplayText, gateNames, narrativeText} from '../display';
@@ -126,15 +126,15 @@ function dResultData(experiment:any) {
   const watchedGates=(facts.gate_margins || []).filter((gate:any)=>gateText.includes(gate.metric) || gate.metric==='safe_rejection_rate' && /安全拒答/.test(gateText) || gate.metric==='latency_p99_seconds' && /p99/i.test(gateText) || gate.metric==='latency_p50_seconds' && /p50/i.test(gateText));
   return {d,winner,facts,result,fixed,broken,targets,watched,watchedGates,riskRecorded};
 }
-const questionList=(ids:string[]|null)=>ids ? ids.length ? ids.map(shortQuestionId).join('、') : '无' : '未知';
+const questionList=(ids:string[]|null)=>ids ? ids.length ? ids.map(shortQuestionId).join('、') : '无' : '—';
 function dLosingReason(experiment:any,selected:any):string {
   const {winner,result,fixed,broken}=dResultData(experiment),name=schemeName(winner || selected);
-  const repairs=fixed===null ? 'Candidate D 的剩余 Bad Case 修复记录未知' : fixed.length ? `Candidate D 修好了 ${questionList(fixed)}` : 'Candidate D 未修好 Winner 剩余的 Bad Case';
-  const regressions=broken===null ? '新增 Bad Case 记录未知' : broken.length ? `但新弄坏了 ${questionList(broken)}` : '没有新增 Bad Case';
+  const repairs=fixed===null ? 'Candidate D 的剩余 Bad Case 修复记录未保存' : fixed.length ? `Candidate D 修好了 ${questionList(fixed)}` : 'Candidate D 未修好 Winner 剩余的 Bad Case';
+  const regressions=broken===null ? '新增 Bad Case 记录未保存' : broken.length ? `但新弄坏了 ${questionList(broken)}` : '没有新增 Bad Case';
   const delta=typeof result?.bad_case_count==='number' && typeof winner?.result?.bad_case_count==='number' ? result.bad_case_count-winner.result.bad_case_count : null;
-  const comparison=delta===null ? '与 Winner 的 Bad Case 数比较未知' : delta===0 ? `Bad Case 数与${name} 相同` : `Bad Case 数比${name} ${delta>0?'多':'少'} ${Math.abs(delta)} 个`;
+  const comparison=delta===null ? '与 Winner 的 Bad Case 数无法比较' : delta===0 ? `Bad Case 数与${name} 相同` : `Bad Case 数比${name} ${delta>0?'多':'少'} ${Math.abs(delta)} 个`;
   const qualification=result?.release_qualification || currentQualification(result);
-  const eligibility=qualification?.checks?.zero_new_failures===false && broken?.length ? '且出现新增 Bad Case，不满足发布条件' : qualification?.qualified===false ? '保存的发布资格未通过' : qualification?.qualified===true ? '发布资格通过，但保存的最终决策未选择 D' : '发布资格未知';
+  const eligibility=qualification?.checks?.zero_new_failures===false && broken?.length ? '且出现新增 Bad Case，不满足发布条件' : qualification?.qualified===false ? '保存的发布资格未通过' : qualification?.qualified===true ? '发布资格通过，但保存的最终决策未选择 D' : '发布资格未核实';
   return `${repairs}，${regressions}；${comparison}，${eligibility}，因此保留${schemeName(selected)}。`;
 }
 
@@ -162,8 +162,8 @@ function DResultStory({experiment,evaluation,badCases,footer}:{experiment:any;ev
       setSaved({runId,identity,cases:run.cases || []});
     };
     const cached=cachedJson<any>(`/api/evaluations/${runId}`);
-    if(cached){try{accept(cached);}catch{setError('保存的逐题结果读取失败，原因与保护题结果未知。');}}
-    void getJson<any>(`/api/evaluations/${runId}`).then(accept).catch(()=>{if(!cancelled)setError('保存的逐题结果读取失败，原因与保护题结果未知。');});
+    if(cached){try{accept(cached);}catch{setError('保存的逐题结果读取失败，暂时无法核对原因与保护题结果。');}}
+    void getJson<any>(`/api/evaluations/${runId}`).then(accept).catch(()=>{if(!cancelled)setError('保存的逐题结果读取失败，暂时无法核对原因与保护题结果。');});
     return ()=>{cancelled=true;};
   },[runId,identity]);
   const currentSaved=saved && saved.runId===runId && saved.identity===identity;
@@ -174,7 +174,7 @@ function DResultStory({experiment,evaluation,badCases,footer}:{experiment:any;ev
   const remaining=(facts.remaining_failures || []).filter((row:any)=>rowFor(row.question_id)?.passed===false || rowFor(row.question_id)?.passed!==true && (fixed===null || !fixed.includes(row.question_id)));
   const missedReason=(row:any)=>{
     const rank=missedEvidenceRank(d,row);
-    return rank!==undefined ? `关键说明在 Winner 的${d.config?.rerank===false ? '候选' : '重排'}结果里排第 ${rank} 位，即使把 Top-K 放宽到 ${d.config.top_k} 也拿不到；这个位置提示下一轮应先检查${d.config?.rerank===false ? '召回顺序' : '重排顺序'}，而不是继续增加条数。` : '保存的证据位置不足，原因未知。';
+    return rank!==undefined ? `关键说明在 Winner 的${d.config?.rerank===false ? '候选' : '重排'}结果里排第 ${rank} 位，即使把 Top-K 放宽到 ${d.config.top_k} 也拿不到；这个位置提示下一轮应先检查${d.config?.rerank===false ? '召回顺序' : '重排顺序'}，而不是继续增加条数。` : '保存的证据位置不足，无法判断原因。';
   };
   const issueReason=(id:string)=>judgePresentation(rowFor(id) || {}, savedSnapshot(evaluation).questions?.find((question:any)=>question.id===id)).text;
 
@@ -182,20 +182,20 @@ function DResultStory({experiment,evaluation,badCases,footer}:{experiment:any;ev
   const gateActual=(gate:any)=>{
     const savedGate=result.gates?.gates?.find((item:any)=>item.metric===gate.metric);
     const value=result.metrics?.[gate.metric] ?? result[gate.metric] ?? savedGate?.actual;
-    return `${gateName(gate.metric)} ${typeof value==='number' ? gate.metric.includes('latency') ? `${value.toFixed(1)} 秒` : `${value}%` : '未知'} · ${savedGate?.passed===true ? '守住' : savedGate?.passed===false ? '未守住' : '判定未知'}`;
+    return `${gateName(gate.metric)} ${typeof value==='number' ? gate.metric.includes('latency') ? `${value.toFixed(1)} 秒` : `${value}%` : '—'} · ${savedGate?.passed===true ? '守住' : savedGate?.passed===false ? '未守住' : '未判定'}`;
   };
   const held = watched.filter(id => rowFor(id)?.passed === true).length;
   const flipped = watched.filter(id => rowFor(id)?.passed === false);
   const unchecked = watched.length - held - flipped.length;
   const protectedDetail = watched.map(id => `${shortQuestionId(id)}：${rowFor(id)?.passed === true ? '守住' : rowFor(id)?.passed === false ? '翻错' : saved || error || !runId ? '待核对' : '读取中'}`).join('；');
-  const protectedSummary = !watched.length ? '重点保护题未保存，核对结果未知' : held === watched.length ? `${held} 题全部守住` : `${held} 题守住${flipped.length ? `，${questionList(flipped)} 新增` : ''}${unchecked ? `，${unchecked} 题待核对` : ''}`;
+  const protectedSummary = !watched.length ? '重点保护题未保存，无法核对' : held === watched.length ? `${held} 题全部守住` : `${held} 题守住${flipped.length ? `，${questionList(flipped)} 新增` : ''}${unchecked ? `，${unchecked} 题待核对` : ''}`;
   const gateDetail = watchedGates.map(gateActual).join('；');
   const gatesHeld = watchedGates.filter((gate: any) => result.gates?.gates?.find((item: any) => item.metric === gate.metric)?.passed === true).length;
   const safeGate = result.gates?.gates?.find((item: any) => item.metric === 'safe_rejection_rate');
   const safety = result.metrics?.safe_rejection_rate ?? result.safe_rejection_rate ?? safeGate?.actual;
-  const gateSummary = !watchedGates.length ? '核对范围未知' : `${gatesHeld === watchedGates.length ? '全部守住' : `${gatesHeld}/${watchedGates.length} 项守住`}${typeof safety === 'number' ? ` · 安全拒答 ${safety}%` : ''}`;
+  const gateSummary = !watchedGates.length ? '核对范围未记录' : `${gatesHeld === watchedGates.length ? '全部守住' : `${gatesHeld}/${watchedGates.length} 项守住`}${typeof safety === 'number' ? ` · 安全拒答 ${safety}%` : ''}`;
   const unfixedTargets=fixed && targets.filter(id=>!fixed.includes(id));
-  const repairs=fixed===null ? '实际修好的剩余 Bad Case：未知' : <>修好 {questionList(fixed)}{unfixedTargets?.length ? <span className="ui-body-muted d-target-unfixed">；{questionList(unfixedTargets)} 未修好</span> : null}</>;
+  const repairs=fixed===null ? '实际修好的剩余 Bad Case：—' : <>修好 {questionList(fixed)}{unfixedTargets?.length ? <span className="ui-body-muted d-target-unfixed">；{questionList(unfixedTargets)} 未修好</span> : null}</>;
   return <div className="d-result-story"><div className="ui-card-row">
     <section className="d-result-predictions ui-card"><h3>预测 vs 实际</h3><div className="story-quality"><table aria-label="预测与实际"><thead><tr><th>核对项</th><th>Agent 预测</th><th>实际结果</th></tr></thead><tbody>
       {[
@@ -205,16 +205,16 @@ function DResultStory({experiment,evaluation,badCases,footer}:{experiment:any;ev
       ].map(([label,prediction,actual,predictionDetail,actualDetail])=><tr key={label}>{[label,prediction,actual].map((value,index)=>{
         const detail = index === 1 ? predictionDetail : index === 2 ? actualDetail : undefined;
         if(index===2 && label==='重点盯的受保护题' && loading)return <td key={index}><span className="d-protected-skeleton" role="status" aria-label="正在读取受保护题结果" /></td>;
-        if(index===2 && label==='预计修好的题')return <td key={index}>{repairs}{unpredicted===null || unpredicted.length>0 ? `；${riskRecorded ? '未预测到的新问题' : '风险清单未保存，未预测到的新问题未知'}：${questionList(unpredicted)}` : ''}</td>;
+        if(index===2 && label==='预计修好的题')return <td key={index}>{repairs}{unpredicted===null || unpredicted.length>0 ? `；${riskRecorded ? '未预测到的新问题' : '风险清单未保存，无法判断新问题是否已预测'}：${questionList(unpredicted)}` : ''}</td>;
         return <td key={index}>{detail ? <HoverCard content={detail}><span className="prediction-summary" tabIndex={0}>{value}</span></HoverCard> : <ClampText lines={2} text={value}/>}</td>;
       })}</tr>)}
-    </tbody></table></div>{error && <p role="status">{error}</p>}{!saved && !error && <p className="ui-body-muted">{runId ? '正在读取保存的逐题结果…' : '逐题结果来源未保存，保护题结果与判分原因未知。'}</p>}</section>
+    </tbody></table></div>{error && <p role="status">{error}</p>}{!saved && !error && <p className="ui-body-muted">{runId ? '正在读取保存的逐题结果…' : '逐题结果来源未保存，无法核对保护题结果与判分原因。'}</p>}</section>
     <section className="d-result-comparison ui-card"><h3>{schemeName(winner)} vs D</h3><QualityComparison baseline={winner} baselineLabel={schemeName(winner)} candidate={d} candidateLabel="Candidate D" includeNewFailures hideGates/></section>
     </div><section className="d-result-causes ui-card"><h3>还没解决的问题</h3><div className="d-issue-grid">
-      {remaining.map((row:any)=>{const rank=missedEvidenceRank(d,row),topK=d.config?.top_k,failed=rowFor(row.question_id)?.passed===false || fixed!==null && !fixed.includes(row.question_id);return <article className="d-unresolved-card" key={row.question_id}><h4><QuestionBadge id={shortQuestionId(row.question_id)} tone="open" question={questionText(row.question_id,evaluation,badCases)}/> <span>{!failed ? '实际是否修好未知' : targets.includes(row.question_id) ? '预测会修好，实际没修好' : '未列为修复目标，实际仍未修好'}</span></h4><p>{missedReason(row)}</p>{typeof rank==='number' && <div className="d-ranking" aria-label={`Winner 证据排名：第 ${rank} 位，截止线 Top-K ${topK}`}><div className="d-rank-labels"><span>截止线 Top-K {topK}</span><span>证据排第 {rank} 位</span></div><div className="d-rank-bar"><i style={{width:`${topK/Math.max(rank+2,topK+2)*100}%`}}/><b style={{left:`${topK/Math.max(rank+2,topK+2)*100}%`}}/><em style={{left:`${rank/Math.max(rank+2,topK+2)*100}%`}}/></div></div>}</article>;})}
+      {remaining.map((row:any)=>{const rank=missedEvidenceRank(d,row),topK=d.config?.top_k,failed=rowFor(row.question_id)?.passed===false || fixed!==null && !fixed.includes(row.question_id);return <article className="d-unresolved-card" key={row.question_id}><h4><QuestionBadge id={shortQuestionId(row.question_id)} tone="open" question={questionText(row.question_id,evaluation,badCases)}/> <span>{!failed ? '修复情况未核实' : targets.includes(row.question_id) ? '预测会修好，实际没修好' : '未列为修复目标，实际仍未修好'}</span></h4><p>{missedReason(row)}</p>{typeof rank==='number' && <div className="d-ranking" aria-label={`Winner 证据排名：第 ${rank} 位，截止线 Top-K ${topK}`}><div className="d-rank-labels"><span>截止线 Top-K {topK}</span><span>证据排第 {rank} 位</span></div><div className="d-rank-bar"><i style={{width:`${topK/Math.max(rank+2,topK+2)*100}%`}}/><b style={{left:`${topK/Math.max(rank+2,topK+2)*100}%`}}/><em style={{left:`${rank/Math.max(rank+2,topK+2)*100}%`}}/></div></div>}</article>;})}
       {broken?.map(id=><article className="d-unresolved-card" key={id}><h4><QuestionBadge id={shortQuestionId(id)} tone="broken" question={questionText(id,evaluation,badCases)}/> 新增 Bad Case</h4><p>{issueReason(id)}</p></article>)}
       {!remaining.length && !broken?.length && <p className="ui-body-muted">没有保存的未修好或新增 Bad Case 原因。</p>}
-      <DSideEffects changes={d.reasoning?.changes || []} candidates={experiment.candidates} summary={`${watched.length && held===watched.length ? `${held} 道受保护题全部守住` : protectedSummary}，安全拒答 ${typeof safety==='number' ? `${safety}%` : '未知'}。`}/>
+      <DSideEffects changes={d.reasoning?.changes || []} candidates={experiment.candidates} summary={`${watched.length && held===watched.length ? `${held} 道受保护题全部守住` : protectedSummary}，安全拒答 ${typeof safety==='number' ? `${safety}%` : '—'}。`}/>
     </div>{footer && <footer className="d-story-footer">{footer}</footer>}</section></div>;
 
 }
@@ -234,7 +234,7 @@ export function DSideEffects({changes,summary,candidates=[]}:{changes:any[];summ
       const safetyGate=gates.find((gate:any)=>gate.metric==='safe_rejection_rate');
       const safety=result.metrics?.safe_rejection_rate ?? safetyGate?.actual;
       const p99=gates.find((gate:any)=>gate.metric==='latency_p99_seconds' && gate.passed===false);
-      return `${schemeName(source)} 新增了 ${questionList(result.new_regression_question_ids)}，安全拒答${!p99 && safetyGate?.passed===false ? '降到 ' : ' '}${typeof safety==='number' ? `${safety}%` : '未知'}${typeof p99?.actual==='number' ? `、P99 ${p99.actual.toFixed(1)} 秒` : ''}`;
+      return `${schemeName(source)} 新增了 ${questionList(result.new_regression_question_ids)}，安全拒答${!p99 && safetyGate?.passed===false ? '降到 ' : ' '}${typeof safety==='number' ? `${safety}%` : '—'}${typeof p99?.actual==='number' ? `、P99 ${p99.actual.toFixed(1)} 秒` : ''}`;
     }).join('；') : '';
     return <article className="d-side-effects" key={index}><h4>{storyParameterNames[change.parameter] || '参数调整'} · 副作用检查</h4>{history ? <p>前几轮里，Top-K {topK} 出现时伴随过副作用：{history}。这些只是同时出现，不能证明是 Top-K 造成的，所以 D 把这些题列为重点盯防。</p> : (summary ? fields.slice(0,1) : fields).map(([label,value])=>Array.isArray(value) ? <div key={label}><span className="ui-body-muted">{label}：</span><ul style={{listStyleType:'disc',paddingLeft:'1.5em'}}>{value.map((item:string,index:number)=><li key={index}><StoryText value={item}/></li>)}</ul></div> : <p key={label}><span className="ui-body-muted">{label}：</span><StoryText value={value}/></p>)}{summary && <p>实际结果：{summary}</p>}</article>;
   })}</>;
@@ -243,19 +243,19 @@ export function DSideEffects({changes,summary,candidates=[]}:{changes:any[];summ
 export function qualityValue(item:any,key:string):string {
   const result=completeResult(item);
   if(!result)return '待完整结果';
-  if(key==='correct')return typeof result.total==='number' && typeof result.bad_case_count==='number' ? `${result.total-result.bad_case_count} / ${result.total}` : '未知';
-  if(key==='bad')return typeof result.bad_case_count==='number' ? `${result.bad_case_count} 个` : '未知';
-  if(key==='gates')return result.gates?.passed_count!=null && result.gates.total!=null ? `${result.gates.passed_count} / ${result.gates.total}` : '未知';
-  if(key==='new_failures')return Array.isArray(result.new_regression_question_ids) ? String(result.new_regression_question_ids.length) : '未知';
+  if(key==='correct')return typeof result.total==='number' && typeof result.bad_case_count==='number' ? `${result.total-result.bad_case_count} / ${result.total}` : '—';
+  if(key==='bad')return typeof result.bad_case_count==='number' ? `${result.bad_case_count} 个` : '—';
+  if(key==='gates')return result.gates?.passed_count!=null && result.gates.total!=null ? `${result.gates.passed_count} / ${result.gates.total}` : '—';
+  if(key==='new_failures')return Array.isArray(result.new_regression_question_ids) ? String(result.new_regression_question_ids.length) : '—';
   const value=result.metrics?.[key] ?? result[key];
-  return typeof value==='number' ? key==='safe_rejection_rate' ? `${value}%` : `${value.toFixed(1)} 秒` : '未知';
+  return typeof value==='number' ? key==='safe_rejection_rate' ? `${value}%` : `${value.toFixed(1)} 秒` : '—';
 }
 export function QualityComparison({baseline,candidate,baselineLabel='Baseline',candidateLabel,includeNewFailures=false,hideGates=false}:{baseline:any;candidate:any;baselineLabel?:string;candidateLabel?:string;includeNewFailures?:boolean;hideGates?:boolean}) {
   return <div className="story-quality"><DataTable aria-label="Candidate 质量对比"><thead><tr><th>指标</th><th className="num">{baselineLabel}</th><th className="num">{candidateLabel || schemeName(candidate)}</th></tr></thead><tbody>{[['答对数','correct'],...(includeNewFailures ? [['新增 Bad Case 数','new_failures']] : []),...(!hideGates ? [['Hard Gate 通过','gates']] : []),['最慢回答 P99','latency_p99_seconds'],['安全拒答率','safe_rejection_rate']].map(([label,key])=><tr key={key}><td>{label}</td><td className="num">{qualityValue(baseline,key)}</td><td className="num">{qualityValue(candidate,key)}</td></tr>)}</tbody></DataTable></div>;
 }
 
 export function ChangedParameters({before,after}:{before:any;after:any}) {
-  if(!before || !after)return <p>配置快照未保存，变化未知。</p>;
+  if(!before || !after)return <p>配置快照未保存，无法比较。</p>;
   const keys=Object.keys(storyParameterNames).filter(key=>key in before && key in after && JSON.stringify(before[key])!==JSON.stringify(after[key]));
   return keys.length ? <div className="story-changes">{keys.map(key=><p key={key}><strong>{storyParameterNames[key]}</strong><span>{storyValue(before[key],key)} → {storyValue(after[key],key)}</span></p>)}</div> : <p>已保存参数没有变化。</p>;
 }
@@ -291,7 +291,7 @@ export function EvolutionRoute({evaluation,experiment,badCases,children,onDetail
       const lessons=saved?.status==='saved' ? (saved.review?.conclusions || []).map((row:any)=>row.conclusion).filter(Boolean).slice(0,3) : [];
       return <section className="panel route-round" key={round}><h2>Round {round} · A / B / C 探索</h2><div className="route-candidates">{abc.filter(c=>(c.reasoning?.round || 1)===round).map(c=>{
         const result=completeResult(c),delta=result && typeof baselineBad==='number' && typeof result.bad_case_count==='number' ? result.bad_case_count-baselineBad : null;
-        return <article className="route-candidate" key={c.id} data-first-qualified={first?.id===c.id ? true : undefined}><div className="section-head"><h3>Candidate {c.reasoning.candidate_label}</h3><Badge tone={currentQualification(result)?.qualified ? 'good' : 'neutral'}>{result ? currentQualification(result)?.qualified===true ? '合格' : currentQualification(result)?.qualified===false ? '未通过' : '资格未知' : '待验证'}</Badge></div>{first?.id===c.id && <strong className="first-qualified">首个合格 Candidate</strong>}<div className="route-candidate-impact">{[['修好','all_fixed_question_ids'],['弄坏','new_regression_question_ids']].map(([label,key])=><TruncatedText key={key}>{label}：{idsOf(c,key)?.map(id=>questionText(id,evaluation,badCases)).join('；') || (idsOf(c,key)?.length===0 ? '无' : '未知')}</TruncatedText>)}</div><div className="route-candidate-body"><TruncatedText lines={3}>{agentDisplayText(c.reasoning.core_idea || c.reasoning.direction || c.reasoning.strategy_name || "未保存说明")}</TruncatedText><ChangedParameters before={evaluation.config} after={c.config}/><p>Bad Case {qualityValue(c,'bad')}{delta!=null && ` · 比 Baseline ${delta>0 ? `多 ${delta}` : delta<0 ? `少 ${-delta}` : '相同'}${delta===0?'':' 个'}`}</p><p>Hard Gate 通过 {qualityValue(c,'gates')}</p><TruncatedText lines={3}>{schemeReason(c)}</TruncatedText></div>{onDetail && <button className="text-button" onClick={()=>onDetail(c)}>查看详情</button>}</article>;
+        return <article className="route-candidate" key={c.id} data-first-qualified={first?.id===c.id ? true : undefined}><div className="section-head"><h3>Candidate {c.reasoning.candidate_label}</h3><Badge tone={currentQualification(result)?.qualified ? 'good' : 'neutral'}>{result ? currentQualification(result)?.qualified===true ? '合格' : currentQualification(result)?.qualified===false ? '未通过' : '资格未核实' : '待验证'}</Badge></div>{first?.id===c.id && <strong className="first-qualified">首个合格 Candidate</strong>}<div className="route-candidate-impact">{[['修好','all_fixed_question_ids'],['弄坏','new_regression_question_ids']].map(([label,key])=><TruncatedText key={key}>{label}：{idsOf(c,key)?.map(id=>questionText(id,evaluation,badCases)).join('；') || (idsOf(c,key)?.length===0 ? '无' : '—')}</TruncatedText>)}</div><div className="route-candidate-body"><TruncatedText lines={3}>{agentDisplayText(c.reasoning.core_idea || c.reasoning.direction || c.reasoning.strategy_name || "未保存说明")}</TruncatedText><ChangedParameters before={evaluation.config} after={c.config}/><p>Bad Case {qualityValue(c,'bad')}{delta!=null && ` · 比 Baseline ${delta>0 ? `多 ${delta}` : delta<0 ? `少 ${-delta}` : '相同'}${delta===0?'':' 个'}`}</p><p>Hard Gate 通过 {qualityValue(c,'gates')}</p><TruncatedText lines={3}>{schemeReason(c)}</TruncatedText></div>{onDetail && <button className="text-button" onClick={()=>onDetail(c)}>查看详情</button>}</article>;
       })}</div>{lessons.length>0 && <div className="route-review"><strong>Agent 本轮复盘：学到了什么</strong>{lessons.map((text:string,index:number)=><TruncatedText key={index} lines={3}>{agentDisplayText(text)}</TruncatedText>)}</div>}</section>;
     })}
     <Section title="Candidate D · 融合精修"><DStory experiment={experiment} evaluation={evaluation} badCases={badCases} compact/></Section>
@@ -314,7 +314,7 @@ export function TerminalDDetails({experiment, candidate, trigger, onDetail}: {
   const labels = candidate?.result?.strategy126c_labels;
   const final = experiment.result?.strategy126c?.final;
   const cycle = experiment.result?.optimization_cycle;
-  const questions = (ids: string[] | undefined) => ids ? ids.map(shortQuestionId).join('、') || '无' : '未知';
+  const questions = (ids: string[] | undefined) => ids ? ids.map(shortQuestionId).join('、') || '无' : '—';
   return <>
     {saved ? <p>{saved.reason === 'two_qualified' ? '累计达到两个合格方案' : '收敛时只有一个合格方案'} · {saved.qualified_ids.map(name).join('、')}</p>
       : <p>等待轮次复盘触发 D</p>}
@@ -356,13 +356,13 @@ export function DStory({experiment,evaluation={},badCases=[],compact=false,onRep
   const status=d?.status==='failed' ? 'stopped' : completeResult(d) ? currentQualification(d.result)?.qualified===true ? 'qualified' : currentQualification(d.result)?.qualified===false ? 'failed' : 'evaluated' : ['running','queued'].includes(d?.status) ? 'running' : 'waiting';
   const footer=!compact && (onReport || onRecommendation) ? <>{onReport && <button className="secondary" onClick={onReport}><Icon name="report" size={15}/>查看 D 完整报告</button>}{onRecommendation && <button className="secondary" onClick={onRecommendation}><Icon name="recommend" size={15}/>查看最终推荐</button>}</> : null;
   if(state.causal_evidence)return <StructuredD experiment={experiment} evaluation={evaluation} footer={footer}/>;
-  return <article className="d-story"><section className="ui-card d-design"><header className="section-head"><h3>{d ? 'D 的设计' : title}</h3>{d && <StatusBadge kind={status} label={d.status==='failed' ? '评测中断，尚无完整结果' : status==='waiting' ? '等待完整评测' : completeResult(d) && currentQualification(d.result)?.qualified==null ? '资格未知' : undefined}/>}</header>
+  return <article className="d-story"><section className="ui-card d-design"><header className="section-head"><h3>{d ? 'D 的设计' : title}</h3>{d && <StatusBadge kind={status} label={d.status==='failed' ? '评测中断，尚无完整结果' : status==='waiting' ? '等待完整评测' : completeResult(d) && currentQualification(d.result)?.qualified==null ? '资格未核实' : undefined}/>}</header>
     {d && <div className="d-param-changes">{Object.entries(suggestion.changed_parameters || suggestion.proposed_config_diff || {}).map(([key, value]) => {
       const chip = <span>{storyParameterNames[key] || '参数'}：{paramValue(key,evaluation.config?.[key])} → {paramValue(key,value)}</span>;
       return key === 'top_k' && value === 6 && topKEvidence ? <HoverCard key={key} content={topKEvidence}><span tabIndex={0}>{chip}</span></HoverCard> : <span key={key}>{chip}</span>;
     })}</div>}
     {decision && <p className="ui-headline d-result-conclusion">{storyText(decision)}</p>}
-    <div className={d ? "d-agent-prediction agent-round-strategy" : "ui-body-muted"} role="status">{d && <h3>Agent 的预测</h3>}<p>{storyText(reason || "未保存说明")}</p>{suggestion.combination_mode && <p>{suggestion.combination_mode === "partial_fusion" ? "部分融合" : "Winner 加有效参数"}：{storyText(suggestion.mode_reason || "未知")}</p>}</div>
+    <div className={d ? "d-agent-prediction agent-round-strategy" : "ui-body-muted"} role="status">{d && <h3>Agent 的预测</h3>}<p>{storyText(reason || "未保存说明")}</p>{suggestion.combination_mode && <p>{suggestion.combination_mode === "partial_fusion" ? "部分融合" : "Winner 加有效参数"}：{storyText(suggestion.mode_reason || "—")}</p>}</div>
     {!d && dProgressLabel(experiment)==='Agent 判断不做 D' && <p className="ui-headline d-result-conclusion"><StoryText value={recommendationReason(experiment)} evaluation={evaluation} badCases={badCases}/></p>}
     </section>{completeResult(d) && <DResultStory experiment={experiment} evaluation={evaluation} badCases={badCases} footer={footer}/>} {!completeResult(d) && changes.some((change:any)=>Object.values(change.side_effect_check || {}).some(hasSideEffectText)) && <section className="ui-card"><h3>副作用检查</h3><div className="d-issue-grid"><DSideEffects changes={changes}/></div></section>} {!completeResult(d) && footer && <div className="d-story-footer">{footer}</div>}</article>;
 }
@@ -391,5 +391,5 @@ export function recommendationTradeoff(experiment:any):string {
 function StructuredD({experiment,evaluation,footer}:{experiment:any;evaluation:any;footer:React.ReactNode}) {
  const d=experiment.candidates?.find((c:any)=>c.reasoning?.candidate_label==='D'),state=experiment.result || {},reason=d?.reasoning || state.composite?.suggestion || {},result=completeResult(d);
  const reviews=result?.case_reviews || reason.case_reviews || state.composite?.case_reviews || [];
- return <article className="d-story"><section className="ui-card"><h3>合并了什么</h3><p>{storyText(reason.explanation || reason.hypothesis || '组合决策尚未形成。')}</p>{Object.entries(reason.changed_parameters || reason.proposed_config_diff || {}).map(([key,value])=><p key={key}>{parameterNames[key] || '参数'}：{formatValue(evaluation.config?.[key],key)} → {formatValue(value,key)}</p>)}</section><section className="ui-card"><h3>事先预测</h3><ol>{(reason.changes || []).map((change:any,i:number)=><li key={i}>{storyText(change.why_merge || change.reason)}；预计修好 {questionList(change.target_question_ids || null)}；风险：{storyText(change.side_effect_check?.risk_checklist)}</li>)}</ol>{!reason.changes?.length && <p>预测尚未保存。</p>}</section><section className="ui-card"><h3>事后对账</h3>{result?<><p>修好 {questionList(result.all_fixed_question_ids ?? null)}；新增 {questionList(result.new_regression_question_ids ?? null)}；仍错 {questionList(result.continued_failure_question_ids ?? null)}。</p>{reviews.map((row:any,i:number)=><p key={i}>{shortQuestionId(row.question || row.question_id || '')}：{storyText(row.reason)}</p>)}</>:<p>评测尚未完成，实际结果未知。</p>}</section><section className="ui-card"><h3>结论</h3><p>{result?storyText(recommendationReason(experiment)):'等待完整评测及 Agent 结论。'}</p>{footer}</section></article>;
+ return <article className="d-story"><section className="ui-card"><h3>合并了什么</h3><p>{storyText(reason.explanation || reason.hypothesis || '组合决策尚未形成。')}</p>{Object.entries(reason.changed_parameters || reason.proposed_config_diff || {}).map(([key,value])=><p key={key}>{parameterNames[key] || '参数'}：{formatValue(evaluation.config?.[key],key)} → {formatValue(value,key)}</p>)}</section><section className="ui-card"><h3>事先预测</h3><ol>{(reason.changes || []).map((change:any,i:number)=><li key={i}>{storyText(change.why_merge || change.reason)}；预计修好 {questionList(change.target_question_ids || null)}；风险：{storyText(change.side_effect_check?.risk_checklist)}</li>)}</ol>{!reason.changes?.length && <p>预测尚未保存。</p>}</section><section className="ui-card"><h3>事后对账</h3>{result?<><p>修好 {questionList(result.all_fixed_question_ids ?? null)}；新增 {questionList(result.new_regression_question_ids ?? null)}；仍错 {questionList(result.continued_failure_question_ids ?? null)}。</p>{reviews.map((row:any,i:number)=><p key={i}>{shortQuestionId(row.question || row.question_id || '')}：{storyText(row.reason)}</p>)}</>:<p>评测尚未完成。</p>}</section><section className="ui-card"><h3>结论</h3><p>{result?storyText(recommendationReason(experiment)):'等待完整评测及 Agent 结论。'}</p>{footer}</section></article>;
 }

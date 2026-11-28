@@ -42,7 +42,7 @@ it('shows the three saved 123b metrics and leaves a zero denominator unknown', a
  await act(async()=>root!.render(<RoundConclusion experiment={experiment} round={1}/>));
  expect(container.textContent).toContain('预演前预测命中率 50.0%（1/2）');
  expect(container.textContent).toContain('实际修复覆盖率 100.0%（1/1）');
- expect(container.textContent).toContain('风险预测命中率 未知');
+ expect(container.textContent).toContain('风险预测命中率 —');
 });
 
 it('links all three saved decisions to the current round schemes', async () => {

@@ -48,10 +48,10 @@ it('keeps missing evidence and mismatched Baseline results unknown while showing
  const events=[{id:'m',question:'保存的线上问题',answer:'保存回答',determinable:true,bad_case:true},{id:'unmarked',question:'待标注问题',bad_case:true}];
  await mount(<VerificationPage data={{workspace:{current_baseline_id:'other'},optimization,monitoring:{events}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
  const card=document.querySelector('.monitoring-next-inputs');
- expect(card?.textContent).toContain('未修好题目未知');
+ expect(card?.textContent).toContain('未修好的题目未记录');
  expect(card?.querySelector('.monitoring-online-bad-cases')?.textContent).toContain('保存的线上问题');
  expect(card?.querySelector('.monitoring-online-bad-cases')?.textContent).not.toContain('待标注问题');
  expect(card?.querySelectorAll('.ui-q')).toHaveLength(0);
  await act(async()=>root.render(<VerificationPage data={{workspace:{current_baseline_id:'baseline'},optimization:{...optimization,result:{}},monitoring:{events}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>));
- expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('保存的证据位置不足，原因未知');
+ expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('保存的证据位置不足，无法判断原因');
 });

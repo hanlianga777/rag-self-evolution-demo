@@ -1,6 +1,5 @@
 import { HoverCard } from "../HoverCard";
 import { IconLabel } from "../icons";
-import "../extra.css";
 
 /**
  * Baseline →「Hard Gate」：四类门槛做成 2×2 卡片，一屏看完（替换纵向滚动的四张长表）。

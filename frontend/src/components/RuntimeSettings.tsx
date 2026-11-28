@@ -1,8 +1,7 @@
-import "./RuntimeSettings.css";
 import { useEffect, useState } from "react";
 import { errorMessage, getJson, postJson } from "../api";
 import { ConfirmDialog } from "./Dialog";
-import { Section } from "./Primitives";
+import { Section } from "../ui/Primitives";
 
 export type PricePause = { message?: string; paused?: boolean; resume_at_toronto?: string; resume_at?: string };
 

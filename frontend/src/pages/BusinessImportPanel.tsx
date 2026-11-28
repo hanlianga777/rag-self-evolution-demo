@@ -6,7 +6,7 @@ import { DataTable } from "../components/DataTable";
 import { displayText, presentationText, questionSource } from "../display";
 import { useEffect, useRef, useState } from "react";
 import { apiUrl, errorMessage, postJson, requestError } from "../api";
-import { CustomSelect, FixedTableCard, Section, Badge, TruncatedText } from "../components/Primitives";
+import { CustomSelect, FixedTableCard, Section, Badge, TruncatedText } from "../ui/Primitives";
 import { ScrollablePagedTable, usePagedCandidates } from "../components/ScrollablePagedTable";
 import { isMachineQualified } from "../display";
 import { detailJson, useHoverPrefetch } from "../preload";

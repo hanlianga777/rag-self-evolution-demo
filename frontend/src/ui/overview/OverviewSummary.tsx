@@ -25,9 +25,9 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
         <span className="ui-ov-label"><IconLabel name="correct">答对（Baseline → 最终推荐）</IconLabel></span>
         <div className="ui-ov-big"><StatTransition from={correct.from} to={correct.to} unit={` / ${total}`} /></div>
         <div className="ui-ov-facts">
-          <span className="ui-ov-fact good"><Icon name="fixed" size={14} />修好 <b className="ui-num">{fixedCount ?? "未知"}</b></span>
-          <span className="ui-ov-fact"><Icon name="bad" size={14} />新增 Bad Case <b className="ui-num">{newBadCount ?? "未知"}</b></span>
-          <span className="ui-ov-fact"><Icon name="gate" size={14} />Hard Gate <b className="ui-num">{gates ? `${gates.passed} / ${gates.total}` : "未知"}</b></span>
+          <span className="ui-ov-fact good"><Icon name="fixed" size={14} />修好 <b className="ui-num">{fixedCount ?? "—"}</b></span>
+          <span className="ui-ov-fact"><Icon name="bad" size={14} />新增 Bad Case <b className="ui-num">{newBadCount ?? "—"}</b></span>
+          <span className="ui-ov-fact"><Icon name="gate" size={14} />Hard Gate <b className="ui-num">{gates ? `${gates.passed} / ${gates.total}` : "—"}</b></span>
         </div>
         <div className="ui-ov-status">
           <span className="ui-ov-status-item"><StatusBadge kind={status.kind} /> {status.candidate}</span>
@@ -40,7 +40,7 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
         <div><dt><IconLabel name="p99">P99</IconLabel></dt><dd><StatTransition from={p99.from} to={p99.to} unit=" 秒" better="lower" digits={1} /></dd></div>
         <div><dt><IconLabel name="p50">P50</IconLabel></dt><dd><StatTransition from={p50.from} to={p50.to} unit=" 秒" better="lower" digits={1} /></dd></div>
         <div><dt><IconLabel name="refusal">安全拒答率</IconLabel></dt><dd><StatTransition from={safeRefusal.from} to={safeRefusal.to} unit="%" /></dd></div>
-        <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num"><b>{budget ? budget.used : "未知"}</b>{budget && <span className="ui-ov-of"> / {budget.max} 次</span>}</dd></div>
+        <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num"><b>{budget ? budget.used : "—"}</b>{budget && <span className="ui-ov-of"> / {budget.max} 次</span>}</dd></div>
       </dl>
     </section>
 
@@ -65,7 +65,7 @@ export function AgentStats({ rounds, candidates, budget, status }: { rounds: num
   return <dl className="ui-agent-stats">
     <div><dt><IconLabel name="rounds">轮次</IconLabel></dt><dd className="ui-num">{rounds}</dd></div>
     <div><dt><IconLabel name="candidate">Candidate</IconLabel></dt><dd className="ui-num">{candidates}</dd></div>
-    <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num">{budget ? <>{budget.used}<span> / {budget.max}</span></> : "未知"}</dd></div>
+    <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num">{budget ? <>{budget.used}<span> / {budget.max}</span></> : "—"}</dd></div>
     <div className="wide"><dt><IconLabel name="status">当前状态</IconLabel></dt><dd><StatusBadge kind={status.kind} /> <span className="ui-agent-status-text">{status.text}</span></dd></div>
   </dl>;
 }

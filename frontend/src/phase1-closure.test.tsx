@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { CustomSelect, TruncatedText } from "./components/Primitives";
+import { CustomSelect, TruncatedText } from "./ui/Primitives";
 import { ExperimentPage } from "./pages/ExperimentPage";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

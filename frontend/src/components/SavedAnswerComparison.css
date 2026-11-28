@@ -1,3 +1,20 @@
+.comparison-sources,.comparison-sources button,.comparison-sources span {font-size:11px!important;color:var(--ui-muted)!important;}
+.comparison-sources {margin-top:12px;}
+.comparison-sources ol {list-style:none;padding:0;}
+.comparison-sources li {display:flex;gap:5px;align-items:baseline;}
+
+.comparison-cfg {display:block;}
+.comparison-config-row {display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ui-rule);}
+.comparison-workspace {grid-template-columns:230px minmax(0,1fr);align-items:start;}
+.comparison-side {position:sticky;top:0;height:calc(100vh - 210px);overflow:hidden;}
+.comparison-rail {height:100%;}
+.comparison-qlist {overflow:auto;}
+.comparison-seg button {display:flex;align-items:center;justify-content:center;gap:4px;}
+.comparison-step {display:grid;grid-template-columns:90px minmax(0,1fr);}
+
+.saved-answer-comparison .comparison-workspace {grid-template-columns:230px minmax(0,1fr);}
+.saved-answer-comparison .comparison-seg button {display:flex;align-items:center;justify-content:center;}
+
 /* 021l 布局；021w2 起颜色全部取自 ui/ui.css 色板 A（安静规则：不用彩色底块，状态用小圆点 + 文字）。 */
 .saved-answer-comparison {
   --page:var(--ui-page); --panel:var(--ui-surface); --ink:var(--ui-ink); --ink-2:var(--ui-ink-2); --muted:var(--ui-muted);

@@ -23,7 +23,7 @@ export type EvolutionModel = { rounds: RoundView[]; winnerId: string | null; d: 
 export const PARAM_LABELS = parameterNames;
 
 export function paramValue(key: string, value: unknown): string {
-  return pipelineValue(value, key) ?? "未知";
+  return pipelineValue(value, key) ?? "—";
 }
 
 export const shortId = (id: string): string => {
@@ -64,7 +64,7 @@ export function candidateView(candidate: any, baselineConfig: Record<string, unk
   const params = Object.entries(changed).map(([key, value]) => ({
     key, label: PARAM_LABELS[key] ?? key, to: paramValue(key, value),
     from: baselineConfig && key in baselineConfig ? paramValue(key, baselineConfig[key]) : undefined,
-  })).filter(item => item.from === undefined || item.from !== item.to);
+  })).filter(item => item.to !== "—" && (item.from === undefined || item.from !== item.to));
   const qualification = currentQualification(result);
   const total = result.total ?? result.total_cases ?? result.case_count ?? null;
   const bad = typeof result.bad_case_count === "number" ? result.bad_case_count : null;

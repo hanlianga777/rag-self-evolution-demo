@@ -6,7 +6,7 @@ import {OverviewPage} from './pages/OverviewPage';
 import {EvolutionPage} from './pages/EvolutionPage';
 import {AssistantPage} from './pages/AssistantPage';
 import {VerificationPage} from './pages/VerificationPage';
-import {sampleExperiment,sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
 import {buildEvolutionModel} from './ui/evolution/model';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>;
@@ -25,7 +25,7 @@ it('shows saved results in the summary and reuses route lessons without inventin
  const model=buildEvolutionModel(exp,sampleBaselineConfig,key=>key,item=>item.id);
  for(const round of model.rounds.filter(r=>r.round<=2 && r.lesson))expect(document.querySelector('[aria-label="优化过程"]')!.textContent).toContain(round.lesson!.text);
  await act(async()=>root.render(<OverviewPage data={{}} navigate={()=>{}}/>));
- expect(document.querySelector('.ui-ov-hero')!.textContent).toContain('未知');expect(document.querySelector('.ui-ov-big')!.textContent).not.toMatch(/44.*48/);
+ expect(document.querySelector('.ui-ov-hero')!.textContent).toContain('—');expect(document.querySelector('.ui-ov-big')!.textContent).not.toMatch(/44.*48/);
 });
 it('hides idle Sandbox progress while keeping parameters and diagnosis on the route',async()=>{
  history.replaceState(null,'','#evolution');await mount(<EvolutionPage data={{evaluation:{id:'base',status:'completed',config:sampleBaselineConfig,result:{total:50,bad_case_count:6}},optimization:{...sampleExperiment,id:"exp",baseline_run_id:'base'},workspace:{}}}/>);

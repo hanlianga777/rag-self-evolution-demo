@@ -1,7 +1,6 @@
 import { ClampText } from "../ClampText";
 import { Icon, IconLabel } from "../icons";
 import { QuestionBadge } from "../Primitives";
-import "../extra.css";
 
 /**
  * 概览首屏下方的"讲解区"，填补流程条下面的空白，但只放面试讲解真正会用到的两件事：
@@ -25,7 +24,7 @@ export function OverviewStory({ turns, fixed, remaining, onOpenFixed }: { turns:
       </ol>
     </section>
     <section className="ui-ovs-card" aria-label="修好的题目">
-      <h3><IconLabel name="fixed">修好的题目</IconLabel><span className="ui-ovs-remaining">仍未修好：{remaining==null ? "未知" : remaining.length ? remaining.map((id,index)=><span key={id}>{index>0 && "、"}<button className="text-button" onClick={()=>onOpenFixed?.(id)} disabled={!onOpenFixed}>{id}</button></span>) : "无"}</span></h3>
+      <h3><IconLabel name="fixed">修好的题目</IconLabel>{remaining != null && <span className="ui-ovs-remaining">仍未修好：{remaining.length ? remaining.map((id,index)=><span key={id}>{index>0 && "、"}<button className="text-button" onClick={()=>onOpenFixed?.(id)} disabled={!onOpenFixed}>{id}</button></span>) : "无"}</span>}</h3>
       <ul className="ui-ovs-fixed">
         {fixed.map(item => <li key={item.id}>
           <button type="button" onClick={onOpenFixed ? () => onOpenFixed(item.id) : undefined} disabled={!onOpenFixed} aria-label={`查看 ${item.id} 的 Before/After`}>

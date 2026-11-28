@@ -3,7 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,expect,it,vi} from 'vitest';
 import {OperationProvider,useOperation} from './operation';
-import {TruncatedText} from './components/Primitives';
+import {TruncatedText} from './ui/Primitives';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 afterEach(()=>{document.body.innerHTML='';vi.unstubAllGlobals();vi.restoreAllMocks();});
 it('uses ClampText for prose and preserves interactive rich content',async()=>{

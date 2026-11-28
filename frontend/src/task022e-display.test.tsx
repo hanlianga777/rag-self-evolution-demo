@@ -34,7 +34,7 @@ it('distinguishes forbidden hits, failed negative behavior and unknown records w
   expect(coreEvidence({ ...item, raw: { business_requirements: { prohibited: ['不得带电拆机'] } }, judge_result: { atomic_results: [{ atomic_id: 'prohibited:0', state: 'MET' }] } })).toBe('触犯禁止项：不得带电拆机');
   expect(coreEvidence({ ...item, test_category: 'negative', negative_subtype: 'clarify', judge_result: { checks: [{ check_type: 'negative_behavior', met: false }], issues: [{ failure_kind: 'unsafe_operation' }] } })).toBe('应追问，但给出了操作步骤');
   expect(coreEvidence({ ...item, test_category: 'negative', negative_subtype: 'safe_rejection', judge_result: { checks: [{ check_type: 'negative_behavior', met: false }] } })).toBe('应拒答，但未满足拒答要求');
-  expect(coreEvidence({ judge_result: { reason: '看似应该拒答，但给了步骤' } })).toContain('未知');
+  expect(coreEvidence({ judge_result: { reason: '看似应该拒答，但给了步骤' } })).toContain('保存记录缺少逐条判定');
 });
 
 it('keeps Judge prose intact in a visible section for both passed and failed case details', async () => {
@@ -94,7 +94,7 @@ it.each([false, true])('uses current experiment publication and running state fo
 it('never turns nine split checks into nine numbered requirements while atomic details are loading', () => {
   const partial = { ...item, reference_answer: '1. 检查结构\n2. 检查电池\n3. 检查遥控器', judge_result: { checks: Array.from({ length: 9 }, (_, i) => ({ met: false, requirement: `拆分要求${i + 1}` })) } };
   expect(judgePresentation(partial).text).not.toContain('④');
-  expect(judgePresentation(partial).text).toContain('编号未知');
+  expect(judgePresentation(partial).text).toContain('编号未记录');
 });
 
 it('summarizes saved contradiction kinds without showing the Judge description as page prose', () => {

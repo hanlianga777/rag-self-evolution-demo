@@ -37,7 +37,7 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   expect(more.textContent).not.toMatch(/综合分|耗时拆解|候选数|回答生成模型和档位/);
   expect(more.querySelector('[aria-label="Recall@K说明"]')).not.toBeNull();expect(more.querySelector('[aria-label="MRR说明"]')).not.toBeNull();
   expect([...more.querySelectorAll('button')].some(b=>b.textContent?.includes('评测 Baseline'))).toBe(false);
-  expect(document.querySelector('.ui-bl-time-note')?.textContent).toBe('设计巧思：先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。');
+  expect(document.querySelector('.ui-bl-time-note')?.textContent).toBe('优化依据：先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。');
   expect(document.querySelector('.ui-bl-turn')).toBeNull();
   expect(more.tagName).not.toBe('DETAILS');
   expect(more.textContent).not.toContain('评测信息');

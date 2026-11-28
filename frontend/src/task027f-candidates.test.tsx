@@ -3,7 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {EvolutionPage} from './pages/EvolutionPage';
-import {sampleExperiment,sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>,data:any;
 beforeEach(()=>{
@@ -68,8 +68,8 @@ it('keeps six primary metrics in teaching order and uses white secondary actions
 });
 it.each([
  ['base', '48 / 50'],
- ['other-base', '未知'],
- [undefined, '未知'],
+ ['other-base', '—'],
+ [undefined, '—'],
 ])('renders R1-A without total for Baseline reference %s', async (baselineId, expected) => {
  const a = data.optimization.candidates.find((c: any) => c.reasoning.round === 1 && c.reasoning.candidate_label === 'A');
  a.result.baseline_run_id = baselineId;
@@ -85,7 +85,7 @@ it.each([
 });
 it('keeps unknown ranking unknown and omits empty side-effect cards',async()=>{
  const d=data.optimization.candidates[0];delete d.reasoning.changes[0].side_effect_check;data.optimization.result.d_facts.remaining_failures[0].evidence_positions=[];
- await mount();await click('进化路线');await click('Candidate D');expect(document.querySelector('.d-side-effects')).toBeNull();expect(document.querySelector('.d-unresolved-card')?.textContent).toContain('原因未知');expect(document.querySelectorAll('.d-rank-bar')).toHaveLength(1);
+ await mount();await click('进化路线');await click('Candidate D');expect(document.querySelector('.d-side-effects')).toBeNull();expect(document.querySelector('.d-unresolved-card')?.textContent).toContain('无法判断原因');expect(document.querySelectorAll('.d-rank-bar')).toHaveLength(1);
 });
 it('027f2 removes redundant card wrappers and the comparison subtitle',async()=>{
  await mount();await click('进化路线');await click('Candidate D');

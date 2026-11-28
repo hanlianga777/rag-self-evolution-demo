@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it } from 'vitest';
 import { StoryDisclosure } from './components/Storytelling';
-import { Disclosure } from './components/Primitives';
+import { Disclosure } from './ui/Primitives';
 import { RunProgressPanel } from './ui/RunProgressPanel';
 import { VersionsPage } from './pages/VersionsPage';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

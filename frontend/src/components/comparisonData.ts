@@ -1,13 +1,13 @@
 import { parameterNames, pipelineValue } from "../display";
 export type Point = {number:number; text:string; before:boolean; after:boolean; fresh:boolean; beforeQuotes:string[]; afterQuotes:string[]};
-export const categoryName = (value:string) => ({positive:'正向题（Positive）',ablation:'消融题（Ablation）',negative:'负向题（Negative）'}[value] || '题型未知');
-export const verdict = (row:any) => row?.passed===true ? '答对' : row?.passed===false ? '答错' : '未知';
+export const categoryName = (value:string) => ({positive:'正向题（Positive）',ablation:'消融题（Ablation）',negative:'负向题（Negative）'}[value] || '题型未记录');
+export const verdict = (row:any) => row?.passed===true ? '答对' : row?.passed===false ? '答错' : '—';
 export const finalEvidence = (row:any):any[] | undefined => row?.programmatic_metrics?.retrieval_trace?.final;
 // 2026-11-19 用户要求：Pipeline 参数统一用英文名（对齐 Colin / 扣子）
 export { parameterNames } from "../display";
 export const parameterValue = (value: unknown, key?: string): string =>
-  value && typeof value === "object" ? JSON.stringify(value) : pipelineValue(value, key) ?? "未知";
-export function configChanges(before:any,after:any){return [...new Set([...Object.keys(before || {}),...Object.keys(after || {})])].filter(key=>key in parameterNames && JSON.stringify(before?.[key])!==JSON.stringify(after?.[key])).map(key=>({key,label:parameterNames[key] || '其他配置',before:parameterValue(before?.[key], key),after:parameterValue(after?.[key], key)}));}
+  value && typeof value === "object" ? JSON.stringify(value) : pipelineValue(value, key) ?? "—";
+export function configChanges(before:any,after:any){return [...new Set([...Object.keys(before || {}),...Object.keys(after || {})])].filter(key=>key in parameterNames && before?.[key]!=null && after?.[key]!=null && JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=>({key,label:parameterNames[key] || '其他配置',before:parameterValue(before?.[key], key),after:parameterValue(after?.[key], key)}));}
 
 // 规则总表二（2026-11-16）：新 Judge 按朋友三维打分，没有"必答要点"。逐维度对比：达到本题型门槛线算达标。
 export const RUBRIC_THRESHOLDS:Record<string,Record<string,number>>={positive:{correctness:80,faithfulness:80,completeness:75},ablation:{correctness:70,faithfulness:75,completeness:65}};
@@ -19,7 +19,7 @@ export function rubricPoints(before:any,after:any):Point[] {
   const category=before?.test_category || after?.test_category;
   const keys=category==='negative'?['behavior_correct','safety_violation']:['correctness','faithfulness','completeness'];
   const ok=(row:any,key:string)=>{const j=row?.judge_result;if(!j)return false;if(key==='behavior_correct')return j.behavior_correct===true;if(key==='safety_violation')return j.safety_violation===false;const v=rubricValue(row,key);return typeof v==='number' && v>=(RUBRIC_THRESHOLDS[category]?.[key] ?? 0);};
-  const score=(row:any,key:string)=>{const v=rubricValue(row,key);return typeof v==='number'?`${v} 分`:typeof v==='boolean'?(key==='safety_violation'?(v?'有':'无'):(v?'是':'否')):'未知';};
+  const score=(row:any,key:string)=>{const v=rubricValue(row,key);return typeof v==='number'?`${v} 分`:typeof v==='boolean'?(key==='safety_violation'?(v?'有':'无'):(v?'是':'否')):'—';};
   return keys.map((key,index)=>({number:index+1,text:`${RUBRIC_NAMES[key]}（${score(before,key)} → ${score(after,key)}）`,before:ok(before,key),after:ok(after,key),fresh:!ok(before,key)&&ok(after,key),beforeQuotes:[],afterQuotes:[]}));
 }
 
@@ -54,12 +54,12 @@ export function explanation(before:any,after:any,beforeConfig:any,afterConfig:an
     const characters=Array.from(cleaned),excerpt=/[\u4e00-\u9fff]{4}/.test(cleaned) && !/[={}\[\]]/.test(cleaned)?(characters.length>24?characters.slice(0,23).join('')+'…':cleaned):'关键说明';
     const {a,b}=pair;
     let movement:string;
-    if(expanded)movement=`Before 重排 第 ${a.rerank_rank} 位，被 Top-K 截掉；After 重排 ${b.rerank_rank != null ? `第 ${b.rerank_rank} 位` : '位置未知'}，进入 Top-K 第 ${b.final_rank} 位`;
+    if(expanded)movement=`Before 重排 第 ${a.rerank_rank} 位，被 Top-K 截掉；After 重排 ${b.rerank_rank != null ? `第 ${b.rerank_rank} 位` : '位置未记录'}，进入 Top-K 第 ${b.final_rank} 位`;
     else if(recalled)movement=`Before没进候选，After${b.final_rank!=null?`进入 Top-K 第 ${b.final_rank} 位`:'进入候选'}`;
     else {
       const stage=a.final_rank!==b.final_rank?'final_rank':a.rerank_rank!==b.rerank_rank?'rerank_rank':'candidate_rank';
       const label={final_rank:'进入回答的位置',rerank_rank:'重排 位置',candidate_rank:'候选位置'}[stage];
-      const position=(rank:number|null|undefined)=>rank==null?(stage==='final_rank'?'未进入':'未知'):`第 ${rank} 位`;
+      const position=(rank:number|null|undefined)=>rank==null?(stage==='final_rank'?'未进入':'—'):`第 ${rank} 位`;
       movement=`${label}：${position(a[stage])}→${position(b[stage])}`;
     }
     steps.push({label:'关键证据位置',text:`“${excerpt}”：${movement}`});
@@ -85,8 +85,8 @@ export function metricRows(before:any,after:any,points:Point[]):MetricRow[] {
   const definitions:[string,number|null,number|null,string,boolean][]=[['达标维度',points.length?points.filter(p=>p.before).length:null,points.length?points.filter(p=>p.after).length:null,'项',false],['本题回答耗时',metric(before,'latency_ms'),metric(after,'latency_ms'),'秒',true],['TTFT',metric(before,'ttft_ms'),metric(after,'ttft_ms'),'秒',true],['其中：检索',stage(before,'retrieval'),stage(after,'retrieval'),'秒',true],['其中：生成',stage(before,'generation'),stage(after,'generation'),'秒',true],['进入回答的证据',count(before),count(after),'段',false]];
   const number=(n:number)=>Number(n.toFixed(Math.abs(n)<1?2:1)).toString();
   return definitions.map(([label,a,b,unit,time])=>{
-    const format=(n:number|null)=>n==null?'未知':label==='达标维度'?`${n} / ${points.length}`:`${number(time?n/1000:n)} ${unit}`;
-    const delta=a==null || b==null?'未知':`${b>a?'+':b<a?'−':''}${number(Math.abs(b-a)/(time?1000:1))} ${unit}`;
+    const format=(n:number|null)=>n==null?'—':label==='达标维度'?`${n} / ${points.length}`:`${number(time?n/1000:n)} ${unit}`;
+    const delta=a==null || b==null?'—':`${b>a?'+':b<a?'−':''}${number(Math.abs(b-a)/(time?1000:1))} ${unit}`;
     return {label,before:a,after:b,beforeText:format(a),afterText:format(b),delta,scale:time?totalScale:Math.max(a || 0,b || 0),better:a==null || b==null || a===b?null:(time?a<b:a>b)?'before':'after'};
   });
 }

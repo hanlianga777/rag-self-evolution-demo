@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, useLayoutEffect, useRef, type ReactElement, type ReactNode, type TableHTMLAttributes } from "react";
 import { ClampText } from "../ui/ClampText";
-import { TruncatedText } from "./Primitives";
+import { TruncatedText } from "../ui/Primitives";
 
 // Keep form controls and multi-action cells usable; prose shares one hover surface.
 function controls(node: ReactNode): number {

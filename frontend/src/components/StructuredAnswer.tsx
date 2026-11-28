@@ -5,7 +5,6 @@ import {answerMarkup} from './answerMarkup';
 import {answerCitationDisplay} from '../answerCitations';
 import type {Point} from './comparisonData';
 import type {Citation} from '../types';
-import './StructuredAnswer.css';
 
 export type AnswerSource = Parameters<typeof answerCitationDisplay>[1][number] & Partial<Citation> & {
   section?: string;

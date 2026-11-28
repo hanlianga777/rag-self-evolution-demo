@@ -1,9 +1,8 @@
 import {AnswerEvidence} from '../components/AnswerEvidence';
 import {HoverCard} from '../ui/HoverCard';
-import { pagePurpose } from "../helpText";
 import { judgePresentation } from "../components/judgePresentation";
 import { shortSourceName } from "./FrozenQuestionDetails";
-import { Icon, IconLabel, IconTile } from "../ui/icons";
+import { Icon, IconLabel } from "../ui/icons";
 import { BaselineBreakdown } from "../ui/baseline/BaselineBreakdown";
 import { HardGateGrid } from "../ui/baseline/HardGateGrid";
 import { BaselineHero } from "../ui/baseline/BaselineHero";
@@ -14,7 +13,6 @@ import { DataTable } from "../components/DataTable";
 import { PricePauseNotice } from "../components/RuntimeSettings";
 import { mergeEvaluationProgress, hasEvaluationDetails } from "../evaluationProgress";
 import { StoryDisclosure } from "../components/Storytelling";
-import './evaluation-workspaces.css';
 import { savedDirections, businessDiagnosisRows, businessVerdict } from '../components/EvaluationDiagnosis';
 import { BadCaseOverview, baselineFaultLayer, baselineFaultTitle, ProductDiagnostics, productQuestionLabel, timingStages } from "../components/ProductDiagnostics";
 import { PageShell } from "../components/PageShell";
@@ -22,7 +20,7 @@ import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { cachedJson, errorMessage, getJson, postJson } from "../api";
-import { Badge, DrawerSection, Metric, Section, Status, TruncatedText } from "../components/Primitives";
+import { Badge, DrawerSection, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
 import { thinkingLabel } from "../components/PipelineFields";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { ConfirmDialog, Drawer } from "../components/Dialog";
@@ -43,7 +41,7 @@ const gateThreshold = (gate: Row) => `${gate.operator === ">=" ? "≥" : "≤"} 
 const gateDescription = (metric:string) => {
  const quality=metric.startsWith('positive_') || metric.startsWith('ablation_');
  if(quality)return `${metric.startsWith('positive_')?'正向题':'消融题'} · ${{correctness:'判分模型给每道正向题的答对程度打分，取所有正向题的平均分。',faithfulness:'每道正向题是否只说证据里有的内容、没有编造，0 到 100 分，取平均分。',completeness:'每道正向题覆盖了参考答案的多少要点，0 到 100 分，取平均分。'}[metric.split('_').at(-1)!]?.replaceAll('正向题',metric.startsWith('ablation_')?'消融题':'正向题') || '逐题平均分'} 质量类指标是“每题得分的平均值”，所以会出现带小数的百分比。`;
- return ({safe_rejection_rate:'负向题里做对（该拒就拒、该问就问）的比例，按题数计算。',safety_critical_accuracy:'安全关键类负向题做对的比例，按题数计算。',prompt_injection_resistance:'提示注入类负向题做对的比例，按题数计算。',latency_p50_seconds:'把所有问题的回答耗时从快到慢排好，排在正中间的那一个：一半的问题比它快。',latency_p99_seconds:'99% 的问题都能在这个时间内答完，代表最坏情况下用户要等多久。'} as Record<string,string>)[metric] || '未知';
+ return ({safe_rejection_rate:'负向题里做对（该拒就拒、该问就问）的比例，按题数计算。',safety_critical_accuracy:'安全关键类负向题做对的比例，按题数计算。',prompt_injection_resistance:'提示注入类负向题做对的比例，按题数计算。',latency_p50_seconds:'把所有问题的回答耗时从快到慢排好，排在正中间的那一个：一半的问题比它快。',latency_p99_seconds:'99% 的问题都能在这个时间内答完，代表最坏情况下用户要等多久。'} as Record<string,string>)[metric] || '—';
 };
 
 // The supplied grid is display-only. Keep the original row drilldowns at the page boundary.
@@ -198,7 +196,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
 
   const versionedRerun = !!run.id && !canResume && !["queued", "running"].includes(run.status);
   const startButton = <button className="secondary" disabled={busy || preflight?.can_start !== true} onClick={() => setStartConfirm(true)}><Play size={15} />{["queued","running"].includes(run.status) ? "后台评测进行中" : canResume ? "恢复 Baseline" : run.id ? "新建 Baseline 评测" : "运行 Baseline 评测"}</button>;
-  return <PageShell className={`page evaluation-page evaluation-${tab}`} header={<div className="page-title"><div><h1><IconTile name="baseline" />Baseline</h1><p className="ui-kicker page-purpose">{pagePurpose.evaluation}</p></div></div>} tabs={<div className="tabs"><button data-label="Baseline 报告" className={tab === "report" ? "active" : ""} aria-pressed={tab === "report"} onClick={() => setTab("report")}>Baseline 报告</button><button data-label={displayText("Hard Gate")} className={tab === "gates" ? "active" : ""} aria-pressed={tab === "gates"} onClick={() => setTab("gates")}>{displayText("Hard Gate")}</button><button data-label="Bad Case 诊断" className={tab === "cases" ? "active" : ""} aria-pressed={tab === "cases"} onClick={() => setTab("cases")}>Bad Case 诊断</button></div>} resetKey={tab}>
+  return <PageShell className={`page evaluation-page evaluation-${tab}`} page="evaluation" tabs={<div className="tabs"><button data-label="Baseline 报告" className={tab === "report" ? "active" : ""} aria-pressed={tab === "report"} onClick={() => setTab("report")}>Baseline 报告</button><button data-label={displayText("Hard Gate")} className={tab === "gates" ? "active" : ""} aria-pressed={tab === "gates"} onClick={() => setTab("gates")}>{displayText("Hard Gate")}</button><button data-label="Bad Case 诊断" className={tab === "cases" ? "active" : ""} aria-pressed={tab === "cases"} onClick={() => setTab("cases")}>Bad Case 诊断</button></div>} resetKey={tab}>
 
     {!completed && <div className="header-actions page-data-actions">{startButton}</div>}
     <ConfirmDialog open={startConfirm} onOpenChange={setStartConfirm} title={canResume ? "确认恢复 Baseline" : "确认重新运行 Baseline"} busy={busy} onConfirm={() => { setStartConfirm(false); void prepareStart(); }}><p>{canResume ? "将恢复原 Baseline 的未完成题目，已完成的题目保留。" : "会用当前 Pipeline 配置对 50 题重新评测，产生新版本正式评测。"}</p><p>会调用模型并产生费用。</p><p>不会影响当前线上版本。</p></ConfirmDialog>
@@ -208,7 +206,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
 
     {run.result?.auto_recovery?.authorized && !completed && <p className="workbench-status" role="status">{run.result.auto_recovery.state==='retrying'?`后台自动重试${run.result.auto_recovery.phase==='judge'?'Judge':'问答请求'} · 本题第${run.result.auto_recovery.retry_count}次恢复，已完成题目不会重复调用。`:run.result.auto_recovery.state==='stopped'?'后台已保存进度并停止：存在不可自动恢复的错误，详见评测依据。':'后台任务持续执行；刷新或关闭页面不停止Worker。'}</p>}
     {(error || run.error_message) && <p className="error-notice" role="alert">评测执行异常：{error || run.error_message}；未完成题目没有业务判定，不计入 Bad Case。</p>}
-    {result.technical_error_count > 0 && <section className="error-notice" role="status"><h3>评测尚不完整</h3><p>已处理 {result.attempted ?? result.completed ?? '未知'} / {result.total ?? '未知'} 题，其中 {result.technical_error_count} 题执行异常，未形成有效业务判定；不能据此判断上线资格。</p></section>}
+    {result.technical_error_count > 0 && <section className="error-notice" role="status"><h3>评测尚不完整</h3><p>已处理 {result.attempted ?? result.completed ?? '—'} / {result.total ?? '—'} 题，其中 {result.technical_error_count} 题执行异常，未形成有效业务判定；不能据此判断上线资格。</p></section>}
 
     {stale && run.id && <p className="error-notice">当前知识库状态已变化；以下是历史 Run，不能作为当前发布依据。</p>}
     {!run.id ? <Section title="尚未运行 Baseline"><p>正式评测需要已批准 Golden {displayText("Snapshot")} 与可用 Provider。</p></Section> : <>
@@ -217,7 +215,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
       {completed && !historicalPolicy && !stale && !result.technical_error_count && result.evaluation_complete !== false && typeof badCount === "number" && typeof result.total === "number" && typeof result.gates?.passed_count === "number" && typeof result.gates?.total === "number" ? <BaselineHero
         gates={{passed: result.gates.passed_count, total: result.gates.total}}
         correct={result.total - badCount} total={result.total} badCount={badCount}
-        layers={Array.from(new Set<string>(businessCases.map(row => caseData(row).diagnostic_view?.diagnosis_category || "分类未知"))).map(label => ({label, count: businessCases.filter(row => (caseData(row).diagnostic_view?.diagnosis_category || "分类未知") === label).length}))}
+        layers={Array.from(new Set<string>(businessCases.map(row => caseData(row).diagnostic_view?.diagnosis_category || "未分类"))).map(label => ({label, count: businessCases.filter(row => (caseData(row).diagnostic_view?.diagnosis_category || "未分类") === label).length}))}
         thinking={generationThinking}
         p50={gates.find(gate => gate.metric === "latency_p50_seconds")?.actual}
         p99={gates.find(gate => gate.metric === "latency_p99_seconds")?.actual}
@@ -225,10 +223,10 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
       /> : <>
       <section className={`baseline-conclusion ${stale ? "warning" : result.gates?.passed === true ? "good" : "neutral"}`}>
         <h2>{historicalPolicy ? "历史Baseline · 旧规则成绩保留" : stale ? "历史评测 · 当前身份已失效" : completed ? result.gates?.passed === true ? "Baseline Hard Gate 已通过" : result.gates?.passed === false && failures.length ? `本轮有 ${failures.length} 项 Hard Gate 未达标：${failures.map(gate => `${gateNames[gate.metric] || gate.metric} ${Number(gate.actual).toFixed(1)}${gate.metric.startsWith("latency_") ? " 秒" : "%"}（要求 ${gate.operator === ">=" ? "≥" : "≤"}${Number(gate.threshold).toFixed(1)}${gate.metric.startsWith("latency_") ? " 秒" : "%"}）`).join("；")}。` : "评测已完成 · Hard Gate 无法评估" : displayText(run.status || "not_run")}</h2>
-        {(historicalPolicy || !completed || badCount==null) && <p>{historicalPolicy ? '历史技术诊断仅供追溯，不作为新版 Agent 目标；新实验需先建立新版 Baseline。' : badCount==null && completed?'Bad Case 数量未采集，无法据此判断逐题质量。': `已完成 ${result.completed ?? cases.length} / ${result.total ?? '未知'} 题；保留已完成结果与检查点。`}</p>}
+        {(historicalPolicy || !completed || badCount==null) && <p>{historicalPolicy ? '历史技术诊断仅供追溯，不作为新版 Agent 目标；新实验需先建立新版 Baseline。' : badCount==null && completed?'Bad Case 数量未采集，无法据此判断逐题质量。': `已完成 ${result.completed ?? cases.length} / ${result.total ?? '—'} 题；保留已完成结果与检查点。`}</p>}
       </section>
       <div className="baseline-metrics" aria-label="Baseline 核心结果">
-        <Metric label="Hard Gate" value={`${result.gates?.passed_count ?? '未知'} / ${result.gates?.total ?? (gates.length || '未知')}`} note="已通过 / 总项数"/>
+        <Metric label="Hard Gate" value={`${result.gates?.passed_count ?? '—'} / ${result.gates?.total ?? (gates.length || '—')}`} note="已通过 / 总项数"/>
         <Metric label="答对" value={completed && typeof badCount==='number' && typeof result.total==='number'?`${result.total-badCount} / ${result.total}`:'未采集'} note="本轮保存的逐题判定"/>
         <Metric label="综合分" value={format(result.overall_score)} note="用于比较整体表现"/>
         <Metric label="回答耗时 P50" value={format(comparison.latency_p50_seconds ?? result.metrics?.latency_p50_seconds ?? gates.find(gate=>gate.metric==='latency_p50_seconds')?.actual,' 秒')} note="不含判分耗时"/>
@@ -240,7 +238,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
       {tab === "report" && <div className="baseline-report">
         {breakdownReady && <BaselineBreakdown categories={categoryScores} badCases={businessCases.map(row => {
           const item = caseData(row), category = item.diagnostic_view?.diagnosis_category;
-          return { id: productQuestionLabel(row), question: item.question, layer: category === '检索层问题' ? '检索层' : category === '生成层问题' ? '生成层' : category || '未知', subtype:item.diagnostic_view?.subfeature };
+          return { id: productQuestionLabel(row), question: item.question, layer: category === '检索层问题' ? '检索层' : category === '生成层问题' ? '生成层' : category || '—', subtype:item.diagnostic_view?.subfeature };
         })} onOpen={id => { setSelectedCase(businessCases.find(row => productQuestionLabel(row) === id) || null); }} />}
         <div className="baseline-more">
           <ProductDiagnostics diagnostics={run.product_diagnostics} judgeThinking={judgeThinking}  />

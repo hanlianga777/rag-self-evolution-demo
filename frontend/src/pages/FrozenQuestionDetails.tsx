@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { readableSourceName } from "../components/ComparisonAnswer";
-import { Badge, DrawerSection, TruncatedText } from "../components/Primitives";
+import { Badge, DrawerSection, TruncatedText } from "../ui/Primitives";
 import { displayText, presentationText } from "../display";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { answerPageLocation } from "../components/StructuredAnswer";
@@ -30,10 +30,10 @@ export function goldenQuality(row: Candidate, kind: "probe" | "qc") {
     if (details.classification === "SUPPORTED") return "已召回";
     if (details.classification === "RETRIEVAL_INCOHERENT") return "未召回全";
     if (details.review_status === "cached_text_scope_reviewed") return "已核对";
-    return result.retrieval_observation || "未知";
+    return result.retrieval_observation || "—";
   }
   const status = result?.status || row[`${kind}_status`];
-  return ({ probe_passed: "通过", needs_revision: "未通过", qc_passed: "通过", qc_failed: "未通过", probe_pending: "未运行", qc_pending: "未运行", passed: "通过", failed: "未通过" } as Record<string, string>)[status] || "未知";
+  return ({ probe_passed: "通过", needs_revision: "未通过", qc_passed: "通过", qc_failed: "未通过", probe_pending: "未运行", qc_pending: "未运行", passed: "通过", failed: "未通过" } as Record<string, string>)[status] || "—";
 }
 
 export function FrozenQuestionDetails({ row, busy = false, onRun, frozen = true, showSource = true }: { row: Candidate; busy?: boolean; onRun?: (id: string, name: "probe" | "qc") => void; frozen?: boolean; showSource?: boolean }) {

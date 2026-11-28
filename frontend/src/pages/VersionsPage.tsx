@@ -1,20 +1,18 @@
 import { currentQualification } from '../candidateQualification';
 import { evaluatedCandidate, QualificationVersions } from '../components/AgentStrategySummary';
-import { pagePurpose } from "../helpText";
 import { agentDisplayText } from "../display";
-import { IconLabel, IconTile } from "../ui/icons";
+import { IconLabel } from "../ui/icons";
 import {recommendationOf, schemeName} from "../components/EvolutionStory";
 import { ReleasePanel } from "../ui/release/ReleasePanel";
 import { PARAM_LABELS, paramValue } from "../ui/evolution/model";
 import { DataTable } from "../components/DataTable";
-import "./evaluation-workspaces.css";
 import { StoryEmpty } from "../components/Storytelling";
 import { displayText, narrativeText, localShortTime } from "../display";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { preloadHistory } from "../listPreload";
 import { errorMessage, getJson, postJson } from "../api";
-import { Section, Status, TruncatedText } from "../components/Primitives";
+import { Section, Status, TruncatedText } from "../ui/Primitives";
 import { ParameterDiff, formatValue, parameterNames } from "../components/PipelineFields";
 import { ConfirmDialog, Drawer } from "../components/Dialog";
 import { useOperation } from "../operation";
@@ -92,17 +90,17 @@ export function VersionsPage({ data }: { data: any }) {
   const blocker = (candidate: any) => released(candidate) ? "历史发布记录已保存" : canRelease(candidate) ? "满足本轮发布资格，等待人工 发布确认" : candidate.release_state?.human_release ? "已记录人工发布，请核对版本记录" : !candidate.release_state?.sandbox ? "Sandbox 尚未完成" : currentQualification(candidate.result)?.qualified === false || !candidate.release_state?.qualified ? "正式资格未通过" : !candidate.release_state?.recommended ? "尚未完成 人工确认 Candidate 推荐确认" : "本轮 组合 Candidate D 决策尚未完成";
   const configFields = (config: any) => <div className="parameter-list">{Object.entries(config || {}).filter(([key,value]) => key in parameterNames && (value === null || typeof value !== "object")).map(([key,value])=><div key={key}><span>{parameterNames[key] || key}</span><strong>{formatValue(value, key)}</strong></div>)}</div>;
   const versionName = currentReleased ? `线上版本 来源 ${sourceName}` : currentVersion?.provenance === "bootstrap" ? "当前线上配置" : currentVersion ? "当前线上版本" : "尚无 线上版本 发布";
-  return <PageShell className="page versions-page" header={<div className="page-title"><div><h1><IconTile name="release" />发布</h1><p className="ui-kicker page-purpose">{pagePurpose.versions}</p></div></div>}>
+  return <PageShell className="page versions-page" page="versions">
     {error && <p className="error-notice" role="alert">{error}</p>}
     {panelCandidate && currentQualification(panelResult) && <Section title="方案正式资格">
       <QualificationVersions result={panelResult}/>
     </Section>}
     <div className="release-panel-layout"><ReleasePanel
-      online={{name: onlineVersion?.provenance === "bootstrap" ? "Baseline" : onlineVersion ? versionLabel(onlineVersion) : "发布前配置未知", params: params(onlineVersion?.config)}}
+      online={{name: onlineVersion?.provenance === "bootstrap" ? "Baseline" : onlineVersion ? versionLabel(onlineVersion) : "发布前配置未记录", params: params(onlineVersion?.config)}}
       candidate={panelCandidate ? {name: schemeName(panelCandidate), params: params(panelCandidate.config)} : null}
       changes={changes}
       results={panelCandidate ? {correct: {from: historicalSource ? null : correct(baselineResult), to: correct(panelResult)}, total: panelResult.total ?? baselineResult.total ?? null, newBad: Array.isArray(fresh) ? fresh.length : null, gates: typeof panelResult.gates?.passed_count === "number" && typeof panelResult.gates?.total === "number" ? {passed: panelResult.gates.passed_count, total: panelResult.gates.total} : null, p99: {from: historicalSource ? null : p99(baselineResult), to: p99(panelResult)}} : null}
-      steps={{reportConfirmed: !!(reportConfirmation || panelReleased && gate2Confirmed), eligible: {ok: currentQualification(panelResult)?.qualified !== false && checks.every(([ok]) => ok), items: checks.map(([ok,text])=>`${ok===true?"✓":ok===false?"✗":"？"} ${text}${ok===undefined?"（未知）":""}`)}, released: {ok: panelReleased, at: panelReleased ? versionTime(snapshot.release_time || currentVersion.created_at) : undefined}}}
+      steps={{reportConfirmed: !!(reportConfirmation || panelReleased && gate2Confirmed), eligible: {ok: currentQualification(panelResult)?.qualified !== false && checks.every(([ok]) => ok), items: checks.map(([ok,text])=>`${ok===true?"✓":ok===false?"✗":"？"} ${text}${ok===undefined?"（未核实）":""}`)}, released: {ok: panelReleased, at: panelReleased ? versionTime(snapshot.release_time || currentVersion.created_at) : undefined}}}
       formalDisqualified={currentQualification(panelResult)?.qualified === false}
       canRelease={!!panelCandidate && !busy && canRelease(panelCandidate)}
       onRelease={() => panelCandidate && setConfirmation({kind: "release", item: panelCandidate})}
@@ -117,7 +115,7 @@ export function VersionsPage({ data }: { data: any }) {
     </Section>}
       {historicalSource && <p className="release-source-note">当前线上版本 来自历史 Baseline；新 Baseline 尚未替换该已发布版本。</p>}
 
-      {currentReleased && !panelReleased && <dl className="report-grid"><div><dt>线上 Hard Gate</dt><dd>{publishedGates ? `${publishedGates.passed_count} / ${publishedGates.total}` : "未知"}</dd></div><div><dt>线上 Regression Check</dt><dd>{displayText(snapshot.regression?.status || snapshot.evaluation_result?.regression?.status || "未知")}</dd></div><div><dt>线上发布批准</dt><dd>已批准 · {versionTime(snapshot.release_time || currentVersion.created_at)}</dd></div></dl>}
+      {currentReleased && !panelReleased && <dl className="report-grid"><div><dt>线上 Hard Gate</dt><dd>{publishedGates ? `${publishedGates.passed_count} / ${publishedGates.total}` : "—"}</dd></div><div><dt>线上 Regression Check</dt><dd>{displayText(snapshot.regression?.status || snapshot.evaluation_result?.regression?.status || "—")}</dd></div><div><dt>线上发布批准</dt><dd>已批准 · {versionTime(snapshot.release_time || currentVersion.created_at)}</dd></div></dl>}
 
 
     <section className="ui-card story-disclosure release-history"><h3 className="disclosure-heading"><IconLabel name="rounds">{`版本历史与${displayText("Rollback")}`}</IconLabel><span className="history-count">{versions.length} 条</span></h3>

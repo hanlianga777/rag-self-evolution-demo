@@ -22,14 +22,14 @@ export function BaselineHero({ gates, correct, total, badCount, layers, thinking
       <div className="ui-bl-cell"><span><IconLabel name="gate">Hard Gate</IconLabel></span><strong className="ui-num">{gates.passed} / {gates.total}</strong><StatusBadge kind={allPassed ? "qualified" : "failed"} label={allPassed ? "全部通过" : "未全部通过"} /></div>
       <div className="ui-bl-cell"><span><IconLabel name="correct">答对</IconLabel></span><strong className="ui-num">{correct} / {total}</strong><small>{badCount} 个 Bad Case</small></div>
       <div className="ui-bl-cell"><span><IconLabel name="layers">Bad Case 分层</IconLabel></span><div className="ui-bl-layers">{layers.map(item => <span key={item.label}>{item.label} <b className="ui-num">{item.count}</b></span>)}</div></div>
-      <div className="ui-bl-cell"><span><IconLabel name="thinking">Thinking</IconLabel></span><strong>{thinking ?? "未知"}</strong><small className="ui-num">P50 {p50 != null ? `${p50.toFixed(1)} 秒` : "未知"} · P99 {p99 != null ? `${p99.toFixed(1)} 秒` : "未知"}</small></div>
+      <div className="ui-bl-cell"><span><IconLabel name="thinking">Thinking</IconLabel></span><strong>{thinking ?? "—"}</strong><small className="ui-num">P50 {p50 != null ? `${p50.toFixed(1)} 秒` : "—"} · P99 {p99 != null ? `${p99.toFixed(1)} 秒` : "—"}</small></div>
     </div>
     {stages.length > 0 && <div className="ui-bl-time">
       <div className="ui-bl-time-head"><span><IconLabel name="time">耗时构成</IconLabel></span></div>
       <div className="ui-bl-bar" role="img" aria-label={sorted.map(item => `${item.label} ${pctOf(item)}`).join("，")}>
         {sorted.map((item, index) => <i key={item.label} className={index === 0 ? "top" : ""} style={{ flexGrow: item.seconds }} />)}
       </div>
-      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} className={index === 0 ? "top" : ""}><i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item)}</b></span>)}</div>{generation && <small className="ui-bl-time-note"><strong>设计巧思：</strong>先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。</small>}
+      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} className={index === 0 ? "top" : ""}><i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item)}</b></span>)}</div>{generation && <small className="ui-bl-time-note"><strong>优化依据：</strong>先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。</small>}
     </div>}
   </section>;
 }

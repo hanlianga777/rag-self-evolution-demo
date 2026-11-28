@@ -1,14 +1,12 @@
 import {CitationViewer} from '../components/CitationViewer';
-import { pagePurpose } from "../helpText";
 import {loadConversations} from "../conversations";
 import {monitoringRecords, monitoringCitationCount, secondsText} from "../components/chatPresentation";
 import { shortSourceName } from "./FrozenQuestionDetails";
-import { IconLabel, IconTile } from "../ui/icons";
-import { QuestionBadge } from "../ui/Primitives";
+import { IconLabel } from "../ui/icons";
+import { QuestionBadge, LoadingSkeleton, Section, Status, TruncatedText } from "../ui/Primitives";
 import {SavedAnswerComparison} from "../components/SavedAnswerComparison";
 import {missedEvidenceRank,recommendationOf,remainingQuestionIds,shortQuestionId} from "../components/EvolutionStory";
 import { DataTable } from "../components/DataTable";
-import "./evaluation-workspaces.css";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { displayText, narrativeText, productionName, localShortTime } from "../display";
 import { PageShell } from "../components/PageShell";
@@ -16,14 +14,13 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { preloadHistory } from "../listPreload";
 import { detailJson, PageWarmupContext, useDetailPrefetch } from "../preload";
 import { cachedJson, errorMessage, getJson, postJson } from "../api";
-import { LoadingSkeleton, Section, Status, TruncatedText } from "../components/Primitives";
 import { ConfirmDialog, Drawer } from "../components/Dialog";
 import { savedSnapshot } from "../evaluationProgress";
 import { AssistantPage, type ChatExample } from "./AssistantPage";
 import type { Citation } from "../types";
 import { useOperation } from "../operation";
 
-export function VerificationPage({ data, onOpenDocument }: { data: any; onOpenCitation: (citation: Citation) => void; onOpenDocument: (name: string) => void }) {
+export function VerificationPage({ data, onOpenCitation, onOpenDocument }: { data: any; onOpenCitation: (citation: Citation) => void; onOpenDocument: (name: string) => void }) {
   const pagesWarming = useContext(PageWarmupContext);
   const operation = useOperation();
   const [tab, setTab] = useState<"qa" | "compare" | "monitoring">(() => { const value = new URLSearchParams(location.hash.split("?")[1]).get("tab") || "compare"; return ["qa", "compare", "monitoring"].includes(value) ? value as "qa" | "compare" | "monitoring" : "compare"; }), [busy, setBusy] = useState(false), [error, setError] = useState(""), [monitoring, setMonitoring] = useState<any>(data.monitoring || {});
@@ -114,16 +111,16 @@ export function VerificationPage({ data, onOpenDocument }: { data: any; onOpenCi
   const state=data.optimization?.result || {},facts=state.d_facts || state.composite?.facts || recommendationOf(data.optimization).composite?.facts || {};
   const remainingReason=(id:string)=>{
     const rank=missedEvidenceRank(d,facts.remaining_failures?.find((row:any)=>row.question_id===id));
-    return rank!==undefined ? `关键证据${d.config?.rerank===false ? '召回后' : '重排后'}排第 ${rank} 位，Top-K ${d.config.top_k} 拿不到` : '保存的证据位置不足，原因未知。';
+    return rank!==undefined ? `关键证据${d.config?.rerank===false ? '召回后' : '重排后'}排第 ${rank} 位，Top-K ${d.config.top_k} 拿不到` : '保存的证据位置不足，无法判断原因。';
   };
   const openRemaining=(id:string)=>{setQuestionId(id);setTab("compare");location.hash=`verification?tab=compare&q=${encodeURIComponent(id)}`;};
-  return <PageShell className={`page verification-page verification-${tab}`} header={<div className="page-title"><div><h1><IconTile name="verify" />问答验证</h1><p className="ui-kicker page-purpose">{pagePurpose.verification}</p></div></div>} tabs={<div className="tabs"><button data-label="Before/After" aria-pressed={tab === "compare"} className={tab === "compare" ? "selected" : ""} onClick={() => setTab("compare")}>Before/After</button><button data-label="实时问答" aria-pressed={tab === "qa"} className={tab === "qa" ? "selected" : ""} onClick={() => setTab("qa")}>实时问答</button><button data-label="Monitoring" aria-pressed={tab === "monitoring"} className={tab === "monitoring" ? "selected" : ""} onClick={() => setTab("monitoring")}>Monitoring</button></div>} resetKey={tab}>
+  return <PageShell className={`page verification-page verification-${tab}`} page="verification" tabs={<div className="tabs"><button data-label="Before/After" aria-pressed={tab === "compare"} className={tab === "compare" ? "selected" : ""} onClick={() => setTab("compare")}>Before/After</button><button data-label="实时问答" aria-pressed={tab === "qa"} className={tab === "qa" ? "selected" : ""} onClick={() => setTab("qa")}>实时问答</button><button data-label="Monitoring" aria-pressed={tab === "monitoring"} className={tab === "monitoring" ? "selected" : ""} onClick={() => setTab("monitoring")}>Monitoring</button></div>} resetKey={tab}>
 
 
     {tab === "qa" && <AssistantPage examples={examples} examplesLoading={examplesLoading} examplesFailed={!!exampleBaselineId && exampleFailureId === exampleBaselineId} onAnswered={()=>{void refresh().catch(reason=>setError(errorMessage(reason)));}} productionVersion={production?.id || data.workspace?.active_version} isReleased={released} badCases={data.badCases || []} onOpenBadCase={() => { location.hash = "evaluation"; }} onOpenCitation={setCitation} onOpenDocument={onOpenDocument} />}
     {(tab === "compare" || !pagesWarming) && <div hidden={tab !== "compare"}><SavedAnswerComparison questionId={questionId} data={data} onOpenCitation={setCitation}/></div>}
     {tab === "monitoring" && <>
-    <div className="monitoring-stats" aria-label="线上问答统计">{[["问答量",records.length],["中位耗时",latencies.length ? secondsText([...latencies].sort((a,b)=>a-b)[Math.floor((latencies.length-1)/2)]) : "未知"],["引用率",records.length ? `${Math.round(records.filter(row=>(monitoringCitationCount(row) || 0)>0).length/records.length*100)}%` : "未知"],["人工标注的 Bad Case 数",markedBadCases]].map(([label,value])=><div className="ui-card" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+    <div className="monitoring-stats" aria-label="线上问答统计">{[["问答量",records.length],["中位耗时",latencies.length ? secondsText([...latencies].sort((a,b)=>a-b)[Math.floor((latencies.length-1)/2)]) : "—"],["引用率",records.length ? `${Math.round(records.filter(row=>(monitoringCitationCount(row) || 0)>0).length/records.length*100)}%` : "—"],["人工标注的 Bad Case 数",markedBadCases]].map(([label,value])=><div className="ui-card" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
     <div className="monitoring-layout"><Section title={<IconLabel name="verify">线上问答记录</IconLabel>}>
       {error && <p className="error-notice" role="alert">{error}</p>}
       {!records.length && <p className="ui-body-muted feedback-empty">暂无线上问答记录。</p>}
@@ -140,14 +137,14 @@ export function VerificationPage({ data, onOpenDocument }: { data: any; onOpenCi
     </Section><section className="panel monitoring-next-inputs" aria-label="下一轮已知输入">
       <div className="section-head"><h2><IconLabel name="rounds">问题怎样回流</IconLabel></h2></div><ol className="monitoring-reflow"><li>人工标注线上问题并填写原因</li><li>作为线索进入考卷候选池</li><li>经过证据校验、探针实测和质检</li><li>人工确认红线后冻结新考卷</li><li>重新评测、优化、回归与发布审批</li></ol>
       <h3>本轮仍未修好的题</h3>
-      {remaining===null ? <p className="ui-body-muted">未修好题目未知</p> : remaining.length ? <ul className="monitoring-remaining">{remaining.map(id=><li key={id}><button className="text-button" onClick={()=>openRemaining(id)}><QuestionBadge id={shortQuestionId(id)} tone="open"/></button><span>{remainingReason(id)}</span></li>)}</ul> : <p className="ui-body-muted">暂无</p>}
+      {remaining===null ? <p className="ui-body-muted">未修好的题目未记录</p> : remaining.length ? <ul className="monitoring-remaining">{remaining.map(id=><li key={id}><button className="text-button" onClick={()=>openRemaining(id)}><QuestionBadge id={shortQuestionId(id)} tone="open"/></button><span>{remainingReason(id)}</span></li>)}</ul> : <p className="ui-body-muted">暂无</p>}
       <div className="monitoring-online-bad-cases"><h3>线上标记为 Bad Case 的题</h3>{markedEvents.length ? <ul>{markedEvents.map((event:any)=><li key={event.id}><button className="text-button monitoring-question" onClick={()=>{setEventDetail(event);setAssessmentReason("");}}><TruncatedText lines={2} hoverOnly>{event.question}</TruncatedText></button></li>)}</ul> : <p className="ui-body-muted">暂无</p>}</div>
       <p className="feedback-next-inputs">这些问题会作为下一轮受控优化的输入，仍要重新走评测、回归和三道 Gate。</p>
     </section></div></>}
     <ConfirmDialog open={agentConfirm} onOpenChange={setAgentConfirm} title="确认启动监控 Agent" busy={busy} onConfirm={() => { setAgentConfirm(false); void startAgent(); }}><p>将为所选反馈生成 Round 1 优化 Candidate，会调用模型并产生费用。</p><p>不会影响当前线上版本。</p></ConfirmDialog>
     <Drawer className="workbench-drawer" open={!!eventDetail} onOpenChange={open => !open && setEventDetail(null)} title="线上问答与来源"><div className="drawer-body story-details"><Section title="反馈结论"><p>{eventDetail?.localOnly ? "仅本机保存，未关联线上反馈记录" : eventDetail?.determinable ? eventDetail.bad_case ? "人工判定为 Bad Case，后续以关联 Trigger 为准" : "人工判定正常" : "等待人工判断，尚非已确认 Bad Case"}</p></Section><Section title="问题"><CaseAnswer text={eventDetail?.question || "未保存问题"}/></Section><Section title="实际回答"><CaseAnswer text={eventDetail?.answer || "未保存回答"} final={eventDetail?.metrics?.retrieval_trace?.final ?? []} onOpenCitation={setCitation}/></Section><Section title="版本与引用来源"><p>请求时版本：{productionName((data.versions || []).find((version:any)=>version.id===eventDetail?.source?.production_version_id))}</p><p>引用以保存检索记录为准；反馈记录未单独采集引用正文时，不推测来源。</p></Section>{eventDetail && !eventDetail.localOnly && <Section title="人工标注"><label>问题原因（必填）<textarea aria-label="Bad Case 原因" value={assessmentReason} onChange={e=>setAssessmentReason(e.target.value)} maxLength={2000}/></label><label>严重程度<select aria-label="标注严重程度" value={assessmentSeverity} onChange={e=>setAssessmentSeverity(e.target.value as 'ordinary'|'critical')}><option value="ordinary">一般</option><option value="critical">严重</option></select></label><button className="primary" disabled={busy || !assessmentReason.trim()} onClick={()=>void assess(eventDetail,true,assessmentSeverity)}>保存 Bad Case 标注</button>{error && <p role="alert">{error}</p>}</Section>}</div></Drawer>
     <Drawer className="workbench-drawer" open={contextDetail} onOpenChange={setContextDetail} title="监控触发与实验上下文"><div className="drawer-body"><Section title="反馈与实验上下文"><p>反馈状态：{trigger ? displayText(trigger.status) : "暂无反馈"}</p>{!linkedContext && contextId ? error ? <p role="alert">{error}</p> : <LoadingSkeleton label="正在读取关联上下文" /> : <p>关联优化：{linkedContext ? "已建立" : "尚未确认，未创建上下文"}</p>}{linkedContext && <><p>Baseline：{currentContext ? "当前 Baseline" : "历史上下文，只读"}</p><p>{linkedContext.status === "pending_agent" ? "待启动Round 1" : `Agent 状态：${displayText(linkedContext.status)} · Round ${linkedContext.result?.round ?? linkedContext.rounds?.at(-1)?.round ?? "未记录"}`}</p></>}</Section></div></Drawer>
-    <CitationViewer citation={citation} onClose={()=>setCitation(null)}/>
+    <CitationViewer citation={citation} onClose={()=>setCitation(null)} onOpenDocument={onOpenCitation}/>
   </PageShell>;
 }
 

@@ -2,7 +2,7 @@
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it} from 'vitest';
 import {buildEvolutionModel} from './ui/evolution/model';
-import {CompareTable} from './ui/pages3';
+import {CompareTable} from './components/CompareTable';
 import {questionSources} from './pages/FrozenQuestionDetails';
 import {StrategyPresentation} from './components/ProductDiagnostics';
 const make=(round:number,label:string,result:any={},reasoning:any={})=>({id:`exp-R${round}-${label}`,status:'evaluated',reasoning:{round,candidate_label:label,...reasoning},result:{evaluation_complete:true,total:50,...result}});

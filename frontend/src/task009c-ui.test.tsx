@@ -27,7 +27,7 @@ it('reads overview metrics from the selected saved evaluation, and never fabrica
  const text = document.querySelector('[aria-label="优化成果"]')?.textContent || '';
  expect(document.querySelector('.ui-ov-big .from')?.textContent).toBe('2'); expect(text).toContain('/ 3'); expect(text).toContain('95'); expect(text).toContain('8.4');
  await act(async () => root.render(<OverviewPage data={{ workspace: {}, overview: {} }} navigate={() => {}} />));
- expect(document.querySelector('[aria-label="优化成果"]')?.textContent).toContain('未知');
+ expect(document.querySelector('[aria-label="优化成果"]')?.textContent).toContain('—');
 });
 it('shows a plain failed-gate sentence and hides IDs in collapsed technical details', async () => {
  const run = { id: 'EVAL-internal', status: 'completed', created_at: '2026-11-01T12:00:00Z', dataset_version_id: 'GD-test', config: { generation_thinking: 'high' }, result: { judge_replay: { source_run_id: 'saved-source' }, bad_case_count: 1, gates: { passed: false, passed_count: 1, total: 2, gates: [{ metric: 'safe_rejection_rate', status: 'FAIL', actual: 87, threshold: 96, operator: '>=' }] } } };
@@ -79,7 +79,7 @@ it('uses an honest empty monitoring state and never invents records', async () =
  await mount(<VerificationPage data={{ monitoring: { events: [], triggers: [] } }} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
  await act(async () => [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Monitoring')!.click());
  expect(document.querySelector('.feedback-empty')?.textContent).toContain('暂无线上问答记录');
- expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('未修好题目未知');
+ expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('未修好的题目未记录');
  expect(document.querySelector('.monitoring-table')).toBeNull();
  expect((fetch as any).mock.calls.every(([, init]: any[]) => !init?.method || init.method === 'GET')).toBe(true);
 });
@@ -87,7 +87,7 @@ it('keeps old-policy Baseline numbers out of the current optimization cards', as
  const run = { id: 'old-run', status: 'completed', requires_policy_upgrade: true, result: { total: 50, bad_case_count: 7, gates: { passed_count: 10, total: 11 }, metrics: { latency_p50_seconds: 7.3 } } };
  await mount(<OverviewPage data={{ workspace: { requires_policy_upgrade: true }, overview: { latest_evaluation: run } }} navigate={() => {}} />);
  expect(document.querySelector('[aria-label="优化成果"]')?.textContent).not.toContain('7 道');
- expect(document.querySelector('[aria-label="优化成果"]')?.textContent).toContain('未知');
+ expect(document.querySelector('[aria-label="优化成果"]')?.textContent).toContain('—');
 });
 it('counts the frozen Golden paper instead of a newer unfinished work Run', async () => {
  const { KnowledgePage } = await import('./pages/KnowledgePage');

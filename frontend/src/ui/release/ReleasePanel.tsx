@@ -41,12 +41,12 @@ export function ReleasePanel({ online, candidate, changes, results, steps, canRe
         </div>
       </div>
 
-      <section className="release-diff"><h3>配置差异</h3>{changes.length?<table><thead><tr><th>当前配置</th><th>推荐配置</th></tr></thead><tbody>{changes.map(item=><tr key={item.key}><td>{item.label}：{item.from ?? '未知'}</td><td>{item.label}：{item.to}</td></tr>)}</tbody></table>:<p>无差异</p>}</section>
+      <section className="release-diff"><h3>配置差异</h3>{changes.length?<table><thead><tr><th>当前配置</th><th>推荐配置</th></tr></thead><tbody>{changes.map(item=><tr key={item.key}><td>{item.label}：{item.from ?? '—'}</td><td>{item.label}：{item.to}</td></tr>)}</tbody></table>:<p>无差异</p>}</section>
 
       {results && <div className="ui-rel-results">
         <div><span className="ui-rel-k"><IconLabel name="correct">答对</IconLabel></span><StatTransition from={results.correct.from} to={results.correct.to} unit={results.total == null ? undefined : ` / ${results.total}`} /></div>
-        <div><span className="ui-rel-k"><IconLabel name="bad">新增 Bad Case</IconLabel></span><b className="ui-num">{results.newBad ?? "未知"}</b></div>
-        <div><span className="ui-rel-k"><IconLabel name="gate">Hard Gate</IconLabel></span><b className="ui-num">{results.gates ? `${results.gates.passed} / ${results.gates.total}` : "未知"}</b></div>
+        <div><span className="ui-rel-k"><IconLabel name="bad">新增 Bad Case</IconLabel></span><b className="ui-num">{results.newBad ?? "—"}</b></div>
+        <div><span className="ui-rel-k"><IconLabel name="gate">Hard Gate</IconLabel></span><b className="ui-num">{results.gates ? `${results.gates.passed} / ${results.gates.total}` : "—"}</b></div>
         <div><span className="ui-rel-k"><IconLabel name="p99">P99</IconLabel></span><StatTransition from={results.p99.from} to={results.p99.to} unit=" 秒" better="lower" digits={1} /></div>
       </div>}
 

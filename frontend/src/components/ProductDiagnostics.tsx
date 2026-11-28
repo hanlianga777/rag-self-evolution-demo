@@ -9,7 +9,7 @@ import { HoverCard } from "../ui/HoverCard";
 import { thinkingLabel } from "./PipelineFields";
 import { DataTable } from "./DataTable";
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, EmptyState, Section, TableVerdict, TruncatedText } from './Primitives';
+import { Badge, EmptyState, Section, TableVerdict, TruncatedText } from '../ui/Primitives';
 import { Drawer } from './Dialog';
 import { businessDiagnosisRows, caseData, caseId, questionLabel } from './EvaluationDiagnosis';
 import { formatValue, parameterNames } from './PipelineFields';
@@ -84,16 +84,16 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
     const summary=judgePresentation(item,question),subfeature=view.subfeature || '记录缺失：子特征';
     const explanation=rootFaults?fault?.reason || '暂无根因依据':showJudgeReason?summary.text:subfeature;
     const critical=['致命','严重'].includes(fault?.severity ?? view.severity_label) || !rootFaults&&item.severity==='critical';
-    const severity=rootFaults?(severityOrder.includes(fault?.severity)?fault.severity:'待定位'):critical?'严重':view.severity_label?'一般':'未知';
+    const severity=rootFaults?(severityOrder.includes(fault?.severity)?fault.severity:'待定位'):critical?'严重':view.severity_label?'一般':'—';
     const detail=rootFaults?(fault?baselineFaultDetail(fault):'暂无细分'):Array.isArray(view.issue_tags)&&view.issue_tags.length
-     ?view.issue_tags.map((tag:Row)=>`${tag.layer}·${tag.label}`).join('；'):view.subfeature || '细分未知';
+     ?view.issue_tags.map((tag:Row)=>`${tag.layer}·${tag.label}`).join('；'):view.subfeature || '细分未记录';
     return <tr key={caseId(row)} role="button" tabIndex={0} onClick={()=>onSelect(row)} onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==='Enter' || event.key===' '){event.preventDefault();onSelect(row);}}}>
      <td className="id">{productQuestionLabel(row)}</td><td className="case-question"><TruncatedText lines={1}>{item.question || '记录缺失：问题原文'}</TruncatedText></td>
      <td>{classification.category}</td><td>{classification.negative}</td>
      <td>{rootFaults?displayText(fault?.question_type || question?.question_subtype || item.question_subtype || question?.raw?.question_subtype || '—'):classification.topic}</td>
      <td className="muted">{fault?.diagnosis_version
       ? baselineFaultTitle(fault)
-      : <>{rootFaults?baselineFaultLayer(fault || {}):view.diagnosis_category || '分类未知'}<small className="diagnosis-subtype">{detail}</small></>}</td>
+      : <>{rootFaults?baselineFaultLayer(fault || {}):view.diagnosis_category || '未分类'}<small className="diagnosis-subtype">{detail}</small></>}</td>
      <td onClick={event=>{if ((event.target as Element).closest('.ui-clamp[data-truncated="true"]')) event.stopPropagation();}}><HoverCard content={!rootFaults&&showJudgeReason?summary.detail:explanation}><span className="missing-point-summary" tabIndex={0}><ClampText lines={2} text={explanation}/>{!rootFaults&&showJudgeReason && (summary.missingCount ?? 0) > 1 && <span className="missing-points-count">等 {summary.missingCount} 条</span>}</span></HoverCard></td>
      <td><span className="severity-label"><i className={`severity-dot ${critical?'critical':'ordinary'}`}/>{severity}</span></td>
      <td><span className="ui-row-go"><Icon name="go" size={15}/></span></td>
@@ -125,7 +125,7 @@ export function ProductDiagnostics({diagnostics,judgeThinking,action}: {diagnost
  const maxMetrics=max?.metrics || {},highMetrics=high?.metrics || {};
  const maxCost=maxMetrics.average_estimated_cost,highCost=highMetrics.average_estimated_cost;
  return <>
-  {columns.length>0 && <Section title={`${comparisonTitle}${columns.length?`（同为 ${comparisonJudge || '未知档位'} 判分）`:''}`} action={<button className="secondary" onClick={()=>setOpen(true)}>查看对照</button>}><p>{columns.length?columns.map(column=>`${columnName(column)}：答对 ${column.metrics?.correct_count ?? '未采集'} · Hard Gate ${column.metrics?.gate_passed ?? '未知'}/${column.metrics?.gate_total ?? '未知'}`).join('｜'):comparison.note || '尚无可比较的回答档位记录；保存相同判分身份的评测后可查看对照。'}</p></Section>}
+  {columns.length>0 && <Section title={`${comparisonTitle}${columns.length?`（同为 ${comparisonJudge || '未记录档位'} 判分）`:''}`} action={<button className="secondary" onClick={()=>setOpen(true)}>查看对照</button>}><p>{columns.length?columns.map(column=>`${columnName(column)}：答对 ${column.metrics?.correct_count ?? '未采集'} · Hard Gate ${column.metrics?.gate_passed ?? '—'}/${column.metrics?.gate_total ?? '—'}`).join('｜'):comparison.note || '尚无可比较的回答档位记录；保存相同判分身份的评测后可查看对照。'}</p></Section>}
   <Section title={<IconLabel name="search">检索与用量</IconLabel>} action={action}><div className="product-objective-metrics">{[
    ['Recall@K',numeric(metrics.recall_at_k,'%'),'标准证据原文有多少进入最终前 K 条上下文；按可评估的正向题和消融题逐题取平均。'],
    ['Precision@K',numeric(metrics.precision_at_k,'%'),'最终上下文中，包含任一标准证据原文的条目占比；按可评估的正向题和消融题逐题取平均。'],

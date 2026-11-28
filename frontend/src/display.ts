@@ -9,7 +9,7 @@ export const vocabulary: Record<string, string> = {
 };
 
 const translations: Record<string, string> = {
-  "MET": "满足", "NOT_MET": "未满足", "UNKNOWN": "未知", "INVALID": "无效",
+  "MET": "满足", "NOT_MET": "未满足", "UNKNOWN": "—", "INVALID": "无效",
   "waiting": "等待中", "scheduled": "已安排", "paused": "已暂停", "stopping": "停止中", "stopped": "已停止",
   "parsed": "已解析", "indexed": "已索引", "parsing": "解析中", "indexing": "索引中",
   "pending_agent": "待启动 Agent", "human_confirmed": "已人工确认", "no_candidates": "未生成 Candidate",
@@ -110,19 +110,19 @@ export const gateEnglishNames: Record<string, string> = {
 };
 
 export const shortDate = (value?: string) => value && !Number.isNaN(Date.parse(value))
-  ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit" }).format(new Date(value)).replace("/", "-") : "日期未知";
+  ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit" }).format(new Date(value)).replace("/", "-") : "日期未记录";
 export function baselineName(run: any): string {
-  const level = pipelineValue(run?.config?.generation_thinking, "generation_thinking") ?? "档位未知";
+  const level = pipelineValue(run?.config?.generation_thinking, "generation_thinking") ?? "档位未记录";
   return `Baseline · ${level} · ${shortDate(run?.created_at)}`;
 }
 export function productionName(version: any): string {
-  return version ? "当前线上配置" : "版本未知";
+  return version ? "当前线上配置" : "版本未核实";
 }
 export function questionSource(row: any): string {
   const source = row?.raw?.source;
   if (source === "reviewed_csv_machine_checks") return "人工审核";
   if (source === "business_import") return "业务提供";
-  return row?.raw?.generation_run_id ? "AI 生成" : "来源未知";
+  return row?.raw?.generation_run_id ? "AI 生成" : "来源未记录";
 }
 
 // 2026-11-19 用户要求：Pipeline 参数统一用英文名（对齐 Colin / 扣子）
@@ -142,7 +142,7 @@ export function pipelineValue(value: unknown, key?: string): string | undefined 
 }
 
 export function localShortTime(value?: string): string {
-  if (!value || Number.isNaN(Date.parse(value))) return "时间未知";
+  if (!value || Number.isNaN(Date.parse(value))) return "时间未记录";
   const parts = new Intl.DateTimeFormat("en-CA", {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));
   const part = (name: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === name)?.value;
   return `${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`;

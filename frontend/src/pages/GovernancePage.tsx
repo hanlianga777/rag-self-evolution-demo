@@ -1,21 +1,19 @@
 import {qualityHelp,questionClassification} from '../components/QuestionClassification';
-import { pagePurpose } from "../helpText";
 import { usePageTab } from "../usePageTab";
 import { HoverCard } from "../ui/HoverCard";
-import { Icon, IconLabel, IconTile } from "../ui/icons";
-import { GoldenPipeline } from "../ui/pages3";
+import { Icon, IconLabel } from "../ui/icons";
+import { GoldenPipeline } from "../components/GoldenPipeline";
 import { readableSourceName } from "../components/ComparisonAnswer";
 import { DataTable } from "../components/DataTable";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiUrl, errorMessage, getJson, cachedJson, postJson } from "../api";
-import { LoadingSkeleton, CustomSelect, Section, ShortId, Status, Badge, TruncatedText } from "../components/Primitives";
+import { LoadingSkeleton, CustomSelect, Section, ShortId, Status, Badge, TruncatedText } from "../ui/Primitives";
 import { ConfirmDialog, Drawer } from "../components/Dialog";
 import { displayText, presentationText, isMachineQualified, localShortTime } from "../display";
 import { useOperation } from "../operation";
 import { BusinessImportPanel, CurrentCoveragePreview } from "./BusinessImportPanel";
 import { FrozenQuestionDetails, goldenQuality, questionSources } from "./FrozenQuestionDetails";
-import "./golden-workspace.css";
 import { CandidateWorkspace } from "./CandidateWorkspace";
 import { PricePauseNotice } from "../components/RuntimeSettings";
 
@@ -282,7 +280,7 @@ export function GovernancePage({ data }: { data: any }) {
 
   };
   const loadingWorkspace = !metadataLoaded || checkingSnapshot || !reanchorDetailsLoaded || !!workRun && !current.length && listing;
-  return <PageShell className={`page governance-page governance-${tab} ${!workRun && tab === "run" ? "is-empty" : ""}`} header={<div className="page-title"><div><h1><IconTile name="golden" />Golden Dataset</h1><p className="ui-kicker page-purpose">{pagePurpose.governance}</p></div></div>} tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
+  return <PageShell className={`page governance-page governance-${tab} ${!workRun && tab === "run" ? "is-empty" : ""}`} page="governance" tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
 
 {!loadingWorkspace && tab === "run" && <div className="header-actions page-data-actions">{!frozen && workRun?.status === "needs_regeneration" && <button className="primary" disabled={busy} onClick={() => setRegenerateConfirm(true)}>补齐失败题（{expectedCount - current.length}）</button>}</div>}
 {!loadingWorkspace && !frozen && tab === "run" && workRun?.status !== "needs_regeneration" && <div className="golden-new-run-actions"><label className="profile-selector"><CustomSelect ariaLabel="测试集 Profile" value={profile} onChange={value => setProfile(value as typeof profile)} options={profileOptions} /></label><button className="secondary" disabled={busy || running || qualityRunning} onClick={() => setNewRunConfirm(true)}>新建测试集</button></div>}
@@ -294,7 +292,7 @@ export function GovernancePage({ data }: { data: any }) {
       <PricePauseNotice pause={workRun?.artifacts?.hard_validation?.price_pause} target={workRun ? {generation_id:workRun.id} : undefined} onChanged={reload} />
       {workRun && (running || qualityRerun || ['failed','needs_regeneration','awaiting_review'].includes(workRun.status)) && <section className="generation-status" aria-label="考卷处理进度"><div className="run-summary">当前阶段：{stageName[workRun.status] || displayText(workRun.status)} · 已处理 {operationProgress?.processed_slots ?? 0} / {expectedCount}{progress?.slot ? ` · ${progress.slot}` : ''} · Probe {operationProgress?.probe_processed ?? 0} / {expectedCount} · QC {operationProgress?.qc_processed ?? 0} / {expectedCount}{progress?.qc_skipped ? ` · QC 跳过 ${progress.qc_skipped}` : ''}</div><div className="generation-progress" role="status">{operationProgress && <span>{operationProgress.phase_label} · 已处理 {operationProgress.phase_processed}/{operationProgress.phase_total} · {operationProgress.phase_percent}% · Round {operationProgress.refill_round}/{operationProgress.refill_max_rounds} · 剩余 {operationProgress.failed_count} 道 · Hard Valid {operationProgress.hard_valid_completed}/{operationProgress.hard_valid_total} · Probe {operationProgress.probe_processed}/{expectedCount} · QC {operationProgress.qc_processed}/{expectedCount}</span>}</div>{qualityRerun && <p>质量重跑：{displayText(qualityRerun.status)} · {qualityRerun.completed || 0} / {qualityRerun.total || expectedCount}</p>}</section>}
       <GoldenPipeline total={current.length} split={["positive", "ablation", "negative"].map(group => ({ label: displayText(group), count: current.filter(row => row.test_category === group).length }))} steps={[
-        { label: displayText("Coverage"), done: !!(gate1Snapshot || workRun?.artifacts?.coverage_plan?.length), value: topicCount != null ? `${topicCount} 个主题` : !workRun ? "待规划" : coverage === null ? <LoadingSkeleton label="正在读取覆盖主题" /> : "未知 个主题" },
+        { label: displayText("Coverage"), done: !!(gate1Snapshot || workRun?.artifacts?.coverage_plan?.length), value: topicCount != null ? `${topicCount} 个主题` : !workRun ? "待规划" : coverage === null ? <LoadingSkeleton label="正在读取覆盖主题" /> : "—" },
         { label: displayText("Question Generation"), done: current.length === expectedCount, value: `${current.length}/${expectedCount}` },
         { label: displayText("Hard Validation"), done: current.length === expectedCount, value: `${current.length}/${expectedCount}` },
         { label: "Probe", done: current.length === expectedCount && current.every(row => row.probe_status === "probe_passed"), value: reanchored ? `${current.filter(row => row.probe).length}/${expectedCount} 已记录` : `${current.filter(row => row.probe_status === "probe_passed").length}/${expectedCount}${current.some(row => row.probe_status === "needs_revision") ? " 待处理" : ""}` },
@@ -316,7 +314,7 @@ export function GovernancePage({ data }: { data: any }) {
 
     <Drawer showCloseFooter={false} open={historyOpen} onOpenChange={setHistoryOpen} title="Golden 历史版本"><div className="drawer-body snapshot-history">
       <Section title="Golden 版本"><div className="run-list">{historyVersions.map(version => <div key={version.id} className="snapshot-version-row" aria-current={version.id === historyVersion?.id ? "true" : undefined}>
-        <HoverCard content={version.id}><strong tabIndex={0}>第 {versionNumbers.get(version.id)} 版 · {localShortTime(version.created_at)} · {(version.snapshot?.question_ids || version.question_ids)?.length ?? "未知"} 题</strong></HoverCard>
+        <HoverCard content={version.id}><strong tabIndex={0}>第 {versionNumbers.get(version.id)} 版 · {localShortTime(version.created_at)} · {(version.snapshot?.question_ids || version.question_ids)?.length ?? "—"} 题</strong></HoverCard>
         <Status value={version.status} />{version.id === currentGolden?.id && <Badge tone="accent">当前使用</Badge>}
         <button className="secondary ui-action-sm" onClick={() => setHistoryId(version.id)}>查看</button>
       </div>)}{!historyVersions.length && <p className="muted">尚无 Golden 版本。</p>}</div></Section>
@@ -327,7 +325,7 @@ export function GovernancePage({ data }: { data: any }) {
       <Section title="历史 Candidate（未验证）"><section><h3 className="disclosure-heading">{historical.length} 道历史 {displayText("Candidate")}</h3><p className="muted">仅供追溯，不参与当前 Golden、Baseline 或发布判断。</p><QuestionTable rows={historical.length <= 200 ? historical : historical.slice(historyPage * 200, historyPage * 200 + 200)} onDetail={row => setSelectedId(row.id)} />{historical.length > 200 && <div className="history-pagination"><button className="secondary" disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>{historyPage + 1} / {Math.max(1, Math.ceil(historical.length / 200))}</span><button className="secondary" disabled={(historyPage + 1) * 200 >= historical.length} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}</section></Section>
     </div></Drawer>
     <Drawer showCloseFooter={false} guardEdits editDirty={candidateDirty} contentKey={candidateContentKey} open={!!selected} onOpenChange={open => { if (!open) { poolTicket.current++; setSelectedId(null); } }} title={selected ? `${selected.slot || "历史题"} · ${displayText(selected.test_category)}` : "候选题审核"} className={`candidate-workspace${frozen ? " frozen-question-workspace" : ""}`}>{detailStatus ? <div className="drawer-body">{detailStatus.startsWith("正在读取") ? <LoadingSkeleton label={detailStatus} /> : <p role="alert">{detailStatus}</p>}</div> : frozen ? selected ? <FrozenQuestionDetails row={selected} showSource={new Set(current.map(row => row.raw?.source)).size > 1} busy={busy} onRun={questionAction} /> : null : <CandidateWorkspace key={candidateContentKey} row={selected} peers={current} revision={revisions.find(item => item.question_ids?.includes(selected?.id))} rerunSlot={qualityRerun?.slots?.[selected?.slot]} busy={busy} readOnly={partial || !currentIds.includes(selected?.id || "")} readOnlyReason={!currentIds.includes(selected?.id || "") ? "来源候选题只读；匹配 Profile 与 覆盖规划 题位 后创建待审核副本。" : undefined} onRun={questionAction} onReview={reviewAction} onRefresh={refreshAfterMutation} operation={operation} onDirtyChange={setCandidateDirty} />}</Drawer>
-    <Drawer showCloseFooter={false} open={runErrorOpen} onOpenChange={setRunErrorOpen} title="题目处理情况"><div className="drawer-body"><Section title="哪些题未完成"><p>{errorSlot || '本次处理'} 尚未形成可供审核的题目，不能当作有效测试结果。</p></Section><Section title="卡在哪一步"><p>{stageName[qualityRerun?.slots?.[qualityRerun?.slot]?.failed_stage || qualityRerun?.stage || workRun?.artifacts?.hard_validation?.failed_stage || workRun?.status] || '处理阶段未知'}尚未通过。</p></Section><Section title="接下来怎么做"><p>回到题目列表补齐失败题；已完成的题目继续保留。</p></Section></div></Drawer>
+    <Drawer showCloseFooter={false} open={runErrorOpen} onOpenChange={setRunErrorOpen} title="题目处理情况"><div className="drawer-body"><Section title="哪些题未完成"><p>{errorSlot || '本次处理'} 尚未形成可供审核的题目，不能当作有效测试结果。</p></Section><Section title="卡在哪一步"><p>{stageName[qualityRerun?.slots?.[qualityRerun?.slot]?.failed_stage || qualityRerun?.stage || workRun?.artifacts?.hard_validation?.failed_stage || workRun?.status] || '处理阶段未核实'}尚未通过。</p></Section><Section title="接下来怎么做"><p>回到题目列表补齐失败题；已完成的题目继续保留。</p></Section></div></Drawer>
   </PageShell>;
 }
 

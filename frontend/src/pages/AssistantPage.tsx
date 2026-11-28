@@ -1,5 +1,5 @@
 import {answerLatency, secondsText} from "../components/chatPresentation";
-import { TruncatedText } from "../components/Primitives";
+import { TruncatedText } from "../ui/Primitives";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageCirclePlus, Send, Trash2 } from "lucide-react";

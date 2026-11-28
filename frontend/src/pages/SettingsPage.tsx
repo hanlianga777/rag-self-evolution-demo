@@ -1,15 +1,13 @@
-import { pagePurpose } from "../helpText";
-import { IconLabel, IconTile } from "../ui/icons";
+import { IconLabel } from "../ui/icons";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { errorMessage, postJson } from "../api";
-import { LoadingSkeleton, Badge, Section } from "../components/Primitives";
+import { LoadingSkeleton, Badge, Section, ParamChip } from "../ui/Primitives";
 import { pipelineCached, pipelineFetch, pipelineIdentity, invalidatePipeline } from "../pipelineCache";
 import { Drawer } from "../components/Dialog";
 import { formatValue, parameterNames, searchSpaceHelp, SearchSpaceTable } from "../components/PipelineFields";
 
 import { ParamGrid, type ParamGroup } from "../ui/settings/ParamGrid";
-import { ParamChip } from "../ui/Primitives";
 import { HoverCard } from "../ui/HoverCard";
 
 const settingsGroups: Record<string, string[]> = {
@@ -52,7 +50,7 @@ export function SettingsPage({ data }: { data: any }) {
     try { await postJson("/api/pipeline/draft", { config: discard ? null : draft, identity: pipeline.draft_identity }); invalidatePipeline(); const value = await pipelineFetch(identity); setRecord({ identity, value }); setDraft(startDraft(value)); }
     catch (reason) { setError(errorMessage(reason)); } finally { setBusy(false); }
   };
-  return <PageShell className="page settings-page" header={<div className="page-title"><div><h1><IconTile name="pipeline" />Pipeline 配置</h1><p className="ui-kicker page-purpose">{pagePurpose.settings}</p></div><button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button></div>}>
+  return <PageShell className="page settings-page" page="settings" actions={<button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button>}>
     {error && <p className="error-notice" role="alert">{error}</p>}
     {!pipeline && !error ? <LoadingSkeleton label="正在读取 Pipeline 配置" /> : <>
     <Section title={<IconLabel name="data">技术选型</IconLabel>} action={<Badge>固定</Badge>}><dl className="frozen-facts">{facts.filter(([, value]) => value != null && value !== "").map(([name, value]) => <div key={String(name)}><dt>{name}</dt><dd>{name === "索引" && /FAISS/i.test(String(value)) ? "FAISS 向量索引" : String(value)}</dd></div>)}</dl></Section>

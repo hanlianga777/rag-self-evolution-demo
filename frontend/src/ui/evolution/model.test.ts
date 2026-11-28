@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { buildEvolutionModel, paramValue, roundSummary } from "./model";
-import { sampleBaselineConfig, sampleExperiment } from "./fixture";
+import { sampleBaselineConfig, sampleExperiment } from "../../evolution-test-fixture";
 
 const GATE: Record<string, string> = { safe_rejection_rate: "安全拒答率", latency_p50_seconds: "P50", latency_p99_seconds: "P99" };
 const nameOf = (c: any) => c.reasoning?.candidate_label === "D" ? "Candidate D" : `Round ${c.reasoning?.round} · Candidate ${c.reasoning?.candidate_label}`;

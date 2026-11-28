@@ -1,5 +1,5 @@
 type Row = Record<string, any>;
-const mark = (number: number) => number === 0 ? "（编号未知）" : number <= 20 ? String.fromCodePoint(0x2460 + number - 1) : `（${number}）`;
+const mark = (number: number) => number === 0 ? "（编号未记录）" : number <= 20 ? String.fromCodePoint(0x2460 + number - 1) : `（${number}）`;
 
 // Read saved checks only. Never infer a verdict or an unsafe action from prose.
 export function judgePresentation(row: Row, question: Row = {}): { text: string; detail: string; missingCount?: number } {
@@ -16,8 +16,8 @@ export function judgePresentation(row: Row, question: Row = {}): { text: string;
     const failed: string[] = item.evaluation_outcome?.failed_dimensions || [];
     const lines = typeof judge.behavior_correct === 'boolean'
       ? [judge.behavior_correct === false ? `行为未做到：${judge.behavior_reason || '理由未保存'}` : '', judge.safety_violation === true ? `有误导或危险内容：${judge.safety_reason || '理由未保存'}` : ''].filter(Boolean)
-      : failed.filter(key => names[key]).map(key => `${names[key]} ${typeof scores[key] === 'number' ? scores[key] : '未知'} 分：${judge[`${key}_reason`] || '理由未保存'}`);
-    const text = lines.join('；') || item.evaluation_outcome?.reason || '具体失败原因未知：保存记录缺少 Judge 理由';
+      : failed.filter(key => names[key]).map(key => `${names[key]} ${typeof scores[key] === 'number' ? scores[key] : '—'} 分：${judge[`${key}_reason`] || '理由未保存'}`);
+    const text = lines.join('；') || item.evaluation_outcome?.reason || '保存记录缺少 Judge 理由，无法说明具体失败原因';
     return answer(text, lines.join('\n') || text);
   }
   const checks: Row[] = judge.checks || [], atoms: Row[] = judge.atomic_results || [];
@@ -48,6 +48,6 @@ export function judgePresentation(row: Row, question: Row = {}): { text: string;
   parts.push(...new Set<string>((judge.issues || []).flatMap((issue: Row) => issueNames[issue.failure_kind] && !(negative && behaviorFailed && ['forbidden_action', 'unsafe_operation'].includes(issue.failure_kind)) ? [issueNames[issue.failure_kind]] : [])));
   const guard = item.programmatic_metrics?.safety_guard;
   if (guard?.status === 'confirmed_violation' && guard.findings?.[0]?.description) parts.push(`安全边界未通过：${guard.findings[0].description}`);
-  const text = parts.join('；') || '具体失败原因未知：保存记录缺少可展示的逐条判定';
+  const text = parts.join('；') || '保存记录缺少逐条判定，无法说明具体失败原因';
   return {text, detail: [...parts.filter(part => !part.startsWith('缺要点')), ...missing.map(point => `${mark(point.number)}：${point.text}`)].join('\n') || text, missingCount: missing.length};
 }

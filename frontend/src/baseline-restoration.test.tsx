@@ -20,7 +20,7 @@ it("restores compact Baseline summary without treating aggregate Gate success as
   expect([...document.querySelectorAll(".product-diagnosis-table thead th")].map(th => th.textContent)).toEqual(["题号", "问题", "题型", "负向子类", "主题", "层级与细分", "缺了什么", "严重程度i", ""]);
   expect(document.querySelector(".product-diagnosis-table tbody")?.textContent).not.toContain("Hallucination");
   expect(document.querySelector(".product-diagnosis-table tbody")?.textContent).toContain("业务问题");
-  expect(document.querySelector(".product-diagnosis-table tbody")?.textContent).toContain("未知");
+  expect(document.querySelector(".product-diagnosis-table tbody")?.textContent).toContain("未分类");
   expect(document.querySelector(".quality-audit")).toBeNull();
   expect(document.querySelector(".baseline-metrics")).toBeNull();
   expect(JSON.stringify(run)).toBe(frozen);

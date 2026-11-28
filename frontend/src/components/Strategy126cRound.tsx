@@ -1,5 +1,5 @@
 import { DataTable } from './DataTable';
-import { Section } from './Primitives';
+import { Section } from '../ui/Primitives';
 import { schemeName, shortQuestionId } from './EvolutionStory';
 
 type Signal = { id: string; title: string; legal_actions?: Record<string, unknown> };

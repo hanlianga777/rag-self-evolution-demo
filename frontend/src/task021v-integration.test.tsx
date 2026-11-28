@@ -5,7 +5,7 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {EvaluationPage} from './pages/EvaluationPage';
 import {VersionsPage} from './pages/VersionsPage';
 import {EvolutionPage} from './pages/EvolutionPage';
-import {sampleExperiment,sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>;
 const baseline={id:'base',status:'completed',config:sampleBaselineConfig,result:{total:50,bad_case_count:6,gates:{passed:true,passed_count:11,total:11,gates:[{metric:'latency_p50_seconds',actual:16.676},{metric:'latency_p99_seconds',actual:42.24}]}},cases:[{question_id:'Q04',passed:false,diagnostic_view:{diagnosis_category:'生成层问题'}}],diagnostic_categories:[{label:'生成层问题'}],product_diagnostics:{objective_metrics:{stage_breakdown:[{stage:'generation',label:'Generation',total_ms:958000,share_percent:95.8},{stage:'vector_search',label:'Embedding Retrieval',total_ms:40000,share_percent:4},{stage:'bm25',label:'BM25',total_ms:2000,share_percent:.2}],recall_at_k:90,precision_at_k:80,mrr:.8,average_tokens:123}}};

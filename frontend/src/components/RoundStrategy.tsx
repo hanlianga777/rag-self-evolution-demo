@@ -87,7 +87,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
       {groups?.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="按层和细分类型查看错因">
         <table aria-label="错因分布表"><thead><tr><th scope="col">层</th><th scope="col">细分类型</th><th scope="col" className="num">题数</th><th scope="col">题号</th></tr></thead>
           <tbody>{groups.map((row, index) => <tr key={index}><td>{row.layer || notSaved}</td><td>{row.subtype || notSaved}</td>
-            <td className="num">{row.count ?? '未知'}</td><td>{questions(row.question_ids)}</td></tr>)}</tbody>
+            <td className="num">{row.count ?? '—'}</td><td>{questions(row.question_ids)}</td></tr>)}</tbody>
         </table>
       </div> : <p>{groups ? '已保存分布，本轮无错题' : notSaved}</p>}
     </section>
@@ -176,7 +176,7 @@ export function RoundConclusion({experiment,round}:{experiment:any;round:number|
       ['risk_hit_rate', '风险预测命中率']] as const).map(([key, label]) => {
       const metric = metrics[key];
       return <li key={key}>{label} {typeof metric?.rate === 'number'
-        ? `${(metric.rate * 100).toFixed(1)}%（${metric.hits}/${metric.total}）` : '未知'}</li>;
+        ? `${(metric.rate * 100).toFixed(1)}%（${metric.hits}/${metric.total}）` : '—'}</li>;
     })}
   </ul>}
   {plans.map((plan: any) => {
@@ -184,11 +184,11 @@ export function RoundConclusion({experiment,round}:{experiment:any;round:number|
     const reasoning = candidate?.reasoning;
     const predicted = reasoning?.predicted_fixed_question_ids
       ?? (round === 'D' ? reasoning?.changes?.flatMap((change: any) => change.target_question_ids || []) : undefined);
-    const prediction = `${plan.prediction_match_count ?? '未知'}/${Array.isArray(predicted) ? questionIds(predicted).length : '未知'}`;
+    const prediction = `${plan.prediction_match_count ?? '—'}/${Array.isArray(predicted) ? questionIds(predicted).length : '—'}`;
     const first = storyText(plan.conclusion).split(/。|\.(?=\s|$)/, 1)[0].trim();
     return <div className="round-conclusion-summary" key={plan.candidate_id}>
       <p><SummaryText text={`${schemeName(candidate,plan.candidate_id,false)}：预测中 ${prediction} · 修好 ${questions(plan.fixed_question_ids)} · 新错 ${questions(plan.new_failure_question_ids)}`}/></p>
-      <p><SummaryText text={`判断：${first || '未知'}`}/></p>
+      <p><SummaryText text={`判断：${first || '—'}`}/></p>
     </div>;
   })}
   <details className="agent-strategy-details"><summary>展开详细分析</summary><ol>
@@ -196,7 +196,7 @@ export function RoundConclusion({experiment,round}:{experiment:any;round:number|
     <li><strong>预测对账与参数判断</strong>{comparison ? <>
       {round === 'D' && <p>实际修好按 Winner 对比</p>}
       <PredictionComparison experiment={experiment} comparison={comparison}/>
-    </> : plans.map((plan:any)=><p key={plan.candidate_id}>{name(experiment,plan.candidate_id)}：预测吻合 {plan.prediction_match_count ?? '未知'} 题。{storyText(plan.unmatched_reason)} {storyText(plan.parameter_assessment)}</p>)}</li>
+    </> : plans.map((plan:any)=><p key={plan.candidate_id}>{name(experiment,plan.candidate_id)}：预测吻合 {plan.prediction_match_count ?? '—'} 题。{storyText(plan.unmatched_reason)} {storyText(plan.parameter_assessment)}</p>)}</li>
     <li><strong>带入下一轮的经验</strong>{saved.review.lessons?.map((lesson:string,i:number)=><p key={i}>{storyText(lesson)}</p>)}</li>
   </ol></details>
  </> : <p>等待 Agent 保存本轮结论。</p>}</section>;

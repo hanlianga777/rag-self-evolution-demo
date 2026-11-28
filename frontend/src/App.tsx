@@ -1,12 +1,12 @@
 import { mergeEvaluationProgress, hasEvaluationDetails } from "./evaluationProgress";
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ErrorInfo, type MouseEvent, type ReactNode } from "react";
 import { Bot, Menu } from "lucide-react";
 import { ICONS } from "./ui/icons";
 import { appDataVersion, identityKey, loadAppData } from "./api";
 import { onIdle, warmPageData, warmupRoute } from "./pageWarmup";
 import { PageWarmupContext } from "./preload";
 import { OverviewPage } from "./pages/OverviewPage";
-import { PageShell } from "./components/PageShell";
+import { PageShell, pageHeadings } from "./components/PageShell";
 import { useOperation } from "./operation";
 import type { AppData, Citation, Page } from "./types";
 
@@ -27,14 +27,14 @@ const SettingsPage = lazy(() => pageModules.settings().then(module => ({ default
 const VerificationPage = lazy(() => pageModules.verification().then(module => ({ default: module.VerificationPage })));
 const VersionsPage = lazy(() => pageModules.versions().then(module => ({ default: module.VersionsPage })));
 
-const navigation: { id: Page; label: string; icon: typeof ICONS.overview }[] = [
-  { id: "overview", label: "RAG 自进化概览", icon: ICONS.overview }, { id: "knowledge", label: "知识库", icon: ICONS.knowledge },
-  { id: "governance", label: "Golden Dataset", icon: ICONS.golden }, { id: "settings", label: "Pipeline 配置", icon: ICONS.pipeline },
-  { id: "evaluation", label: "Baseline", icon: ICONS.baseline }, { id: "evolution", label: "Agent 工作台", icon: ICONS.agent },
-  { id: "versions", label: "发布", icon: ICONS.release }, { id: "verification", label: "问答验证", icon: ICONS.verify },
+const navigationGroups: { label?: string; pages: Page[] }[] = [
+  { pages: ["overview"] },
+  { label: "准备", pages: ["knowledge", "governance", "settings"] },
+  { label: "评测与优化", pages: ["evaluation", "evolution"] },
+  { label: "发布与验证", pages: ["versions", "verification"] },
 ];
-const items = navigation;
-const pageFromHash = (): Page => items.find(item => `#${item.id}` === location.hash.split("?")[0])?.id || "overview";
+const pagesInNav = navigationGroups.flatMap(group => group.pages);
+const pageFromHash = (): Page => pagesInNav.find(page => `#${page}` === location.hash.split("?")[0]) || "overview";
 
 export default function App() {
   const [pages, setPages] = useState<Partial<Record<Page, AppData>>>({}); const [error, setError] = useState(""); const [page, setPage] = useState<Page>(pageFromHash);
@@ -99,11 +99,38 @@ export default function App() {
     });
     return () => { cancelled = true; cancelIdle(); };
   }, [workspaceIdentity, prefetch]);
-  const navigate = (next: Page) => { void prefetch(next); if (location.hash !== `#${next}`) location.hash = next; setPage(next); setMenuOpen(false); };
-  const openCitation = (citation: Citation) => { setOpenedDocument({ citation }); navigate("knowledge"); };
-  const skeleton = <PageShell className="page page-loading" header={<div className="page-title"><h1>{navigation.find(item=>item.id===page)?.label}</h1></div>}><div className="golden-skeleton" role="status" aria-label="正在加载页面内容">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div></PageShell>;
+  const navigate = (next: Page) => {
+    void prefetch(next);
+    if (location.hash !== `#${next}`) {
+      const oldURL = location.href;
+      history.pushState(null, "", `#${next}`);
+      // pushState updates the URL without emitting the event used by pages and tabs.
+      window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: location.href }));
+    }
+    setMenuOpen(false);
+  };
+  const openCitation = (citation: Citation) => { setOpenedDocument({ name: citation.document, citation }); navigate("knowledge"); };
+  const skeleton = <PageShell className="page page-loading" page={page}><div className="golden-skeleton" role="status" aria-label="正在加载页面内容">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div></PageShell>;
   const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : page === "knowledge" ? <KnowledgePage data={data} onChanged={refresh} openedDocument={openedDocument} onOpenedDocument={() => setOpenedDocument(undefined)} /> : page === "governance" ? <GovernancePage data={data} /> : page === "evaluation" ? <EvaluationPage data={data} navigate={navigate} /> : page === "evolution" ? <EvolutionPage data={data} /> : page === "versions" ? <VersionsPage data={data} /> : page === "verification" ? <VerificationPage data={data} onOpenCitation={openCitation} onOpenDocument={name => { setOpenedDocument({ name }); navigate("knowledge"); }} /> : <SettingsPage data={data} />;
-  return <PageWarmupContext.Provider value={pagesWarming}><div className="app-shell"><a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>跳转到主内容</a><aside><div className="brand"><Bot size={21} aria-hidden="true" /><span>RAG Evolution</span></div><nav aria-label="主导航">{navigation.map(item => <NavigationLink key={item.id} item={item} page={page} navigate={navigate} prefetch={prefetch} />)}</nav></aside><main id="main-content" className="main" tabIndex={-1}><button className="secondary mobile-menu" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={16} aria-hidden="true" />菜单</button>{menuOpen && <nav id="mobile-navigation" className="mobile-navigation" aria-label="移动导航">{items.map(item => <a key={item.id} href={`#${item.id}`} aria-current={page === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{item.label}</a>)}</nav>}{data && error && <p className="error-notice" role="alert">{error}<button onClick={() => void refresh()}>重试</button></p>}<PageErrorBoundary key={`${page}:${identityKey(data?.workspace)}`}><Suspense fallback={skeleton}>{content}</Suspense></PageErrorBoundary></main></div></PageWarmupContext.Provider>;
+  const links = navigationGroups.map(({ label, pages }) => <div className="navigation-group" key={pages[0]} role={label ? "group" : undefined} aria-label={label}>
+    {label && <div className="navigation-group-title" aria-hidden="true">{label}</div>}
+    {pages.map(target => <NavigationLink key={target} target={target} page={page} navigate={navigate} prefetch={prefetch} />)}
+  </div>);
+  return <PageWarmupContext.Provider value={pagesWarming}>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>跳转到主内容</a>
+      <aside>
+        <div className="brand"><Bot size={21} aria-hidden="true" /><span>RAG Evolution</span></div>
+        <nav aria-label="主导航">{links}</nav>
+      </aside>
+      <main id="main-content" className="main" tabIndex={-1}>
+        <button className="secondary mobile-menu" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={16} aria-hidden="true" />菜单</button>
+        {menuOpen && <nav id="mobile-navigation" className="mobile-navigation" aria-label="移动导航">{links}</nav>}
+        {data && error && <p className="error-notice" role="alert">{error}<button onClick={() => void refresh()}>重试</button></p>}
+        <PageErrorBoundary key={`${page}:${identityKey(data?.workspace)}`}><Suspense fallback={skeleton}>{content}</Suspense></PageErrorBoundary>
+      </main>
+    </div>
+  </PageWarmupContext.Provider>;
 }
 
 export class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -116,7 +143,15 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, { erro
   }
 }
 
-function NavigationLink({ item, page, navigate, prefetch }: { item: { id: Page; label: string; icon: typeof ICONS.overview }; page: Page; navigate: (page: Page) => void; prefetch: (page: Page) => Promise<unknown> }) {
-  const Icon = item.icon;
-  return <a href={`#${item.id}`} className={page === item.id ? "active" : ""} aria-current={page === item.id ? "page" : undefined} onMouseEnter={()=>void prefetch(item.id)} onFocus={()=>void prefetch(item.id)} onClick={() => navigate(item.id)}><Icon size={17} strokeWidth={1.75} aria-hidden="true" focusable="false" />{item.label}</a>;
+function NavigationLink({ target, page, navigate, prefetch }: { target: Page; page: Page; navigate: (page: Page) => void; prefetch: (page: Page) => Promise<unknown> }) {
+  const { icon, title } = pageHeadings[target];
+  const Icon = ICONS[icon];
+  const activate = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(target);
+  };
+  return <a href={`#${target}`} className={page === target ? "active" : undefined} aria-current={page === target ? "page" : undefined} onMouseEnter={() => void prefetch(target)} onFocus={() => void prefetch(target)} onClick={activate}>
+    <Icon size={17} strokeWidth={1.75} aria-hidden="true" focusable="false" />{title}
+  </a>;
 }

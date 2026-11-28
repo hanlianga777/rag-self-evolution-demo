@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { CustomSelect } from "./components/Primitives";
+import { CustomSelect } from "./ui/Primitives";
 let root: Root;
 afterEach(async () => { if (root) await act(async () => root.unmount()); document.body.innerHTML = ""; });
 it("closes a select inside a label without default label activation reopening it", async () => {

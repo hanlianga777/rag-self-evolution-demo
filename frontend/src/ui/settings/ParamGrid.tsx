@@ -1,6 +1,5 @@
 import { HoverCard } from "../HoverCard";
 import { Icon, IconLabel, type IconName } from "../icons";
-import "../extra.css";
 
 /**
  * Pipeline 配置 → Agent 可调参数，紧凑版。

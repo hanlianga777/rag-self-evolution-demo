@@ -1,0 +1,167 @@
+/* 027e: saved Agent results and one selected evolution round. */
+.evolution-page .agent-overview { display:grid; gap:12px; margin:0; }
+.agent-overview-result { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:18px 22px; }
+.evolution-page .agent-overview .agent-overview-result h2 { margin:0 0 10px; font-size:25px; }
+.agent-overview-result p { display:flex; flex-wrap:wrap; gap:18px; margin:0; font-size:13px; color:var(--ui-ink-2); }
+.agent-overview-result .ui-agent-stats { display:grid; grid-template-columns:repeat(3,auto); gap:22px; padding:0; margin:0; background:transparent; box-shadow:none; border:0; }
+.agent-overview-result .ui-agent-stats .wide { grid-column:1 / -1; max-width:440px; font-size:12px; }
+.agent-overview-result.released .ui-agent-stats .wide { display:none; }
+.agent-case-destinations h3 small { font-size:12px; font-weight:400; color:var(--ui-muted); margin-left:8px; }
+.agent-overview-params, .agent-overview-rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.agent-overview-params article { padding:14px 18px; }
+.agent-overview-params strong { font-size:15px; }
+.agent-overview-params small { display:block; margin-top:7px; font-size:12px; color:var(--ui-muted); }
+.agent-overview-rules article { padding:14px 18px; }
+.agent-overview h3 { font-size:14px; margin:0 0 8px; }
+.agent-overview-rules p { font-size:12.5px; line-height:1.65; color:var(--ui-ink-2); margin:0; }
+.agent-case-destinations { padding:14px 18px 6px; min-width:0; }
+.agent-case-destinations table { table-layout:fixed; width:100%; }
+.agent-case-destinations th:nth-child(1) { width:8%; }
+.agent-case-destinations th:nth-child(2) { width:11%; }
+.agent-case-destinations th:nth-child(3) { width:39%; }
+.agent-case-destinations th:nth-child(4) { width:24%; }
+.evolution-page .agent-case-destinations td { padding-top:7px; padding-bottom:7px; font-size:12.5px; }
+.agent-case-destinations tr[role=button] { cursor:pointer; }
+.agent-case-destinations tr[role=button]:focus-visible { outline:2px solid var(--ui-accent); outline-offset:-2px; }
+.evolution-page .route-timeline > .ui-evo { display:grid; gap:16px; }
+.route-timeline .route-round-switch { margin:0; }
+.route-timeline .ui-evo-round { display:block; }
+.route-timeline .ui-evo-rail { display:none; }
+.route-timeline .ui-evo-body { padding-bottom:0; }
+.agent-round-strategy, .agent-design-intent { border:1.5px solid var(--ui-accent); border-radius:14px; background:var(--ui-accent-tint); padding:14px 16px; }
+.agent-round-strategy { margin-bottom:16px; }
+.agent-round-strategy h3 { margin:0 0 8px; font-size:15px; }
+.agent-round-strategy p { margin:6px 0 0; font-size:13px; line-height:1.7; color:var(--ui-ink-2); }
+.agent-design-intent { font-size:13px; line-height:1.7; }
+.agent-design-intent strong { font-size:12px; color:var(--ui-accent); }
+.agent-design-intent p { margin:4px 0 0; }
+.route-timeline .ui-evo-card { display:grid; grid-row:span 8; grid-template-rows:subgrid; gap:12px; }
+.route-timeline .ui-evo-facts { display:grid; grid-row:span 3; grid-template-rows:subgrid; grid-template-columns:92px minmax(0,1fr); }
+.route-timeline .ui-evo-card-foot { flex-wrap:wrap; }
+@media (max-width:900px) {
+  .agent-overview-result { align-items:flex-start; flex-direction:column; }
+  .agent-overview-params, .agent-overview-rules, .route-timeline .ui-evo-cards { grid-template-columns:1fr; }
+  .route-timeline .ui-evo-card, .route-timeline .ui-evo-facts { grid-row:auto; grid-template-rows:none; }
+  .agent-case-destinations { overflow-x:auto; }
+  .agent-case-destinations table { min-width:700px; }
+}
+
+/* 027f: D evidence cards and a conclusion-first regression review. */
+.evolution-page.page-shell .d-timeline { background:transparent; box-shadow:none; padding:0; border:0; }
+.evolution-page .d-story { display:grid; gap:16px; }
+.evolution-page .d-timeline .d-story .ui-card { padding:18px 20px; margin:0; background:var(--ui-surface); border:1px solid var(--ui-rule); border-radius:var(--ui-r-card); box-shadow:none; }
+.evolution-page .d-story h3 { margin:0 0 12px; font-size:16px; }
+.evolution-page .d-story .d-agent-prediction { margin:14px 0 0; padding:12px 16px; }
+.evolution-page .d-agent-prediction h3 { margin-bottom:6px; font-size:14px; }
+.evolution-page .d-agent-prediction p { margin:0; line-height:1.7; }
+.evolution-page .d-result-story { gap:16px; margin:0; }
+.evolution-page .d-result-story > .ui-card-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch; }
+.evolution-page .d-result-story > .ui-card-row > .ui-card { padding:18px 20px; }
+.evolution-page .d-result-story table { table-layout:fixed; width:100%; }
+.evolution-page .d-result-story :is(th,td) { white-space:normal; overflow-wrap:anywhere; vertical-align:top; }
+.evolution-page .d-result-story th:first-child { width:32%; }
+.evolution-page .d-result-story :is(th,td):not(:first-child) { width:34%; }
+.evolution-page .d-result-story .story-quality { margin-top:0; }
+.evolution-page .d-result-predictions > p { font-size:12px; }
+.evolution-page .d-issue-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.evolution-page .d-issue-grid > article { background:var(--ui-surface); border:1px solid var(--ui-rule); border-radius:12px; padding:14px 16px; min-width:0; }
+.evolution-page .d-issue-grid h4 { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin:0 0 10px; }
+.evolution-page .d-issue-grid p { font-size:13px; line-height:1.75; color:var(--ui-ink-2); }
+.evolution-page .d-issue-grid:has(.d-side-effects) { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
+.evolution-page .d-unresolved-card { display:flex; flex-direction:column; }
+.evolution-page .d-ranking { margin-top:auto; padding-top:16px; }
+.evolution-page .d-rank-labels { display:flex; justify-content:space-between; font-size:12px; color:var(--ui-muted); margin-bottom:10px; }
+.evolution-page .d-rank-bar { position:relative; height:7px; background:var(--ui-rule-2); border-radius:4px; }
+.evolution-page .d-rank-bar i { display:block; height:100%; background:var(--ui-accent-tint); border-radius:4px 0 0 4px; }
+.evolution-page .d-rank-bar b { position:absolute; top:-4px; height:15px; border-left:2px solid var(--ui-accent); }
+.evolution-page .d-rank-bar em { position:absolute; top:-2px; width:11px; height:11px; border-radius:50%; background:var(--ui-ink-2); transform:translateX(-50%); }
+.evolution-page .d-story-footer { display:flex; justify-content:flex-end; align-items:center; gap:10px; padding:16px 0 0; margin-top:16px; border-top:1px solid var(--ui-rule-2); }
+.evolution-page .candidate-card-footer { justify-content:space-between; flex-wrap:wrap; }
+.evolution-page .candidate-card-footer .secondary.small { font-size:12px; padding:7px 9px; min-height:32px; white-space:nowrap; }
+.evolution-page .ui-ct-more { display:flex; margin:12px 0 0 auto; padding:8px 12px; background:var(--ui-surface); }
+.evolution-page .ui-ct { overflow:visible; }
+.evolution-page .ui-ct th, .evolution-page .ui-ct td { overflow-wrap:anywhere; white-space:normal; }
+.evolution-page .ui-fin { gap:14px; }
+.evolution-page .ui-fin-top { display:grid; grid-template-columns:1fr auto; gap:10px 18px; padding:18px 20px; }
+.evolution-page .ui-fin-top > div { display:contents; }
+.evolution-page .ui-fin-top .ui-rel-k { grid-column:1 / -1; }
+.evolution-page.page-shell .ui-fin-top h2 { grid-column:1 / -1; margin:0; font-size:24px; line-height:1.4; }
+.evolution-page .ui-fin-reason { grid-column:1 / -1; max-width:none; font-size:13px; line-height:1.65; }
+.evolution-page .ui-fin-top > button { grid-column:2; justify-self:end; }
+.evolution-page .regression-check { margin:0; padding:14px 20px; }
+.evolution-page .regression-check .section-head { margin-bottom:8px; }
+.evolution-page .regression-check h2 { font-size:16px; }
+.evolution-page .regression-summary-table table { width:100%; table-layout:fixed; }
+.evolution-page .regression-summary-table :is(th,td) { height:31px; padding:5px 10px; font-size:12px; line-height:1.4; }
+.evolution-page .regression-summary-table tr.qualified td { background:var(--ui-accent-tint); }
+.evolution-page .regression-candidate { border:0; box-shadow:none; background:transparent; padding:0; margin:0; font:inherit; font-weight:600; color:var(--ui-ink); }
+.evolution-page .regression-candidate:hover { color:var(--ui-accent); }
+.evolution-page .regression-check .regression-limit-note { font-size:12px; color:var(--ui-muted); margin:8px 0 0; line-height:1.5; }
+.evolution-page .candidate-rejections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; }
+.evolution-page .candidate-rejections > button { display:grid; grid-template-columns:50px 1fr 14px; gap:10px; padding:12px 0; border:0; border-top:1px solid var(--ui-rule-2); border-radius:0; box-shadow:none; background:transparent; text-align:left; font-size:13px; line-height:1.6; }
+.evolution-page .candidate-rejections > button > span { color:var(--ui-ink-2); font-weight:400; }
+.evolution-page .candidate-rejections > button:hover { background:var(--ui-page); }
+@media(max-width:900px) {
+  .evolution-page .d-result-story > .ui-card-row, .evolution-page .d-issue-grid, .evolution-page .d-issue-grid:has(.d-side-effects), .evolution-page .candidate-rejections { grid-template-columns:1fr; }
+}
+.evolution-page .ui-fin-compare > button { display:flex; margin:12px 0 8px auto; }
+.evolution-page .ui-ct { overflow-anchor:none; }
+
+@media (min-width:1101px) and (min-height:720px) {
+ .evolution-page:has(.agent-overview) .page-content { display:flex; flex-direction:column; padding-bottom:16px; }
+ .evolution-page .agent-overview { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
+ .evolution-page .agent-overview > section:not(.agent-case-destinations) { flex:none; }
+ .evolution-page .agent-case-destinations { flex:1; min-height:0; display:flex; flex-direction:column; }
+ .evolution-page .agent-case-destinations .table-scroll { flex:1; min-height:0; overflow:auto; max-height:none; }
+ .evolution-page .agent-overview-result { padding:12px 18px; }
+ .evolution-page .agent-overview .agent-overview-result h2 { margin-bottom:4px; }
+ .evolution-page .agent-overview-params article { padding-top:12px; padding-bottom:12px; }
+ .evolution-page .agent-overview-rules article { padding-top:10px; padding-bottom:10px; }
+ .evolution-page .agent-case-destinations td { padding-top:6px; padding-bottom:6px; }
+}
+
+.agent-secondary-actions:empty, .page-data-actions:empty { display:none; }
+.page-data-actions { margin-bottom:12px; }
+.route-timeline { display:grid; }
+.route-timeline > .ui-evo { display:contents; }
+.route-timeline .ui-evo-start { grid-area:1 / 1; padding-right:320px; margin-bottom:12px; }
+
+.route-timeline .ui-evo-round { grid-column:1; }
+.prediction-summary { line-height:1.6; }
+.d-result-causes { padding:0 18px; }
+.d-result-causes > summary { min-height:42px; margin:0; }
+.d-story-footer { display:flex; justify-content:flex-end; align-items:baseline; gap:18px; }
+.d-story-footer > details { border:0; margin:0; min-width:0; }
+.d-story-footer > button { flex:none; }
+
+@media (max-width:900px) {
+  .route-timeline .ui-evo-start { padding-right:20px; }
+}
+
+.evolution-page .d-timeline .ui-card,
+.evolution-page .page-content > .panel:has(.candidate-cards) { background:transparent; border:0; box-shadow:none; }
+
+.evolution-page .page-content > .panel:has(.candidate-cards) { padding:0; }
+
+/* 026a: saved outcomes remain quiet until their evidence is available. */
+.d-protected-skeleton { display:block; width:80%; height:12px; border-radius:4px; background:var(--ui-rule); }
+
+.evolution-page .d-result-story > .ui-card-row > .ui-card { padding-bottom:0; }
+.evolution-page .d-result-story > .d-result-causes { margin:0; }
+.evolution-page .d-result-story .story-quality { margin-bottom:0; }
+
+.route-round-switch {position:sticky;top:0;z-index:5;background:var(--ui-surface);padding:12px 0;border-bottom:1px solid var(--ui-rule);}
+
+.evolution-page .route-timeline {overflow:visible;flex:none;}
+.agent-round-strategy ol,.agent-round-conclusion ol {padding-left:24px;line-height:1.8;}
+.agent-round-strategy article + article {margin-top:16px;}
+.agent-round-conclusion {margin:18px 0;}
+.agent-overview .agent-overview-rules {display:block;}
+.plain-parameter-diff {display:block;margin:14px 0;}
+.plain-parameter-diff > div {display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--ui-rule);}
+.plain-parameter-diff dd {margin:0;}
+.ui-evo-params.plain-parameter-diff > div {display:block;font-size:12px;}
+
+.ui-evo-cards > .ui-evo-card {cursor:default;}
+.ui-evo-cards > .ui-evo-card {height:100%;margin:0;}
+.evolution-page .ui-evo-cards {align-items:stretch;}

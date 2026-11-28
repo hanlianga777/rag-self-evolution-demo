@@ -28,6 +28,7 @@ it('formats only traceable amounts as yuan without changing the saved record', (
  const cost = {status:'estimated', amount:0.115, currency:'USD', price_snapshot:{currency:'USD'}, calls:[{}]};
  const saved = JSON.stringify(cost);
  expect(estimatedCostText({cost_estimation:cost})).toBe('¥ 0.83');
+ expect(estimatedCostText({cost_estimation:{...cost, amount:0.00045}})).toBe('¥ 0.0032');
  expect(billedCostText({token_cost:0.115,token_cost_currency:'USD',token_cost_status:'MEASURED',token_cost_source:'provider_billing'})).toContain('¥ 0.83');
  expect(estimatedCostText({cost_estimation:{...cost, currency:'EUR',price_snapshot:{currency:'EUR'}}})).toBeNull();
  expect(JSON.stringify(cost)).toBe(saved);

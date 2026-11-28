@@ -1,6 +1,5 @@
 import { ClampText } from "../ClampText";
 import { IconLabel, type IconName } from "../icons";
-import "../extra.css";
 
 /**
  * Baseline →「Bad Case 诊断」顶部：四类归因卡片（检索层 / 生成层 / 安全边界 / 性能），同时充当筛选。

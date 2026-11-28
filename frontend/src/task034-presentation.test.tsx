@@ -44,7 +44,7 @@ it('aligns every atomic requirement to its own Child retrieval path, retaining u
  await render(<AnswerEvidence row={row} question={question}/>);
  expect(document.querySelectorAll('.answer-evidence li')).toHaveLength(3);
  expect(document.querySelectorAll('.point-path')).toHaveLength(3);
- expect(document.body.textContent).toContain('交给模型：未知');
+ expect(document.body.textContent).toContain('交给模型：—');
  expect(JSON.stringify(row)).toBe(before);
 });
 
@@ -55,7 +55,7 @@ it('keeps new-experiment D in four causal sections and never invents post-run re
  await render(<DStory experiment={experiment} evaluation={{config:{top_k:4}}}/>);
  expect([...document.querySelectorAll('.d-story section > h3')].map(n=>n.textContent)).toEqual(['合并了什么','事先预测','事后对账','结论']);
  expect(document.body.textContent).toContain('预计修好 Q29');
- expect(document.body.textContent).toContain('评测尚未完成，实际结果未知。');
+ expect(document.body.textContent).toContain('评测尚未完成。');
  expect(document.body.textContent).not.toContain('实际修好 Q29');
  expect(document.querySelector('details,summary,.technical-record')).toBeNull();
  expect(JSON.stringify(experiment)).toBe(before);
@@ -64,7 +64,7 @@ it('keeps new-experiment D in four causal sections and never invents post-run re
 it('does not turn an unknown atomic verdict into a missing answer point',async()=>{
  const {AnswerEvidence}=await import('./components/AnswerEvidence');
  await render(<AnswerEvidence row={{judge_result:{atomic_results:[{atomic_id:'Q01-R1',state:'UNKNOWN'}]}}} question={{business_requirements:{required_checks:[{id:'Q01-R1',requirement:'先停止设备'}]}}}/>);
- expect(document.querySelector('.answer-evidence li')?.textContent).toContain('判定未知');
+ expect(document.querySelector('.answer-evidence li')?.textContent).toContain('未判定');
  expect(document.querySelector('.answer-evidence li')?.textContent).not.toContain('没答到');
  expect(document.querySelectorAll('.point-path')).toHaveLength(1);
 });

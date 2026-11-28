@@ -1,6 +1,5 @@
 import { Icon, type IconName } from "../icons";
 import { Band, C, Defs, Figure, Node, Tag, Wire } from "./svgkit";
-import "./architecture.css";
 
 /**
  * 概览 →「业务架构」（11-14 第三版，总指挥编写）。

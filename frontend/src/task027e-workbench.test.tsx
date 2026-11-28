@@ -3,7 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {EvolutionPage} from './pages/EvolutionPage';
-import {sampleExperiment,sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>,data:any;
 beforeEach(()=>{
@@ -38,7 +38,7 @@ it.each(['overview','route','comparison','review'])('keeps %s deep links',async(
 it('does not invent release, repairs, parameter sources or design intent when evidence is missing',async()=>{
  data.overview={};delete data.optimization.candidates[0].result.all_fixed_question_ids;data.optimization.candidates[0].result.evaluation_complete=false;delete data.optimization.candidates[0].reasoning.winner_id;delete data.optimization.candidates[0].reasoning.changes;
  delete data.optimization.result.report_confirmation;delete data.optimization.candidates[1].reasoning.hypothesis;
- await mount();expect(document.querySelector('.agent-overview')?.textContent).not.toContain('推荐并已发布');expect(document.querySelector('.agent-case-destinations')).toBeNull();expect(document.querySelector('.agent-overview')?.textContent).toContain('未知');
+ await mount();expect(document.querySelector('.agent-overview')?.textContent).not.toContain('推荐并已发布');expect(document.querySelector('.agent-case-destinations')).toBeNull();expect(document.querySelector('.agent-overview')?.textContent).toContain('—');
  expect(document.querySelector('.agent-overview-params .ui-param')).toBeNull();
  await click('进化路线');expect(document.querySelector('.candidate-card-body')?.textContent).toContain('这一轮A的保存思路。');
 });

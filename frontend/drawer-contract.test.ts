@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 
 it("all Drawers share the Candidate width and Search Space keeps wrapping without table overflow", async () => {
   const { readFileSync } = await import('node:fs');
-  const css = readFileSync('src/styles.css', 'utf8');
+  const tokens = readFileSync('src/ui/tokens.css', 'utf8');
+  const css = tokens + readFileSync('src/styles.css', 'utf8');
   expect(css).toMatch(/--drawer-width:\s*800px/);
   expect(css).not.toMatch(/--drawer-(standard|wide)-width/);
   expect(css).not.toMatch(/width:\s*(1080px|82vw)/);

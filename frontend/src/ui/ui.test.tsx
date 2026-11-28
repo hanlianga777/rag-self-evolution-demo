@@ -122,3 +122,11 @@ it("computeFloatPosition flips above and stays inside the viewport", () => {
   expect(pos.left).toBe(1440 - 12 - 400);
   expect(formatDuration(754000)).toBe("12 分 34 秒");
 });
+
+it("StatTransition keeps a recorded zero and leaves the missing side without an arrow", async () => {
+  await render(<StatTransition from={0} to={null} unit=" 秒" delta />);
+  expect(document.querySelector(".ui-transition .from")?.textContent).toBe("0");
+  expect(document.querySelector(".ui-transition .transition-missing")?.textContent).toBe("—");
+  expect(document.querySelector(".ui-transition .arrow")).toBeNull();
+  expect(document.querySelector(".ui-delta")).toBeNull();
+});

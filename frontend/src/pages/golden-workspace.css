@@ -71,3 +71,22 @@
 .governance-page .ui-gp-steps .gate strong { color:var(--ui-accent); font-size:11.5px; white-space:nowrap; }
 .governance-page .ui-gp-steps .gate small { color:var(--ui-ink); font-size:12.5px; white-space:nowrap; }
 .governance-page :is(.review-table,.candidate-pool-scroll) .badge { padding:0 6px; line-height:18px; vertical-align:middle; }
+
+@media (min-width:1101px) and (min-height:720px) {
+ .governance-page.governance-import .page-content { display:flex; flex-direction:column; padding-bottom:16px; }
+ .governance-page.governance-import .golden-pool { flex:1; min-height:0; display:flex; flex-direction:column; }
+ .governance-page.governance-import .golden-pool > .panel { flex:1; min-height:0; display:flex; flex-direction:column; margin:0; }
+ .governance-page.governance-import .candidate-pool-scroll { flex:1; min-height:0; overflow:auto; max-height:none; }
+}
+
+.governance-page .golden-workspace > .panel { gap:12px; }
+.governance-page .golden-workspace > .panel > .section-head { margin-bottom:0; }
+
+.governance-page .page-content { overflow-y:auto; }
+.governance-page :is(.golden-workspace,.golden-pool) { flex:none; min-height:auto; }
+.governance-page :is(.golden-workspace,.golden-pool) > .panel { flex:none; overflow:visible; }
+
+.governance-page .review-table th:nth-child(3) {min-width:0;}
+.governance-page .review-table col:nth-child(1),.governance-page .review-table col:nth-child(2) {width:48px!important;}
+.governance-page .review-table table {min-width:0!important;}
+.governance-page .candidate-pool-table {width:100%;}

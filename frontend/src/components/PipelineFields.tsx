@@ -1,7 +1,7 @@
 import { DataTable } from "./DataTable";
 import { useState } from "react";
 import { displayText, parameterNames, pipelineValue } from "../display";
-import { TruncatedText } from "./Primitives";
+import { TruncatedText } from "../ui/Primitives";
 import { Drawer } from "./Dialog";
 
 export { parameterNames } from "../display";
@@ -17,10 +17,10 @@ export function thinkingLabel(value: unknown): string {
   if (value && typeof value === "object") {
     const saved = value as { thinking?: { type?: string }; reasoning_effort?: string };
     if (saved.thinking?.type === "disabled") return "Off";
-    return saved.thinking?.type === "enabled" ? thinkingLabel(saved.reasoning_effort) : "历史未知";
+    return saved.thinking?.type === "enabled" ? thinkingLabel(saved.reasoning_effort) : "该版本未记录";
   }
   const labels: Record<string, string> = { off: "Off", low: "Low", high: "High", max: "Max" };
-  return typeof value === "string" && labels[value] || "历史未知";
+  return typeof value === "string" && labels[value] || "该版本未记录";
 }
 
 export function formatValue(value: unknown, key?: string): string {
@@ -44,7 +44,11 @@ export function ParameterDiff({ before = {}, after = {} }: { before?: Record<str
 export const DISPLAY_USD_TO_CNY = 7.2;
 export function yuanText(amount: unknown, currency: string): string | null {
   if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0 || !["CNY", "USD"].includes(currency)) return null;
-  return `¥ ${(amount * (currency === "USD" ? DISPLAY_USD_TO_CNY : 1)).toFixed(2)}`;
+  const yuan = amount * (currency === "USD" ? DISPLAY_USD_TO_CNY : 1);
+  const displayed = yuan > 0 && yuan < 0.01
+    ? yuan.toLocaleString("en-US", { maximumSignificantDigits: 2 })
+    : yuan.toFixed(2);
+  return `¥ ${displayed}`;
 }
 
 export function estimatedCostText(metrics?: any): string | null {

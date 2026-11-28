@@ -6,7 +6,7 @@ import {KnowledgePage} from './pages/KnowledgePage';
 import {GovernancePage,QuestionTable} from './pages/GovernancePage';
 import {EvolutionPage} from './pages/EvolutionPage';
 import {VerificationPage} from './pages/VerificationPage';
-import {sampleExperiment} from './ui/evolution/fixture';
+import {sampleExperiment} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>;
 const clusters=[{cluster_id:'tiny',semantic_label:'小主题',size:1,quotas:{positive:1,ablation:0,negative:1}},{cluster_id:'large',label:'大主题',size:99,quotas:{positive:9,ablation:0,negative:9}}];

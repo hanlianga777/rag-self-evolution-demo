@@ -5,7 +5,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {OverviewPage} from './pages/OverviewPage';
 import {EvolutionPage} from './pages/EvolutionPage';
 import {EvaluationPage} from './pages/EvaluationPage';
-import {sampleExperiment, sampleBaselineConfig} from './ui/evolution/fixture';
+import {sampleExperiment, sampleBaselineConfig} from './evolution-test-fixture';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root:ReturnType<typeof createRoot>;
 beforeEach(()=>{sessionStorage.clear();history.replaceState(null,'','/');vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({search_space:{}}))));});
@@ -24,7 +24,7 @@ it.each([false,true])('uses saved overview numbers and actual production identit
 });
 it('retains incomplete-workflow primary actions and unknown metrics',async()=>{
  const navigate=vi.fn();await mount(<OverviewPage data={{workspace:{requires_new_golden:true},overview:{knowledge:{identity:{corpus_snapshot_id:'new'}}}}} navigate={navigate}/>);
- await click('完成 Golden Dataset 重建');expect(navigate).toHaveBeenCalledWith('governance');expect(document.querySelector('.ui-ov-big')?.textContent).toContain('未知');
+ await click('完成 Golden Dataset 重建');expect(navigate).toHaveBeenCalledWith('governance');expect(document.querySelector('.ui-ov-big')?.textContent).toContain('—');
 });
 it('connects all round cards to the existing drawer and migrates diagnosis to Baseline',async()=>{
  const d=data();await mount(<EvolutionPage data={d}/>);

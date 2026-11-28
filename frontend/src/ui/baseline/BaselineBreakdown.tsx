@@ -1,7 +1,6 @@
 import { ClampText } from "../ClampText";
 import { IconLabel } from "../icons";
 import { QuestionBadge } from "../Primitives";
-import "../extra.css";
 
 /**
  * Baseline 报告首屏下方：把"仍有 6 个 Bad Case"讲具体，填补下方空白。
@@ -33,7 +32,7 @@ export function BaselineBreakdown({ categories, badCases, onOpen }: { categories
           <button type="button" onClick={onOpen ? () => onOpen(item.id) : undefined} disabled={!onOpen} aria-label={`查看 ${item.id} 的诊断`}>
             <QuestionBadge id={item.id} tone="open" />
             <ClampText className="ui-blb-q" text={item.question ?? "题目未保存"} lines={1} hoverOnly />
-            <span className="ui-blb-layer">{item.layer}<small>{item.subtype || "细分未知"}</small></span>
+            <span className="ui-blb-layer">{item.layer}<small>{item.subtype || "细分未记录"}</small></span>
           </button>
         </li>)}
       </ul>

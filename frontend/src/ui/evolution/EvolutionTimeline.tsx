@@ -57,7 +57,7 @@ function CandidateCard({ item, fastest, questionText, onOpen }: { item: Candidat
       <ClampText text={agentDisplayText(item.direction || "方向未保存")} lines={1} />
       {item.efficiency && <span className="ui-evo-tag">效率方向</span>}
     </div>
-    <div className="agent-design-intent"><strong>设计用意</strong><p>{item.intent ? storyText(item.intent) : "—"}</p></div>
+    <div className="agent-design-intent"><strong>优化依据</strong><p>{item.intent ? storyText(item.intent) : "—"}</p></div>
     <div className="ui-evo-params plain-parameter-diff">{item.params.length ? item.params.map(param => <div key={param.key}>{param.label}：{param.from} → {param.to}</div>) : <span className="ui-evo-none">参数变化未保存</span>}</div>
     <dl className="ui-evo-facts">
       <dt>修好</dt><dd><QuestionList items={item.fixed.map(id => ({ id, tone: "fixed" as QuestionTone, question: questionText?.(id) }))} /></dd>
@@ -65,10 +65,10 @@ function CandidateCard({ item, fastest, questionText, onOpen }: { item: Candidat
       <dt>Hard Gate</dt><dd>{item.gateFailures.length ? <span className="ui-evo-fail">{item.gateFailures.join("；")}</span> : item.complete ? <span className="ui-evo-pass">{item.gates ? `${item.gates.passed} / ${item.gates.total}` : '全部通过'}</span> : "评测中"}</dd>
     </dl>
     <footer className="ui-evo-card-foot ui-num">
-      <span>答对 <b>{item.correct ?? "未知"}</b> / {item.total ?? "未知"}</span>
+      <span>答对 <b>{item.correct ?? "—"}</b> / {item.total ?? "—"}</span>
       <span>P50 {fastest ? <b>{fmt(item.p50)}</b> : fmt(item.p50)}　P99 {fmt(item.p99)}</span>
     </footer>
   </article>;
 }
 
-const fmt = (value: number | null) => value === null ? "未知" : `${value.toFixed(1)} 秒`;
+const fmt = (value: number | null) => value === null ? "—" : `${value.toFixed(1)} 秒`;

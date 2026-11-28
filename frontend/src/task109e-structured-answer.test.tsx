@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CaseAnswer } from './components/CaseAnswer';
 import { ComparisonAnswer } from './components/ComparisonAnswer';
+import { CitationViewer } from './components/CitationViewer';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
@@ -14,6 +15,21 @@ function render(node: React.ReactNode) {
 afterEach(() => { act(() => root.unmount()); document.body.innerHTML = ''; });
 
 const part = { document: 'ABB_IRB1300_第4部分_p553-736.pdf', document_id: 'part-4', chunk_id: 'c4', page_start: 12, parent_page_start: 10, parent_page_end: 13, section_path: '维修' };
+
+it('forwards the saved document identity and page when opening a citation in Knowledge', async () => {
+  const open = vi.fn();
+  const citation = { ...part, score: 0.8, content_preview: "核对型号" };
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
+  try {
+    await act(async () => { render(<CitationViewer citation={citation} onClose={vi.fn()} onOpenDocument={open} />); });
+    const link = [...document.querySelectorAll('button')].find(button => button.textContent === '在知识库查看');
+    expect(link).toBeDefined();
+    act(() => link!.click());
+    expect(open).toHaveBeenCalledWith(citation);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it('preserves the original numbering and opens the source in Final order with book and local PDF pages', () => {
   const open = vi.fn();

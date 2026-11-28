@@ -3,7 +3,7 @@ import { Icon } from "../ui/icons";
 import { DataTable } from "./DataTable";
 import { StoryDisclosure } from "./Storytelling";
 import { useEffect, useState } from 'react';
-import { TruncatedText } from './Primitives';
+import { TruncatedText } from '../ui/Primitives';
 
 export const rootDirection=(value?:string)=>['Query','Ranking','Metadata / Entity'].includes(value || '')?'Retrieval':value || 'Unknown';
 export const rootName = (value?: string) => ({Retrieval:'Retrieval · 检索',Generation:'回答生成',Safety:'Safety · 安全',Performance:'Performance · 性能',Unknown:'待定位',None:'未归因',Query:'Retrieval · 检索 / Query · 查询表达',Ranking:'Retrieval · 检索 / Ranking · 排序', 'Metadata / Entity':'Retrieval · 检索 / Metadata · 产品版本'}[value || 'Unknown'] || value || '待定位');
@@ -13,7 +13,7 @@ export const currentRoot=(row:any)=>{const item=caseData(row);const root=item.di
 export const readableEvidence=(value?:string)=>value && /[\u3400-\u9fff]/.test(value) && !/[a-z]+_[a-z]+|(?:scope_resolved|reference_support|candidate_support)/i.test(value) ? value : '';
 export const coreEvidence=(row:any)=>{const item=caseData(row),view=item.diagnostic_view,check=view?.evidence_checks?.[0];
  const summary=judgePresentation(row).text;
- return summary.includes('原因未知') ? check?.answer_quote || check?.answer_quotes?.[0] || check?.claim || check?.fact || readableEvidence(view?.analysis_reason) || summary : summary;
+ return summary.startsWith('保存记录缺少') ? check?.answer_quote || check?.answer_quotes?.[0] || check?.claim || check?.fact || readableEvidence(view?.analysis_reason) || summary : summary;
 };
 
 export const technicalRoots=['Retrieval','Ranking','Generation','Safety','Performance'];

@@ -1,4 +1,4 @@
-import { TruncatedText } from "./Primitives";
+import { TruncatedText } from "../ui/Primitives";
 import { StoryDisclosure } from "./Storytelling";
 
 // Null means the observation was not collected; [] means successful zero-hit retrieval.

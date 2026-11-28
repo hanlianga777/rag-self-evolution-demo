@@ -62,7 +62,7 @@ it.each(['missing','wrong identity','error'])('never calls missing protected-cas
  await mount(<DStory experiment={exp()} evaluation={evaluation}/>);
  const text=document.querySelector('[aria-label="预测与实际"]')!.textContent;
  expect(text).toContain('题待核对');expect(document.querySelector('[aria-label="预测与实际"] tbody tr:nth-child(2)')!.textContent).not.toContain('全部守住');
- if(kind!=='missing')expect(document.querySelector('.d-result-causes')!.textContent).toContain('具体失败原因未知');
+ if(kind!=='missing')expect(document.querySelector('.d-result-causes')!.textContent).toContain('无法说明具体失败原因');
 });
 it('reports a watched question flipping and a gate breach instead of claiming they held',async()=>{
  const value=run();value.cases.find(c=>c.question_id===q(15))!.passed=false;mockRun(value);
@@ -78,7 +78,7 @@ it('does not invent predictions, evidence positions or unchanged losing-result c
  experiment.candidates[1].result.bad_case_count=4;
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
  expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('预测未保存');
- expect(document.querySelector('.d-result-causes')!.textContent).toContain('证据位置不足，原因未知');
+ expect(document.querySelector('.d-result-causes')!.textContent).toContain('证据位置不足，无法判断原因');
  expect(recommendationReason(experiment)).toContain('Bad Case 数比R3-C 多 1 个');
 });
 it('keeps actual repairs separate from the prediction list and does not invent an unpredicted classification',async()=>{
@@ -86,19 +86,19 @@ it('keeps actual repairs separate from the prediction list and does not invent a
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
  const table=document.querySelector('[aria-label="预测与实际"]')!;
  expect(table.textContent).toContain('修好 Q04');
- expect(table.querySelector('tbody tr')!.textContent).toContain('风险清单未保存，未预测到的新问题未知');
+ expect(table.querySelector('tbody tr')!.textContent).toContain('风险清单未保存，无法判断新问题是否已预测');
 });
 it('keeps results without a saved run source usable and marks case explanations unknown',async()=>{
  const fetcher=mockRun();const experiment=exp();delete experiment.candidates[1].result.evaluation_run_id;
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
  expect(fetcher).not.toHaveBeenCalled();expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('题待核对');
- expect(document.querySelector('.d-result-causes')!.textContent).toContain('具体失败原因未知');
+ expect(document.querySelector('.d-result-causes')!.textContent).toContain('无法说明具体失败原因');
 });
 it('does not present baseline repairs as improvements over the winner when that comparison is missing',async()=>{
  mockRun();const experiment=exp();delete experiment.candidates[1].result.winner_comparison;
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
- expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('实际修好的剩余 Bad Case：未知');
- expect(recommendationReason(experiment)).toContain('剩余 Bad Case 修复记录未知');
+ expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('实际修好的剩余 Bad Case：—');
+ expect(recommendationReason(experiment)).toContain('剩余 Bad Case 修复记录未保存');
 });
 
 it('shows the promoted D result with concrete repairs and no empty new-problem row',async()=>{

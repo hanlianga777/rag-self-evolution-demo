@@ -6,7 +6,7 @@ import { StoryDisclosure } from "../components/Storytelling";
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { errorMessage, identityKey, postJson } from "../api";
-import { Badge, ConclusionCard, CustomSelect, EmptyState } from "../components/Primitives";
+import { Badge, ConclusionCard, CustomSelect, EmptyState } from "../ui/Primitives";
 import { readSession, writeSession } from "../session";
 import { ExecutionMetrics, ParameterDiff } from "../components/PipelineFields";
 import type { Citation, PipelinePreview } from "../types";

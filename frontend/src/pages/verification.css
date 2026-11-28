@@ -1,0 +1,18 @@
+.verification-page .monitoring-question { justify-content:flex-start; min-width:0; }
+.verification-page .monitoring-question .clamp-text-host { width:100%; min-width:0; }
+
+@media (min-width:1101px) and (min-height:720px) {
+ .verification-monitoring .monitoring-layout { min-height:0; }
+ .verification-monitoring .monitoring-layout > .panel { overflow:auto; }
+}
+
+.feedback-next-inputs { margin:0; border-top:1px solid var(--ui-rule-2); padding-top:16px; }
+
+.feedback-empty { font-size:13px; }
+
+.verification-page .monitoring-table th { white-space:normal; }
+.verification-page .monitoring-table th:last-child { width:27%; }
+.verification-page .monitoring-assessment { gap:4px; }
+.verification-page .monitoring-assessment button { white-space:normal; padding:2px 4px; }
+
+.monitoring-reflow {padding-left:20px;line-height:2;}

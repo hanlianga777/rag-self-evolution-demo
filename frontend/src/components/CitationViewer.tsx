@@ -1,8 +1,9 @@
 import {useEffect,useState} from 'react';
+import {Icon} from '../ui/icons';
 import {Drawer} from './Dialog';
 import {apiUrl,getJson} from '../api';
 import type {Citation} from '../types';
-export function CitationViewer({citation,onClose}:{citation:Citation|null;onClose:()=>void}) {
+export function CitationViewer({citation,onClose,onOpenDocument}:{citation:Citation|null;onClose:()=>void;onOpenDocument?:(citation:Citation)=>void}) {
  const [pdf,setPdf]=useState(''),[loading,setLoading]=useState(false);
  useEffect(()=>{
   setPdf('');if(!citation?.document_id || citation.page_start==null){setLoading(false);return;}let active=true;setLoading(true);
@@ -15,12 +16,13 @@ export function CitationViewer({citation,onClose}:{citation:Citation|null;onClos
   return()=>{active=false;};
  },[citation]);
  const start=citation?.book_page_start ?? citation?.page_start, end=citation?.book_page_end ?? citation?.page_end;
- const pages=(first?:number,last?:number)=>first==null?'未知':`第 ${first}${last!=null && last!==first?`–${last}`:''} 页`;
+ const pages=(first?:number,last?:number)=>first==null?'—':`第 ${first}${last!=null && last!==first?`–${last}`:''} 页`;
  return <Drawer className="citation-viewer" open={!!citation} onOpenChange={open=>!open && onClose()} title="引用原页">
    <div className="drawer-body">
      <p><strong>{citation?.document || '文档未保存'}</strong></p>
-     <p>章节 {citation?.section_path || '未知'}</p>
+     <p>章节 {citation?.section_path || '—'}</p>
      <p>全书 {pages(start,end)}{start!==citation?.page_start && citation?.page_start!=null && ` · 分卷 ${pages(citation.page_start,citation.page_end)}`}</p>
+     {citation && (citation.document_id || citation.document) && onOpenDocument && <button type="button" className="secondary" onClick={()=>onOpenDocument(citation)}><Icon name="knowledge" />在知识库查看</button>}
      {loading?<p role="status">正在定位原页…</p>:pdf?<iframe title="引用 PDF 原页" src={pdf}/>:<><p className="muted">原页暂不可用</p><p className="saved-source-text">{citation?.content_preview || '未保存原文片段'}</p></>}
    </div>
  </Drawer>;

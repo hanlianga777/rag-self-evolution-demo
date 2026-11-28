@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import { GovernancePage } from "./pages/GovernancePage";
 import { EvolutionPage } from "./pages/EvolutionPage";
-import { Status } from "./components/Primitives";
+import { Status } from "./ui/Primitives";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { document.body.innerHTML = ""; });

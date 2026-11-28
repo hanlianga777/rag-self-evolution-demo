@@ -5,7 +5,6 @@ import {
   ScanText, Scissors, Search, ArrowDownUp, Merge, Quote, Server, Monitor, Cpu, Network, Boxes, GitCompare, RefreshCw, Split, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import "./icons.css";
 
 /**
  * 全站统一的线性图标（lucide-react，项目已有依赖）。

@@ -2,7 +2,7 @@ import { CaseAnswer } from "../components/CaseAnswer";
 import { ConfirmDialog } from "../components/Dialog";
 import { RetrievalEvidence } from "../components/RetrievalEvidence";
 import { useEffect, useRef, useState } from "react";
-import { LoadingSkeleton, CustomSelect, TruncatedText } from "../components/Primitives";
+import { LoadingSkeleton, CustomSelect, TruncatedText } from "../ui/Primitives";
 import { detailJson, useDetailPrefetch } from "../preload";
 import { errorMessage, getJson, postJson } from "../api";
 import { displayText, isMachineQualified } from "../display";

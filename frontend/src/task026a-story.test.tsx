@@ -50,7 +50,7 @@ it('shows real next-round inputs, one empty state and clickable remaining questi
 });
 it('counts only human-confirmed bad cases and retains feedback assessment controls',async()=>{
  location.hash='#verification?tab=monitoring';const events=[{id:'a',question:'保存的问题',bad_case:true,determinable:true},{id:'b',question:'未判定',bad_case:true,determinable:false},{id:'c',question:'正常',bad_case:false,determinable:true}];await mount(<VerificationPage data={{monitoring:{events}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
- expect([...document.querySelectorAll('.monitoring-stats strong')].map(n=>n.textContent)).toEqual(['3','未知','0%','1']);expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(3);expect(document.querySelectorAll('.monitoring-assessment button')).toHaveLength(9);expect(document.querySelector('.feedback-empty')).toBeNull();
+ expect([...document.querySelectorAll('.monitoring-stats strong')].map(n=>n.textContent)).toEqual(['3','—','0%','1']);expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(3);expect(document.querySelectorAll('.monitoring-assessment button')).toHaveLength(9);expect(document.querySelector('.feedback-empty')).toBeNull();
 });
 it('keeps online dots independently of editable draft selection without D result highlighting',async()=>{
  const baseline={candidate_k:8,top_k:2,generation_thinking:'max',hyde:false},online={...baseline,candidate_k:16,top_k:4,generation_thinking:'low'};

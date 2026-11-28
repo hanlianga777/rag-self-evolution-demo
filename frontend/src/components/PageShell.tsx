@@ -1,10 +1,37 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { pagePurpose } from "../helpText";
+import type { Page } from "../types";
+import { IconTile, type IconName } from "../ui/icons";
+
+export const pageHeadings = {
+  overview: { title: "RAG 自进化概览", icon: "overview" },
+  knowledge: { title: "知识库", icon: "knowledge" },
+  governance: { title: "Golden Dataset", icon: "golden" },
+  settings: { title: "Pipeline 配置", icon: "pipeline" },
+  evaluation: { title: "Baseline", icon: "baseline" },
+  evolution: { title: "Agent 工作台", icon: "agent" },
+  versions: { title: "发布", icon: "release" },
+  verification: { title: "问答验证", icon: "verify" },
+} satisfies Record<Page, { title: string; icon: IconName }>;
 
 /** Shared viewport shell: headers stay visible; only the content scrolls. */
-export function PageShell({ className = "page", header, tabs, resetKey, children }: {
-  className?: string; header: ReactNode; tabs?: ReactNode; resetKey?: string; children: ReactNode;
+export function PageShell({ page, className = "page", actions, tabs, resetKey, children }: {
+  page: Page; className?: string; actions?: ReactNode; tabs?: ReactNode; resetKey?: string; children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [resetKey]);
-  return <div className={`${className} page-shell`}><header className="page-shell-header">{header}{tabs}</header><div ref={content} className="page-content">{children}</div></div>;
+  const { title, icon } = pageHeadings[page];
+  return <div className={`${className} page-shell`}>
+    <header className="page-shell-header">
+      <div className="page-title">
+        <div className="page-heading">
+          <h1><IconTile name={icon} />{title}</h1>
+          <p className="ui-kicker page-purpose" title={pagePurpose[page]}>{pagePurpose[page]}</p>
+        </div>
+        {actions && <div className="header-actions">{actions}</div>}
+      </div>
+      {tabs}
+    </header>
+    <div ref={content} className="page-content">{children}</div>
+  </div>;
 }
