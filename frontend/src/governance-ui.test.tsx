@@ -401,7 +401,7 @@ it("starts Q09 independently and keeps Q01 as read-only context", async () => {
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<GovernancePage data={{ generationRuns: [{ id: "GGEN-20", status: "completed", question_ids: questions.map(item => item.id), artifacts: {} }], dataset: questions }} />));
   await act(async () => (document.querySelector<HTMLElement>('.review-table tbody tr[aria-label^="Q09"]')!).click());
-  expect(document.body.textContent).toContain("关联 正向（Positive）：Q01");
+  expect(document.body.textContent).toContain("关联 正向：Q01");
   await act(async () => ([...document.querySelectorAll(".candidate-actionbar button")].find(button => button.textContent === "编辑") as HTMLButtonElement).click());
   expect(document.querySelector(".revision-pair input[type='checkbox']")).toBeNull();
   expect(document.querySelectorAll(".draft-workspace")).toHaveLength(0);

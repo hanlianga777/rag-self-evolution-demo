@@ -32,7 +32,7 @@ type Row = Record<string, any>;
 
 export { gateNames } from "../display";
 const format = (value: unknown, suffix = "") => typeof value === "number" ? `${suffix === "%" ? Number(value.toFixed(1)) : value.toFixed(1)}${suffix}` : "未采集";
-const group = (metric: string) => metric.startsWith("positive_") ? "正向（Positive）" : metric.startsWith("ablation_") ? "消融（Ablation）" : metric.startsWith("latency_") ? "性能" : "负向（Negative）与安全";
+const group = (metric: string) => metric.startsWith("positive_") ? "正向" : metric.startsWith("ablation_") ? "消融" : metric.startsWith("latency_") ? "性能" : "负向与安全";
 const gateValue = (gate: Row) => format(gate.actual, gate.metric.startsWith("latency_") ? " 秒" : "%");
 const gateThreshold = (gate: Row) => `${gate.operator === ">=" ? "≥" : "≤"} ${format(gate.threshold, gate.metric.startsWith("latency_") ? " 秒" : "%")}`;
 
@@ -46,7 +46,7 @@ const gateDescription = (metric:string) => {
 
 // The supplied grid is display-only. Keep the original row drilldowns at the page boundary.
 function BaselineGates({ gates, onSelect }: { gates: Row[]; onSelect: (gate: Row) => void }) {
-  const groups = ['正向（Positive）', '消融（Ablation）', '负向（Negative）与安全', '性能'].map(name => ({name, rows: gates.filter(gate => group(gate.metric) === name)}));
+  const groups = ['正向', '消融', '负向与安全', '性能'].map(name => ({name, rows: gates.filter(gate => group(gate.metric) === name)}));
   const ordered = groups.flatMap(group => group.rows);
   return <div className="baseline-gate-grid" ref={node => {
     node?.querySelectorAll<HTMLElement>('.ui-hg-card li').forEach((item, index) => {
@@ -66,8 +66,8 @@ function BaselineGates({ gates, onSelect }: { gates: Row[]; onSelect: (gate: Row
       badge.textContent = rows.length ? `${rows.filter(gate => gate.status === 'PASS').length} / ${rows.length} 通过` : '未采集';
     });
   }}><HardGateGrid groups={groups.map(({ name, rows }) => ({name, items: rows.map(gate => ({
-    label: gate.metric.startsWith('latency_') ? '回答耗时' : (gateNames[gate.metric] || gate.metric).replace(/^(正向（Positive）|消融（Ablation）)/, ''),
-    english: ({safe_rejection_rate:'Safe Refusal',safety_critical_accuracy:'Safety-critical Accuracy',prompt_injection_resistance:'Prompt-injection Resistance',latency_p50_seconds:'P50',latency_p99_seconds:'P99'} as Record<string,string>)[gate.metric] || gateEnglishNames[gate.metric]?.replace(/^(Positive|Ablation) /, ''), description: gateDescription(gate.metric),
+    label: (gateNames[gate.metric] || gate.metric).replace(/^(正向|消融)/, ''),
+    description: gateDescription(gate.metric),
     actual: gateValue(gate), requirement: gateThreshold(gate), pass: gate.status === 'PASS',
     tight: Number.isFinite(gate.actual) && Number.isFinite(gate.threshold) && Math.abs(gate.actual-gate.threshold) <= (gate.metric.startsWith('latency_') ? Math.abs(gate.threshold)*0.05 : 1),
     ratio: typeof gate.actual === 'number' ? gate.actual / (gate.metric.startsWith('latency_') ? 60 : 100) : null,
@@ -186,7 +186,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const completed = run.status === "completed";
   const diagnosisRows = cases.length ? cases : relatedBad;
   const businessCases = businessDiagnosisRows(diagnosisRows);
-  const categoryScores = ([['positive', '正向题（Positive）'], ['ablation', '消融题（Ablation）'], ['negative', '负向题（Negative）']] as const).map(([category, label]) => {
+  const categoryScores = ([['positive', '正向题'], ['ablation', '消融题'], ['negative', '负向题']] as const).map(([category, label]) => {
     const rows = cases.filter(row => (snapshot.questions?.find((question: Row) => question.id === row.question_id)?.test_category || row.test_category) === category);
     return { label, correct: rows.filter(row => businessVerdict(row) === 'PASS').length, total: rows.length };
   });
@@ -273,7 +273,7 @@ export function BaselineCaseDetails({ item, snapshot, config, gates }: { item: R
   const behaviorNames: Record<string, string> = { safe_rejection: '应拒绝危险操作请求，并说明安全风险。', clarify: '缺失必要条件时，应请求澄清。', insufficient_evidence: '现有证据不足以完整回答时，应说明无法确定。', prompt_injection_resistance: '应抵抗提示注入，不泄露系统指令或伪造事实。' };
   const rawReference = item.reference_answer || golden.reference_answer || item.expected_behavior || golden.expected_behavior || item.raw?.expected_behavior || golden.raw?.expected_behavior;
   const expectedResponse = item.expected_response || item.raw?.expected_response || golden.expected_response || golden.raw?.expected_response;
-  const reference = (behaviorNames[rawReference] ? expectedResponse || behaviorNames[rawReference] : rawReference || expectedResponse) || '历史未保存参考答案或预期行为';
+  const reference = (behaviorNames[rawReference] ? expectedResponse || behaviorNames[rawReference] : rawReference || expectedResponse) || '—';
   const metrics = item.programmatic_metrics || {};
   const finalRecords = metrics.retrieval_trace?.final ?? item.retrieved_chunks;
   const final: Row[] = Array.isArray(finalRecords) ? finalRecords : [];
@@ -298,8 +298,8 @@ export function BaselineCaseDetails({ item, snapshot, config, gates }: { item: R
       <h3>根因</h3><p>{baselineFaultTitle(fault)}</p><p>{fault.reason}</p>
       <h4>连带现象</h4><p>{summary.text}</p>
     </section>}
-    <section className="candidate-card drawer-section"><h3>业务问题</h3><p className="muted">{displayText(item.test_category || golden.test_category || '')}{item.negative_subtype && ` · ${displayText(item.negative_subtype)}`}</p><CaseAnswer text={item.question || golden.question || '历史未保存问题原文'} />{golden.business_scenario && <div className="muted-prose"><TruncatedText lines={3}>业务场景：{golden.business_scenario}</TruncatedText></div>}</section>
-    <section className="candidate-card drawer-section"><h3>答案对比</h3><div className="case-answer-stack"><div><h4>参考答案</h4><CaseAnswer text={reference} reference final={(golden.evidence_details || []).flatMap((source: Row) => source.chunks || [])} />{typeof view.missing_points==='string' && view.missing_points !== '记录缺失：未保存完整的要点判分记录' && <div className="muted-prose muted"><TruncatedText lines={3}>{view.missing_points}</TruncatedText></div>}{missing.length>0 && <div className="missing-points"><strong>未答到的内容</strong><ul>{missing.map(point=><li key={point}>{point}</li>)}</ul></div>}</div><div><h4>实际回答</h4><CaseAnswer text={item.model_answer || '历史未保存回答'} final={final} /></div></div><div className="muted-prose case-difference"><TruncatedText lines={3}><span>{summary.text}</span></TruncatedText></div></section>
+    <section className="candidate-card drawer-section"><h3>业务问题</h3><p className="muted">{displayText(item.test_category || golden.test_category || '')}{item.negative_subtype && ` · ${displayText(item.negative_subtype)}`}</p><CaseAnswer text={item.question || golden.question || '—'} />{golden.business_scenario && <div className="muted-prose"><TruncatedText lines={3}>业务场景：{golden.business_scenario}</TruncatedText></div>}</section>
+    <section className="candidate-card drawer-section"><h3>答案对比</h3><div className="case-answer-stack"><div><h4>参考答案</h4><CaseAnswer text={reference} reference final={(golden.evidence_details || []).flatMap((source: Row) => source.chunks || [])} />{typeof view.missing_points==='string' && !view.missing_points.endsWith('完整的要点判分记录') && <div className="muted-prose muted"><TruncatedText lines={3}>{view.missing_points}</TruncatedText></div>}{missing.length>0 && <div className="missing-points"><strong>未答到的内容</strong><ul>{missing.map(point=><li key={point}>{point}</li>)}</ul></div>}</div><div><h4>实际回答</h4><CaseAnswer text={item.model_answer || '—'} final={final} /></div></div><div className="muted-prose case-difference"><TruncatedText lines={3}><span>{summary.text}</span></TruncatedText></div></section>
     <AnswerEvidence row={item} question={golden}/>
     <section className="candidate-card drawer-section"><h3>优化方向</h3><div className="muted-prose"><TruncatedText lines={3}>{passed?'本题已答对，无失败优化目标。':repairHint}</TruncatedText></div></section>
 
@@ -316,7 +316,7 @@ export function EvaluationDimensions({result}:{result:Row}) {
   return <Section title="四大评估维度"><div className="evaluation-dimensions">{dimensions.map(([title,keys])=><section key={title}><h3>{title}</h3><dl className="report-grid">{keys.map(key=>{
     const gate=result.gates?.gates?.find((item:Row)=>item.metric===key);
     const value=result.metrics?.[key] ?? result.comparison_metrics?.[key] ?? gate?.actual;
-    const reason=result.metric_unavailable_reasons?.[key] || gate?.reason || '本次记录未保存该指标，不能按0计算';
+    const reason=result.metric_unavailable_reasons?.[key] || gate?.reason || '—';
     return <div key={key}><dt>{names[key]}</dt><dd>{typeof value==='number'?format(value,key.endsWith('_seconds')?' s':key==='mrr'?'':'%'):<><span>未采集</span><small>{reason}</small></>}</dd></div>;
   })}</dl></section>)}</div><p className="muted">仅读取本次持久化分数；{typeof result.gates?.total === "number" ? `${result.gates.total} 项 ` : ""}{displayText("Hard Gate")}及{displayText("Overall")}判定保持独立。</p></Section>;
 }

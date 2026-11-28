@@ -22,7 +22,7 @@ export const sourceLabel = (source: Candidate) => {
   const end = answerPageLocation(source.document_name, source.page_end).book;
   return `${shortSourceName(source.document_name)} · ${start != null ? `p${start}${end != null && end !== start ? `–${end}` : ""}` : "页码暂无"}`;
 };
-export const questionSources = (row: Candidate) => [...new Set([...(row.business_requirements?.sources || row.raw?.business_requirements?.sources || []), ...(row.evidence_details || []).flatMap((source: Candidate) => source.chunks || [])].filter((source: Candidate) => source.document_name).map(sourceLabel))].join("；") || (row.test_category === "negative" ? "不适用 · 无标准证据" : "保存记录缺少来源");
+export const questionSources = (row: Candidate) => [...new Set([...(row.business_requirements?.sources || row.raw?.business_requirements?.sources || []), ...(row.evidence_details || []).flatMap((source: Candidate) => source.chunks || [])].filter((source: Candidate) => source.document_name).map(sourceLabel))].join("；") || (row.test_category === "negative" ? "—" : "保存记录缺少来源");
 export function goldenQuality(row: Candidate, kind: "probe" | "qc") {
   const result = row[kind], details = result?.probe_details;
   if (details?.probe_execution_status === "failed") return "执行失败";

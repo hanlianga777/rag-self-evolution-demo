@@ -26,13 +26,13 @@ it("saves freely selected Thinking and context, preserves saved drafts and remov
  await render(<SettingsPage data={{}}/>);
  const generation = document.querySelector('section[aria-label="Generation"]')!;
  const query = document.querySelector('section[aria-label="Query"]')!;
- expect(generation.querySelector('[data-parameter="prompt_strategy"]')?.textContent).toContain('回答策略（prompt_strategy）');
- expect([...generation.querySelectorAll('[data-parameter="prompt_strategy"] [role="radio"]')].map(b=>b.textContent)).toEqual(['严格（Strict）','宽松（Looser）','安全（Safe）']);
+ expect(generation.querySelector('[data-parameter="prompt_strategy"]')?.textContent).toContain('Prompt Strategy');
+ expect([...generation.querySelectorAll('[data-parameter="prompt_strategy"] [role="radio"]')].map(b=>b.textContent)).toEqual(['Strict','Looser','Safe']);
  expect([...generation.querySelectorAll('[data-parameter="generation_thinking"] [role="radio"]')].map(b=>b.textContent)).toEqual(['关闭','低','高']);
  expect(document.querySelector('[data-parameter="generation_thinking"] .badge')).toBeNull();
- expect(generation.querySelector('[data-parameter="temperature"]')?.textContent).toBe('生成温度（temperature）0（固定）');
+ expect(generation.querySelector('[data-parameter="temperature"]')?.textContent).toBe('Temperature0（固定）');
  expect(generation.querySelector('[data-parameter="temperature"] [role="radio"]')).toBeNull();
- expect(query.querySelector('[data-parameter="query_decompose"]')?.textContent).toContain('问题拆解（query_decompose）');
+ expect(query.querySelector('[data-parameter="query_decompose"]')?.textContent).toContain('Query Decompose');
  expect([...query.querySelectorAll('[data-parameter="query_decompose"] [role="radio"]')].map(b=>b.textContent)).toEqual(['关闭','开启']);
  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('[data-parameter="generation_thinking"] button')].find(b=>b.textContent==='低')!.click());
  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('[data-parameter="retrieval_max_tokens"] button')].find(b=>b.textContent==='4096')!.click());

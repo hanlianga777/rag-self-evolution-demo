@@ -3,7 +3,7 @@
 .business-topics { table-layout:fixed; font-size:var(--ui-fs-body); }
 .business-topics > colgroup:first-child col:first-child { width:34%; }
 .business-topics col.business-fragments-col { width:16%; }
-.business-topics :is(th, td) { padding:8px; overflow-wrap:anywhere; }
+.business-topics :is(th, td) { padding:4px 8px; }
 .business-topics thead th { font-size:var(--ui-fs-meta); }
 .business-topics thead th small { margin-inline-start:8px; color:var(--ui-muted); font-weight:400; font-size:inherit; }
 .business-topics .business-topic-row { cursor:pointer; }
@@ -11,7 +11,7 @@
 .business-topics .ui-kc-bar b { flex:none; white-space:nowrap; }
 .business-topics .business-topic-toggle { justify-content:flex-start; padding:0; text-align:left; color:var(--ui-ink); }
 .business-topic-toggle .ui-icon { flex:none; }
-.business-topic-model { display:block; margin-left:20px; color:var(--ui-muted); font-size:var(--ui-fs-meta); font-weight:400; }
+.business-topic-model { display:inline; margin-inline-start:8px; color:var(--ui-muted); font-size:var(--ui-fs-meta); font-weight:400; }
 .business-topic-toggle[aria-expanded="true"] .ui-icon { transform:rotate(90deg); }
 .business-topics .business-topic-detail > td { padding:6px 8px 12px 22px; background:var(--ui-page); }
 .business-topic-detail table th:first-child { width:54%; }
@@ -26,7 +26,7 @@
   .business-topics .business-topic-detail > td { padding-inline:8px; }
 }
 .knowledge-page .table-scroll td:last-child .header-actions { flex-wrap:nowrap; gap:6px; }
-.knowledge-page .table-scroll td .secondary.small { height:28px; min-height:28px; padding:0 8px; font-size:12px; font-weight:400; white-space:nowrap; }
+.knowledge-page .table-scroll td .secondary.small { height:28px; min-height:28px; padding:0 8px; font-size: var(--ui-fs-meta); font-weight:400; white-space:nowrap; }
 
 .knowledge-page .detail-button { max-width:100%; cursor:default; }
 .knowledge-page .detail-button .ui-clamp { text-align:left; }
@@ -39,3 +39,6 @@
 .knowledge-page .knowledge-coverage { padding:20px 22px; }
 
 .knowledge-coverage > .disclosure-heading { padding:0; }
+
+.business-topics :is(.business-topic-toggle, .ui-kc-bar) { display: inline-flex; vertical-align: middle; max-width: 100%; }
+.business-topics .ui-kc-bar { width: 55%; }

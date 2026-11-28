@@ -1,7 +1,8 @@
-import { FullTextContext, StatusBadge, type StatusKind } from "../ui/Primitives";
+import { FullTextContext, TagRow, type StatusKind } from "../ui/Primitives";
+import { statusNames } from "../presentation/terms";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, X } from "lucide-react";
-import { Children, createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOperation } from "../operation";
 import { pageHeadings } from "./PageShell";
@@ -33,7 +34,7 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const route = typeof location === "undefined" ? "" : location.hash.slice(1).split("?")[0];
   const backLabel = origin || parent?.title || (Object.hasOwn(pageHeadings, route) ? pageHeadings[route as Page].title : "原页");
-  const identityParts = Children.toArray([identity?.id, identity?.category, identity?.status && <StatusBadge kind={identity.status} />]);
+  const identityParts = [identity?.id, identity?.category, identity?.status && statusNames[identity.status]].filter((value): value is string => !!value);
   const previousFocus = useRef<HTMLElement | null>(null);
   const [dirty, setDirty] = useState(false), [discard, setDiscard] = useState(false);
   useEffect(() => { setDirty(false); setDiscard(false); }, [open, contentKey]);
@@ -47,9 +48,9 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
     if (node && open) registerDialogHost(node);
   }, [open, registerDialogHost, unregisterDialogHost]);
   return <>
-    <ConfirmDialog danger open={discard} onOpenChange={setDiscard} title="放弃未保存修改？"
+    <ConfirmDialog danger open={discard} onOpenChange={setDiscard} title="放弃本次修改？"
       onConfirm={() => { setDirty(false); setDiscard(false); onOpenChange(false); }}>
-      <p>当前输入尚未保存。已保存的修订草案和审计记录会保留。</p>
+      <p>关闭后会丢弃本次输入，已保存的修订草案和审计记录会保留。</p>
     </ConfirmDialog>
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Portal>
@@ -70,11 +71,9 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
                   <ChevronLeft size={14} aria-hidden="true" />{backLabel}
                 </button>
               </nav>
-              <Dialog.Title>{title}</Dialog.Title>
+              <Dialog.Title title={title}>{title}</Dialog.Title>
               <Dialog.Description className="sr-only">详情内容，可按 Esc 关闭。</Dialog.Description>
-              {identityParts.length > 0 && <div className="drawer-identity">
-                {identityParts.map((part, index) => <span key={index}>{index > 0 && <span aria-hidden="true" className="drawer-identity-separator">·</span>}{part}</span>)}
-              </div>}
+              {identityParts.length > 0 && <TagRow className="drawer-identity" tags={identityParts} />}
             </div>
             <Dialog.Close className="icon-button" aria-label="关闭"><X size={18} /></Dialog.Close>
           </header>

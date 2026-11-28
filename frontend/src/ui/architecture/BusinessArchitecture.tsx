@@ -98,8 +98,8 @@ export function BusinessArchitecture() {
     {QTYPES.map((q, i) => <g key={q.title}>
       <Wire id={ID} d={fan(col(0) + W + 3, i === 2 ? B2.a1 - H / 2 : B2.a0 + 4 + H / 2, col(1) - 4, qY(i) + 23)} />
       <rect x={col(1)} y={qY(i)} width={W + 40} height={46} rx={10} fill={C.surface} stroke={C.rule} />
-      <text x={col(1) + 11} y={qY(i) + 19} fontSize={12.5} fontWeight={600} fill={C.ink}>{q.title}</text>
-      <text x={col(1) + 11} y={qY(i) + 36} fontSize={11} fill={C.muted}>{q.line}</text>
+      <text x={col(1) + 11} y={qY(i) + 19} fontSize={13} fontWeight={600} fill={C.ink}>{q.title}</text>
+      <text x={col(1) + 11} y={qY(i) + 36} fontSize={12} fill={C.muted}>{q.line}</text>
       <Wire id={ID} d={fan(col(1) + W + 43, qY(i) + 23, col(2) + 36, g0 + H / 2)} />
     </g>)}
     <Wire id={ID} d={fan(col(0) + W + 3, B2.a0 + 4 + H / 2, col(1) - 4, qY(1) + 23)} />
@@ -120,8 +120,8 @@ export function BusinessArchitecture() {
     {LAYERS.map((l, i) => <g key={l.title}>
       <Wire id={ID} d={fan(col(2) + W + 3, e0 + H / 2, col(3) - 4, lY(i) + 21)} />
       <rect x={col(3)} y={lY(i)} width={LW} height={42} rx={10} fill={C.surface} stroke={C.rule} />
-      <text x={col(3) + 11} y={lY(i) + 17} fontSize={12.5} fontWeight={600} fill={C.ink}>{l.title}</text>
-      <text x={col(3) + 11} y={lY(i) + 33} fontSize={11} fill={C.muted}>{l.line}</text>
+      <text x={col(3) + 11} y={lY(i) + 17} fontSize={13} fontWeight={600} fill={C.ink}>{l.title}</text>
+      <text x={col(3) + 11} y={lY(i) + 33} fontSize={12} fill={C.muted}>{l.line}</text>
       <Wire id={ID} d={fan(col(3) + LW + 3, lY(i) + 21, col(5) - 4, e0 + H / 2)} />
     </g>)}
     <Node x={col(5)} y={e0} w={W} h={H} icon="bad" title="Bad Case 诊断" lines={["每题定位到层和原因", "标出严重或一般"]} />
@@ -133,8 +133,8 @@ export function BusinessArchitecture() {
     {CANDIDATES.map((name, i) => <g key={name}>
       <Wire id={ID} accent d={fan(col(0) + W + 3, o0 + H / 2, col(1) - 4, cY(i) + 20)} />
       <rect x={col(1)} y={cY(i)} width={W} height={40} rx={10} fill={C.tint} stroke="rgba(0,113,227,0.35)" />
-      <text x={col(1) + 11} y={cY(i) + 17} fontSize={12.5} fontWeight={600} fill={C.ink}>{name}</text>
-      <text x={col(1) + 11} y={cY(i) + 32} fontSize={11} fill={C.muted}>方向互不相同</text>
+      <text x={col(1) + 11} y={cY(i) + 17} fontSize={13} fontWeight={600} fill={C.ink}>{name}</text>
+      <text x={col(1) + 11} y={cY(i) + 32} fontSize={12} fill={C.muted}>方向互不相同</text>
       <Wire id={ID} accent d={fan(col(1) + W + 3, cY(i) + 20, col(2) - 4, o0 + H / 2)} />
     </g>)}
     <Node x={col(2)} y={o0} w={W} h={H} icon="compare" title="Sandbox 评测" lines={["同一套考卷", "同一套判分标准"]} focus />
@@ -161,9 +161,9 @@ export function BusinessArchitecture() {
     <Wire id={ID} d={`M${col(3) - 4} ${B5.a0 + H / 2} H${col(2) + W + 5}`} />
     <Node x={col(2)} y={B5.a0} w={W} h={H} icon="loop" title="提交优化线索" lines={["人工确认后", "回到考卷候选池"]} />
     <rect x={col(0)} y={B5.a0} width={W * 2 + STEP - W - 18} height={H} rx={10} fill="none" stroke={C.rule} strokeDasharray="4 3" />
-    <text x={col(0) + 12} y={B5.a0 + 20} fontSize={11.5} fontWeight={600} fill={C.ink2}>下一轮的考卷</text>
-    <text x={col(0) + 12} y={B5.a0 + 37} fontSize={11} fill={C.muted}>原有题目（含仍未修好的题）</text>
-    <text x={col(0) + 12} y={B5.a0 + 52} fontSize={11} fill={C.muted}>＋ 人工确认的新增题</text>
+    <text x={col(0) + 12} y={B5.a0 + 20} fontSize={12} fontWeight={600} fill={C.ink2}>下一轮的考卷</text>
+    <text x={col(0) + 12} y={B5.a0 + 37} fontSize={12} fill={C.muted}>原有题目（含仍未修好的题）</text>
+    <text x={col(0) + 12} y={B5.a0 + 52} fontSize={12} fill={C.muted}>＋ 人工确认的新增题</text>
     <Wire id={ID} accent dashed d={`M${col(2) - 4} ${B5.a0 + H / 2} H${col(1) + W - 6} Q${col(1) + W - 16} ${B5.a0 + H / 2} ${col(1) + W - 16} ${B5.a0 + H / 2 - 10} V${B5.top - 10} Q${col(1) + W - 16} ${B5.top - 20} ${col(1) + W - 26} ${B5.top - 20} H${13} Q${3} ${B5.top - 20} ${3} ${B5.top - 30} V${B2.a1 - H / 2 + 10} Q${3} ${B2.a1 - H / 2} ${13} ${B2.a1 - H / 2} H${col(0) - 5}`} />
   </Figure>;
 }

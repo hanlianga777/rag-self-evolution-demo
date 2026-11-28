@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Card } from "../ui/Primitives";
 
 /** Saved evidence stays visible; section headings are not disclosure controls. */
 export function StoryDisclosure({ label, children, className = "", ...props }: ComponentProps<"section"> & { label: ReactNode; children: ReactNode }) {
@@ -10,5 +11,5 @@ export function FilterButtons({ label, value, options, onChange }: { label: stri
 }
 
 export function StoryEmpty({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return <section className="story-empty"><h3>{title}</h3><p>{children}</p>{action && <div className="header-actions">{action}</div>}</section>;
+  return <Card variant="secondary" className="story-empty"><h3 title={title}>{title}</h3><p>{children}</p>{action && <div className="header-actions">{action}</div>}</Card>;
 }

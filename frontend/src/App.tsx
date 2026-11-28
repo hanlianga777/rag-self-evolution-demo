@@ -27,13 +27,7 @@ const SettingsPage = lazy(() => pageModules.settings().then(module => ({ default
 const VerificationPage = lazy(() => pageModules.verification().then(module => ({ default: module.VerificationPage })));
 const VersionsPage = lazy(() => pageModules.versions().then(module => ({ default: module.VersionsPage })));
 
-const navigationGroups: { label?: string; pages: Page[] }[] = [
-  { pages: ["overview"] },
-  { label: "准备", pages: ["knowledge", "governance", "settings"] },
-  { label: "评测与优化", pages: ["evaluation", "evolution"] },
-  { label: "发布与验证", pages: ["versions", "verification"] },
-];
-const pagesInNav = navigationGroups.flatMap(group => group.pages);
+const pagesInNav = Object.keys(pageHeadings) as Page[];
 const pageFromHash = (): Page => pagesInNav.find(page => `#${page}` === location.hash.split("?")[0]) || "overview";
 
 export default function App() {
@@ -112,10 +106,7 @@ export default function App() {
   const openCitation = (citation: Citation) => { setOpenedDocument({ name: citation.document, citation }); navigate("knowledge"); };
   const skeleton = <PageShell className="page page-loading" page={page}><div className="golden-skeleton" role="status" aria-label="正在加载页面内容">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div></PageShell>;
   const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : page === "knowledge" ? <KnowledgePage data={data} onChanged={refresh} openedDocument={openedDocument} onOpenedDocument={() => setOpenedDocument(undefined)} /> : page === "governance" ? <GovernancePage data={data} /> : page === "evaluation" ? <EvaluationPage data={data} navigate={navigate} /> : page === "evolution" ? <EvolutionPage data={data} /> : page === "versions" ? <VersionsPage data={data} /> : page === "verification" ? <VerificationPage data={data} onOpenCitation={openCitation} onOpenDocument={name => { setOpenedDocument({ name }); navigate("knowledge"); }} /> : <SettingsPage data={data} />;
-  const links = navigationGroups.map(({ label, pages }) => <div className="navigation-group" key={pages[0]} role={label ? "group" : undefined} aria-label={label}>
-    {label && <div className="navigation-group-title" aria-hidden="true">{label}</div>}
-    {pages.map(target => <NavigationLink key={target} target={target} page={page} navigate={navigate} prefetch={prefetch} />)}
-  </div>);
+  const links = pagesInNav.map(target => <NavigationLink key={target} target={target} page={page} navigate={navigate} prefetch={prefetch} />);
   return <PageWarmupContext.Provider value={pagesWarming}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>跳转到主内容</a>
@@ -152,6 +143,6 @@ function NavigationLink({ target, page, navigate, prefetch }: { target: Page; pa
     navigate(target);
   };
   return <a href={`#${target}`} className={page === target ? "active" : undefined} aria-current={page === target ? "page" : undefined} onMouseEnter={() => void prefetch(target)} onFocus={() => void prefetch(target)} onClick={activate}>
-    <Icon size={17} strokeWidth={1.75} aria-hidden="true" focusable="false" />{title}
+    <Icon size={17} strokeWidth={1.75} aria-hidden="true" focusable="false" /><span title={title}>{title}</span>
   </a>;
 }

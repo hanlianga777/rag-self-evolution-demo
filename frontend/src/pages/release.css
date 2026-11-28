@@ -12,7 +12,7 @@
 
 .versions-page .page-content > .release-history { flex:none; min-height:auto; overflow:visible; margin:12px 0 0; }
 
-.ui-rel-swap { align-items:stretch; }
+.ui-rel-swap { align-items:start; }
 .ui-rel-side { display:grid; grid-template-rows:auto minmax(24px,auto) 1fr; align-content:start; min-width:0; }
 .ui-rel-side > strong { min-height:24px; margin-top:0; overflow-wrap:anywhere; }
 .ui-rel-side dl { align-self:start; }
@@ -21,8 +21,8 @@
 
 .human-gates {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0;}
 .human-gates article {padding:16px;border:1px solid var(--ui-rule);border-radius:var(--ui-r-card);}
-.human-gates h3 {min-height:24px;font-size:14px;}
-.human-gates p {font-size:12px;line-height:1.8;}
+.human-gates h3 {min-height:24px;font-size: var(--ui-fs-body);}
+.human-gates p {font-size: var(--ui-fs-meta);line-height:1.8;}
 .release-diff table {width:100%;table-layout:fixed;border-collapse:collapse;}
 .release-diff th,.release-diff td {text-align:left;border-bottom:1px solid var(--ui-rule);padding:10px;}
 .release-eligibility ul {list-style:none;padding:0;line-height:2;}

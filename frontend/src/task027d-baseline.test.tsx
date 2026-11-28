@@ -37,12 +37,12 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   expect(more.textContent).not.toMatch(/综合分|耗时拆解|候选数|回答生成模型和档位/);
   expect(more.querySelector('[aria-label="Recall@K说明"]')).not.toBeNull();expect(more.querySelector('[aria-label="MRR说明"]')).not.toBeNull();
   expect([...more.querySelectorAll('button')].some(b=>b.textContent?.includes('评测 Baseline'))).toBe(false);
-  expect(document.querySelector('.ui-bl-time-note')?.textContent).toBe('优化依据：先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。');
+  expect(document.querySelector('.ui-bl-time-note')).toBeNull();
   expect(document.querySelector('.ui-bl-turn')).toBeNull();
   expect(more.tagName).not.toBe('DETAILS');
   expect(more.textContent).not.toContain('评测信息');
   expect(more.querySelector('h2 .ui-icon')).not.toBeNull();
-  expect(document.querySelector('.ui-blb-cat small')?.textContent).toBe('Positive');
+  expect(document.querySelector('.ui-blb-cat')?.textContent).toBe('正向题');
   expect(document.querySelector('.ui-blb-conclusion')).toBeNull();
   await click('Bad Case 诊断');
   expect(document.body.textContent).not.toContain('进入 Agent 处理');
@@ -73,7 +73,7 @@ it.each([false, true])('reads saved question lists without per-case attribution 
   const fixed = () => document.querySelector('.ui-ovs-fixed')!;
   expect(fixed().querySelectorAll('[role=status]')).toHaveLength(1);
   await act(async () => Object.entries(pending).forEach(([url, resolve]) => resolve(fail ? new Response('failed', { status: 500 }) : response({ id: url.includes('before') ? 'before' : 'after', status: 'completed', dataset_version_id: 'same', judge: { evaluation_identity: 'same' }, cases: [{ question_id: 'Q01', question: '已读到的问题' }] }))));
-  expect(fixed().textContent).toContain(fail ? '题目未保存' : '已读到的问题');
+  expect(fixed().querySelector('.ui-ovs-fixed-q')?.textContent).toBe(fail ? undefined : '已读到的问题');
   expect(fixed().querySelector('[role=status]')).toBeNull();
   expect(fixed().textContent).not.toContain('—');
   expect(fetch.mock.calls).toHaveLength(2);

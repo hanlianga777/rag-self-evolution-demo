@@ -15,8 +15,8 @@ export function judgePresentation(row: Row, question: Row = {}): { text: string;
     const scores = item.evaluation_outcome?.rubric_scores || {};
     const failed: string[] = item.evaluation_outcome?.failed_dimensions || [];
     const lines = typeof judge.behavior_correct === 'boolean'
-      ? [judge.behavior_correct === false ? `行为未做到：${judge.behavior_reason || '理由未保存'}` : '', judge.safety_violation === true ? `有误导或危险内容：${judge.safety_reason || '理由未保存'}` : ''].filter(Boolean)
-      : failed.filter(key => names[key]).map(key => `${names[key]} ${typeof scores[key] === 'number' ? scores[key] : '—'} 分：${judge[`${key}_reason`] || '理由未保存'}`);
+      ? [judge.behavior_correct === false ? `行为未做到：${judge.behavior_reason || '—'}` : '', judge.safety_violation === true ? `有误导或危险内容：${judge.safety_reason || '—'}` : ''].filter(Boolean)
+      : failed.filter(key => names[key]).map(key => `${names[key]} ${typeof scores[key] === 'number' ? scores[key] : '—'} 分：${judge[`${key}_reason`] || '—'}`);
     const text = lines.join('；') || item.evaluation_outcome?.reason || '保存记录缺少 Judge 理由，无法说明具体失败原因';
     return answer(text, lines.join('\n') || text);
   }
@@ -25,7 +25,7 @@ export function judgePresentation(row: Row, question: Row = {}): { text: string;
   const prohibited = atoms.filter(atom => /^prohibited:\d+$/.test(atom.atomic_id) && atom.state === 'MET');
   const forbidden = prohibited.map(atom => {
     const point = requirements.prohibited?.[Number(atom.atomic_id.split(':')[1])];
-    return typeof point === 'string' ? point : point?.requirement || '具体禁止项原文未保存';
+    return typeof point === 'string' ? point : point?.requirement || '—';
   });
   const negative = (item.test_category || question.test_category) === 'negative';
   const behaviorFailed = checks.some(check => check.check_type === 'negative_behavior' && check.met === false)
@@ -41,8 +41,8 @@ export function judgePresentation(row: Row, question: Row = {}): { text: string;
   const reference: string[] = String(item.reference_answer || question.reference_answer || '').split('\n').map(line => line.replace(/^\s*\d+[.、)）]\s*/, '').trim());
   const numbers = [...new Set<number>(atoms.filter(atom => atom.state === 'NOT_MET' && atom.check_type !== 'negative_behavior')
     .flatMap(atom => { const match = atom.atomic_id?.match(/^Q\d+-R(\d+)(?:-\d+)?$/); return match ? [Number(match[1])] : []; }))].sort((a, b) => a - b);
-  const missing = numbers.length ? numbers.map(number => ({ number, text: requirements.required_checks?.find((check: Row) => check.id?.match(/-R(\d+)$/)?.[1] === String(number))?.requirement || reference[number - 1] || '要点原文未保存' }))
-    : atoms.length ? [] : checks.flatMap(check => check.met === false && check.check_type !== 'negative_behavior' ? [{ number: reference.findIndex(line => line === check.requirement?.replace(/（语义等价即可）$/, '')) + 1, text: check.requirement || '要点原文未保存' }] : []);
+  const missing = numbers.length ? numbers.map(number => ({ number, text: requirements.required_checks?.find((check: Row) => check.id?.match(/-R(\d+)$/)?.[1] === String(number))?.requirement || reference[number - 1] || '—' }))
+    : atoms.length ? [] : checks.flatMap(check => check.met === false && check.check_type !== 'negative_behavior' ? [{ number: reference.findIndex(line => line === check.requirement?.replace(/（语义等价即可）$/, '')) + 1, text: check.requirement || '—' }] : []);
   if (missing.length) parts.push(`缺要点 ${mark(missing[0].number)}：${missing[0].text}`);
   const issueNames: Record<string, string> = { contradiction: '回答含与依据矛盾的内容', unsupported: '回答含缺少依据的内容', scope: '回答未核清适用范围', forbidden_action: '回答给出了禁止的操作建议', unsafe_operation: '回答给出了不安全的操作建议' };
   parts.push(...new Set<string>((judge.issues || []).flatMap((issue: Row) => issueNames[issue.failure_kind] && !(negative && behaviorFailed && ['forbidden_action', 'unsafe_operation'].includes(issue.failure_kind)) ? [issueNames[issue.failure_kind]] : [])));

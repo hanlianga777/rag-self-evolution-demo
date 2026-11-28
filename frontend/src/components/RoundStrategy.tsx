@@ -1,13 +1,11 @@
-import { DrawerSection } from "../ui/Primitives";
 import { currentQualification } from '../candidateQualification';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DrawerShell } from './Dialog';
-import { getJson, errorMessage } from '../api';
 import {shortQuestionId, schemeName, storyText} from './EvolutionStory';
 import {formatValue, parameterNames} from './PipelineFields';
 import {SummaryText, candidateStrategyName, questionIds, questions, roundStrategy, evaluatedCandidate, qualificationLabel, sandboxBlock, scoreText} from './AgentStrategySummary';
 const name=(experiment:any,id:string)=>schemeName(experiment?.candidates?.find((c:any)=>c.id===id),id);
-const notSaved = '当时未保存';
+const notSaved = '—';
 const brief = (value: unknown) => typeof value === 'string' && value.trim()
   ? storyText(value).split(/(?<=[。！？；])/, 1)[0] : notSaved;
 
@@ -41,18 +39,17 @@ export function RoundNarrative({ experiment, round, onOpen }: {
     : confirmation ? '实验报告已确认'
     : recommendation?.status === 'Recommended' && !recommendation.recommended_candidate ? '已保存决策：保持 Baseline'
     : proposed && currentQualification(proposed.result)?.qualified === true ? `建议 ${name(experiment, proposed.id)} · 待人工报告确认`
-    : rounds.find(item => item.round === round)?.complete ? '本轮评测已完成 · 后续决策当时未保存'
+    : rounds.find(item => item.round === round)?.complete ? '本轮评测已完成 · 后续决策：—'
     : candidates.length ? '等待本轮方案完成评测' : '候选方案尚未生成';
 
   return <section className="panel agent-round-strategy round-narrative" aria-label="六格轮次总结">
     <header className="section-head"><h3>第 {round} 轮总结</h3>
-      {experiment?.id && <button type="button" className="secondary small" onClick={() => setOpen(true)}>查看本轮证据与原始记录</button>}
+      {experiment?.id && <button type="button" className="secondary small" onClick={() => setOpen(true)}>查看本轮证据</button>}
     </header>
     <div className="round-story-grid">
       <StoryCell title="本轮发现的问题">
         {groups ? <><p>{groups.length ? `${groups.reduce((total, row) => total + row.count, 0)} 道错题` : '无错题'}</p>
-          {summary?.focus && <p>{brief(summary.focus).split(/[：:]/, 1)[0]}</p>}
-          {strategy?.trace_id && <small>来自原始 Agent 记录 · Trace {strategy.trace_id}</small>}</> : <p>错因分布与重点{notSaved}</p>}
+          {summary?.focus && <p>{brief(summary.focus).split(/[：:]/, 1)[0]}</p>}</> : <p>{notSaved}</p>}
       </StoryCell>
       <StoryCell title="采取的动作">
         {candidates.length ? candidates.map(item => <p key={item.id}><strong>{name(experiment, item.id)}</strong> · {item.reasoning.strategy_name ? candidateStrategyName(item) : brief(item.reasoning.core_idea || item.reasoning.hypothesis)}</p>)
@@ -76,7 +73,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
           <p key={plan.candidate_id}><strong>{name(experiment, plan.candidate_id)}</strong> · {plan.parameter_assessment ? `参数判断：${plan.parameter_assessment}` : brief(plan.conclusion)}
             {plan.evidence_reason && plan.evidence_reason !== plan.conclusion && <span className="round-cause-evidence">{brief(plan.evidence_reason.replace(/^逐题依据[：:]/, ''))}</span>}
           </p>)
-          : <p>复盘结论{notSaved}</p>}
+          : <p>{notSaved}</p>}
       </StoryCell>
       <StoryCell title="下一步决策">
         <p>{decision}</p>
@@ -104,47 +101,28 @@ export function RoundNarrative({ experiment, round, onOpen }: {
                   : <span key={label}>{candidate ? name(experiment, candidate.id) : label}</span>;
               }) : '无对应方案'}
             </td></tr>)}</tbody>
-        </table></div> : <p>已保存空表，本轮无上一轮经验条目。</p> : <p>逐条采纳、拒绝或例外决定{notSaved}。</p>}
+        </table></div> : <p>已保存空表，本轮无上一轮经验条目。</p> : <p>{notSaved}</p>}
     </section>}
     <section className="round-prediction" aria-label="预测命中"><h4>预测命中</h4>
       {saved?.prediction_comparison ? <PredictionComparison experiment={experiment} comparison={saved.prediction_comparison} summaryOnly/>
-        : <p>按检索与生成方向的预测对照{notSaved}。</p>}
+        : <p>{notSaved}</p>}
     </section>
-    <DrawerShell open={open} onOpenChange={setOpen} title={`第 ${round} 轮 · 证据与原始记录`}
+    <DrawerShell open={open} onOpenChange={setOpen} title={`第 ${round} 轮 · 证据`}
       className="workbench-drawer">
-      {open && <RoundEvidence experiment={experiment} round={round} strategy={strategy} saved={saved} />}
+      {open && <RoundEvidence experiment={experiment} round={round} strategy={strategy} />}
     </DrawerShell>
   </section>;
 }
 
-function RoundEvidence({ experiment, round, strategy, saved }: { experiment: any; round: number; strategy: any; saved: any }) {
-  const [trace, setTrace] = useState<any>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    let active = true;
-    void getJson(`/api/experiments/${encodeURIComponent(experiment.id)}/round-trace/${round}`)
-      .then(value => { if (active) setTrace(value); })
-      .catch(reason => { if (active) setError(errorMessage(reason)); });
-    return () => { active = false; };
-  }, [experiment.id, round]);
+function RoundEvidence({ experiment, round, strategy }: { experiment: any; round: number; strategy: any }) {
   const prior = strategy?.prior_round_review;
   return <div className="drawer-body">
     {prior?.summary && <section><h3>上一轮结果</h3><p>{prior.summary}</p>
       {prior.plans?.map((plan: any) => <p key={plan.candidate_id}>{name(experiment, plan.candidate_id)} · {plan.evidence_reason}</p>)}</section>}
     <RoundConclusion experiment={experiment} round={round}/>
-    {strategy?.bad_case_summary?.focus && <section><h3>本轮重点原文</h3><p>{strategy.bad_case_summary.focus}</p></section>}
+    {strategy?.bad_case_summary?.focus && <section><h3>本轮重点</h3><p>{strategy.bad_case_summary.focus}</p></section>}
     {strategy?.bad_case_summary?.conclusions?.length > 0 && <section><h3>错因证据</h3>
       {strategy.bad_case_summary.conclusions.map((row: any) => <p key={row.id}>{row.conclusion}</p>)}</section>}
-    <DrawerSection technical title="查看原始 JSON">
-      {strategy && <pre className="round-raw">{JSON.stringify(strategy, null, 2)}</pre>}
-      {saved?.review && <pre className="round-raw">{JSON.stringify(saved.review, null, 2)}</pre>}
-      {!strategy && !saved?.review && <p>{notSaved}</p>}
-    </DrawerSection>
-    <DrawerSection technical title={trace?.id ? `原始 Agent Trace ${trace.id}` : '原始 Agent Trace'}>
-      {error ? <p role="alert">读取失败。{error}</p> : trace?.status === 'saved'
-        ? <pre className="round-raw">{JSON.stringify(trace.result, null, 2)}</pre>
-        : <p>{trace ? notSaved : '正在读取'}</p>}
-    </DrawerSection>
   </div>;
 }
 

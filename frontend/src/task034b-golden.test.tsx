@@ -19,14 +19,14 @@ it('reads the frozen full paper and its saved quality and topic names', async ()
  const fetcher = vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(url.includes('/snapshots') ? [snapshot] : goldenFixture(url, [])))));
  vi.stubGlobal('fetch', fetcher);
  await render(<GovernancePage data={{ workspace: { current_golden_id: snapshot.id }, generationRuns: [], dataset: [{ ...question, source_summary: '错误的实时来源', probe: { score: 99 } }], snapshots: [light] }} />);
- expect(cells().slice(3, 10)).toEqual(['安全操作须知', '—', '检索与生成', 'KIRA 操作说明 · p54–55 +1', '事实查询', '已召回', '通过']);
+ expect(cells().slice(3, 10)).toEqual(['安全操作须知', '—', '检索与生成', 'KIRA 操作说明 · p54–55B2 用户手册 · p8', '事实查询', '已召回', '通过']);
  expect(fetcher.mock.calls.some(([url]) => url.endsWith('/api/governance/snapshots'))).toBe(true);
  expect(JSON.stringify(snapshot)).toBe(before);
 });
 it('preserves zero scores, failed statuses and missing values with readable topic fallback', async () => {
  await render(<QuestionTable rows={[{ ...question, topic_cluster: 'T004', probe: { score: 0 }, qc_status: 'qc_failed' }, { id: 'missing', test_category: 'negative', question: '缺记录', topic_cluster: 'T005' }]} onDetail={() => {}} />);
- expect(cells().slice(3, 10)).toEqual(['主题 4', '—', '检索与生成', 'KIRA 操作说明 · p54–55 +1', '事实查询', '0', '未通过']);
- expect(cells('.review-table tbody tr:nth-child(2)').slice(6, 10)).toEqual(['不适用 · 无标准证据', '未记录', '—', '—']);
+ expect(cells().slice(3, 10)).toEqual(['主题 4', '—', '检索与生成', 'KIRA 操作说明 · p54–55B2 用户手册 · p8', '事实查询', '0', '未通过']);
+ expect(cells('.review-table tbody tr:nth-child(2)').slice(6, 10)).toEqual(['—', '未记录', '—', '—']);
 });
 it('shows saved quality statuses and topic names in a populated candidate pool', async () => {
  const row = { ...question, probe_status: 'needs_revision', qc_status: 'qc_passed' };

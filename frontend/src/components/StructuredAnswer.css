@@ -43,7 +43,7 @@
   border-radius: 10px;
   background: var(--ui-rule-2);
   color: var(--ui-ink-2);
-  font-size: 0.8em;
+  font-size: inherit;
   font-weight: 650;
   line-height: 1.35;
   vertical-align: 0.18em;
@@ -64,8 +64,8 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.structured-answer .answer-toggle { margin-top: 0.35em; font-size: 0.9em; }
-.structured-answer .comparison-sources { border-top: 1px solid var(--ui-rule-2); margin-top: 0.65em; padding-top: 0.45em; font-size: 0.88em; }
+.structured-answer .answer-toggle { margin-top: 0.35em; font-size: inherit; }
+.structured-answer .comparison-sources { border-top: 1px solid var(--ui-rule-2); margin-top: 0.65em; padding-top: 0.45em; font-size: inherit; }
 .structured-answer .comparison-sources ol { margin: 0; padding: 0; list-style: none; }
 .structured-answer .comparison-sources li { display: flex; align-items: baseline; gap: 0.5em; }
 .structured-answer .comparison-source-title { color: var(--ui-muted); font-weight: 600; }

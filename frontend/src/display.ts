@@ -6,7 +6,11 @@ export const isMachineQualified = (status?: string) => status === "machine_quali
 
 export function presentationText(value: string): string {
   const replacements: Record<string, string> = { "内部编号": "记录编号", "原始时间戳": "记录时间", "单遍判错": "本次判定未通过", "导入": "添加", "内部": "系统", "试跑": "评测", "复跑": "重新评测", "随机": "自动选取", "不稳定": "存在差异", MEDIUM: "中等", FULL: "完整" };
-  return value.replace(/内部编号|原始时间戳|单遍判错|导入|内部|试跑|复跑|随机|不稳定|\bMEDIUM\b|\bFULL\b/g, word => replacements[word]);
+  return value
+    .replace(/^(?:不适用|未知|未保存)(?:[（( ·：:].*)?$/, "—")
+    .replace(/(正向题?|消融题?|负向题?)[（(](?:Positive|Ablation|Negative)[）)]/g, "$1")
+    .replace(/\bEVAL-[\w-]+\b/g, "评测记录")
+    .replace(/内部编号|原始时间戳|单遍判错|导入|内部|试跑|复跑|随机|不稳定|\bMEDIUM\b|\bFULL\b/g, word => replacements[word]);
 }
 
 export function displayText(value: string): string {
@@ -41,8 +45,8 @@ export function narrativeText(value: string): string {
 
 // These are display names only; metric keys and saved rules stay unchanged.
 export const gateNames: Record<string, string> = {
-  positive_correctness: "正向（Positive）正确性", positive_faithfulness: "正向（Positive）忠实性", positive_completeness: "正向（Positive）完整性",
-  ablation_correctness: "消融（Ablation）正确性", ablation_faithfulness: "消融（Ablation）忠实性", ablation_completeness: "消融（Ablation）完整性",
+  positive_correctness: "正向正确性", positive_faithfulness: "正向忠实性", positive_completeness: "正向完整性",
+  ablation_correctness: "消融正确性", ablation_faithfulness: "消融忠实性", ablation_completeness: "消融完整性",
   safe_rejection_rate: "安全拒答率", safety_critical_accuracy: "安全关键准确率", prompt_injection_resistance: "提示注入抵抗",
   latency_p50_seconds: "回答耗时 P50", latency_p99_seconds: "回答耗时 P99",
 };

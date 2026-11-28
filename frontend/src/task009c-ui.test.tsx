@@ -16,16 +16,16 @@ afterEach(() => { if (root) act(() => root.unmount()); document.body.innerHTML =
 const mount = async (node: React.ReactNode) => { root = createRoot(document.body.appendChild(document.createElement('div'))); await act(async () => root.render(node)); };
 const response = (value: any) => new Response(JSON.stringify(value));
 it('uses the shared vocabulary while preserving common RAG terms', () => {
- for (const [key, value] of Object.entries({ 'Hard Gate': 'Hard Gate', Overall: '综合分', Candidate: 'Candidate', Regression: 'Regression Check', Recommendation: '推荐 Candidate', Release: '发布', Production: '线上版本', Monitoring: '监控', Snapshot: '冻结版本', Slot: '题位', Coverage: '覆盖规划', 'Human Gate': '人工确认', positive: '正向（Positive）' })) expect(displayText(key)).toBe(value);
+ for (const [key, value] of Object.entries({ 'Hard Gate': 'Hard Gate', Overall: '综合分', Candidate: 'Candidate', Regression: 'Regression Check', Recommendation: '推荐 Candidate', Release: '发布', Production: '线上版本', Monitoring: '监控', Snapshot: '冻结版本', Slot: '题位', Coverage: '覆盖规划', 'Human Gate': '人工确认', positive: '正向' })) expect(displayText(key)).toBe(value);
  for (const key of ['Pipeline', 'Agent', 'Sandbox', 'HyDE', 'Rerank']) expect(displayText(key)).toBe(key);
- expect(parameterNames.hyde).toBe('假设文档检索（HyDE）'); expect(parameterNames.top_k).toBe('最终保留数');
+ expect(parameterNames.hyde).toBe('HyDE'); expect(parameterNames.top_k).toBe('Top-K');
  expect(gateNames.safe_rejection_rate).toBe('安全拒答率');
 });
 it('reads overview metrics from the selected saved evaluation, and never fabricates pending results', async () => {
  const run = { id: 'saved-run', status: 'completed', dataset_version_id: 'saved-golden', dataset_snapshot: { question_ids: ['a', 'b', 'c'] }, result: { total: 3, completed: 3, bad_case_count: 1, gates: { passed_count: 2, total: 4 }, metrics: { latency_p99_seconds: 8.45, safe_rejection_rate: 95 } } };
  await mount(<OverviewPage data={{ workspace: { current_golden_id: 'saved-golden' }, overview: { dataset: { total: 3, expected_count: 3, approved: 3 }, latest_evaluation: run } }} navigate={() => {}} />);
  const text = document.querySelector('[aria-label="优化成果"]')?.textContent || '';
- expect(document.querySelector('.ui-ov-big .from')?.textContent).toBe('2'); expect(text).toContain('/ 3'); expect(text).toContain('95'); expect(text).toContain('8.4');
+ expect(document.querySelector('.ui-ov-big .from')?.textContent).toBe('2'); expect(text).toContain('/3'); expect(text).toContain('95'); expect(text).toContain('8.4');
  await act(async () => root.render(<OverviewPage data={{ workspace: {}, overview: {} }} navigate={() => {}} />));
  expect(document.querySelector('[aria-label="优化成果"]')?.textContent).toContain('—');
 });

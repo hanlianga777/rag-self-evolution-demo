@@ -75,7 +75,7 @@ it.each([{ proposal: "实际持久化 proposal" }, { why: "兼容 Why 字段" },
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("/api/candidates/") ? candidate : { search_space: {} }))));
   await render(<EvolutionPage data={{ ...data("B1"), optimization: { id: "E1", candidates: [candidate] } }} />);
   await clickText("进化路线"); await clickText("查看 Candidate 与完整报告");await openSavedReport();
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain((reasoning as any).proposal || (reasoning as any).why || "尚未保存策略名");
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain((reasoning as any).proposal || (reasoning as any).why || "—");
 });
 
 it.each([0, 1.25, null])("M4 Sandbox and release keep frozen estimated cost %s and source-backed missing reason", async cost => {
@@ -230,7 +230,7 @@ it("preserves unsaved Drawer edits until explicit discard confirmation", async (
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "未保存修改"); input.dispatchEvent(new Event("input", { bubbles: true })); });
   await act(async () => document.querySelector<HTMLButtonElement>(".drawer-head button")!.click());
   expect(change).not.toHaveBeenCalled();
-  expect(document.querySelector(".confirm-dialog")?.textContent).toContain("放弃未保存修改");
+  expect(document.querySelector(".confirm-dialog")?.textContent).toContain("放弃本次修改");
   await act(async () => document.querySelector<HTMLButtonElement>(".confirm-dialog button.primary")!.click());
   expect(change).toHaveBeenCalledWith(false);
 });

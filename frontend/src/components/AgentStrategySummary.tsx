@@ -117,7 +117,7 @@ export function QualificationVersions({ result, showVerdict = true }: { result: 
   const former = formerQualification(result);
   return <span className="qualification-versions">
     {showVerdict && <strong className={current?.qualified === false ? 'result-broken' : undefined}>{qualificationLabel(result)}</strong>}
-    {current && <small>规则版本：{current.rule_version || '当时未保存'}</small>}
+    {current && <small>规则版本：{current.rule_version || '—'}</small>}
     {typeof former?.qualified === 'boolean' && <small>旧规则版本：{qualificationWord(former)}{former.rule_version && `（${former.rule_version}）`}</small>}
   </span>;
 }
@@ -212,7 +212,7 @@ export function CandidateOverviewTable({ evaluation, candidates, rounds }: {
 export function candidateEvidence(candidate: any, experiment: any) {
   if (!evaluatedCandidate(candidate)) return '等待完整评测';
   const fixed = candidate.result.all_fixed_question_ids;
-  if (!Array.isArray(fixed)) return '当时未保存修好题号';
+  if (!Array.isArray(fixed)) return '—';
   if (!fixed.length) return '无修好题可核对';
   const state = experiment?.result;
   const round = candidate.reasoning?.candidate_label === 'D' ? 'D' : candidate.reasoning?.round || 1;
@@ -249,5 +249,5 @@ export function candidateValue(candidate: any, experiment: any) {
   if (confirmation?.winner_id === candidate.id) return '已确认优胜方案';
   if (recommendation?.suggested_winner === candidate.id) return '保存的建议优胜 · 待报告确认';
   const reason = recommendation?.not_recommended?.find((item: any) => item.candidate_id === candidate.id)?.reason;
-  return reason || '当时未保存推荐结论';
+  return reason || '—';
 }

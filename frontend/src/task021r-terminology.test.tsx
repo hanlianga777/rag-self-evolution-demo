@@ -10,9 +10,9 @@ it('uses the requested industry labels and real thinking values',()=>{
  expect(displayText('Hard Gate')).toBe('Hard Gate');
  expect(displayText('Candidate')).toBe('Candidate');
  expect(displayText('Regression')).toBe('Regression Check');
- expect(displayText('Positive')).toBe('正向（Positive）');
- expect(parameterNames.candidate_k).toBe('候选召回数');
- expect(parameterNames.top_k).toBe('最终保留数');
+ expect(displayText('Positive')).toBe('正向');
+ expect(parameterNames.candidate_k).toBe('Candidate K');
+ expect(parameterNames.top_k).toBe('Top-K');
  expect(storyValue('max', 'generation_thinking')).toBe('历史档位（max）');
  expect(storyValue('off')).toBe('关闭');
  expect(baselineName({config:{generation_thinking:'high'}})).toContain('高');
@@ -34,7 +34,7 @@ it('normalizes displayed parameter notation and keeps saved Agent evidence uncha
  const reasoning={candidate_label:'D',explanation:original,core_idea:original};
  const data={candidates:[{id:'d',status:'evaluated',reasoning,result:{evaluation_complete:true}}]};
  const before=JSON.stringify(data);
- expect(renderToStaticMarkup(createElement(DStory,{experiment:data}))).toContain(original.replace("方案 D", "Candidate D").replace("rerank=query_only", "证据重排：仅查询"));
- expect(renderToStaticMarkup(createElement(StrategyPresentation,{reasoning}))).toContain(original.replace("方案 D", "Candidate D").replace("rerank=query_only", "证据重排：仅查询"));
+ expect(renderToStaticMarkup(createElement(DStory,{experiment:data}))).toContain(original.replace("方案 D", "Candidate D").replace("rerank=query_only", "Rerank：仅查询"));
+ expect(renderToStaticMarkup(createElement(StrategyPresentation,{reasoning}))).toContain(original.replace("方案 D", "Candidate D").replace("rerank=query_only", "Rerank：仅查询"));
  expect(JSON.stringify(data)).toBe(before);
 });

@@ -115,8 +115,8 @@ it("runs three saved candidates while retaining an honest uncovered-question war
   expect((fetch as any).mock.calls.some(([url,init]:any)=>url.endsWith('/candidates/EXP-R1-A/run') && init?.method==='POST')).toBe(true);
 });
 
-it("keeps incomplete coverage out of Sandbox and offers same-round zero-call completion", async () => {
-  await mount({ ...data, optimization:{...data.optimization,candidates:[candidates[0]],coverage_plan:{status:"incomplete",covered_count:1,total:10,binding:"reviewed",matrix:[{question_id:"Q1",candidates:[],gap:"缺口待记录"}]}}});
+it("blocks Sandbox for an incomplete reviewed plan and offers same-round zero-call completion", async () => {
+  await mount({ ...data, optimization:{...data.optimization,candidates:[candidates[0]],result:{strategy_contract:{}},coverage_plan:{status:"incomplete",covered_count:1,total:10,binding:"reviewed",matrix:[{question_id:"Q1",candidates:[],gap:"缺口待记录"}]}}});
   expect(document.body.textContent).toContain("补齐本轮规划（不收费）");
   expect(document.body.textContent).not.toContain("运行本轮 A/B/C Sandbox");
   expect(document.querySelector(".agent-overview")?.textContent).toContain("规划未完成");

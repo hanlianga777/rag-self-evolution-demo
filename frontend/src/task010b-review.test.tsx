@@ -18,7 +18,7 @@ it('shows the supplied budget before creating an experiment',async()=>{
 it('uses true errors in the overview while keeping saved correctness',async()=>{
  const run={id:'b',status:'completed',review_summary:{target_count:6,unstable_count:2},result:{total:50,bad_case_count:8}};
  await mount(<OverviewPage data={{overview:{dataset:{},latest_evaluation:run},workspace:{}}} navigate={()=>{}}/>);
- expect(document.querySelector('.ui-ov-big .from')?.textContent).toBe('42'); expect(document.querySelector('.ui-ov-big')?.textContent).toContain('/ 50');
+ expect(document.querySelector('.ui-ov-big .from')?.textContent).toBe('42'); expect(document.querySelector('.ui-ov-big')?.textContent).toContain('/50');
 });
 it('uses single-pass labels while retaining historical records',async()=>{
  const row={question_id:'Q37',result:{passed:false,question:'测试问题',baseline_review_label:'随机波动（3 次错 1 次）',baseline_review:{status:'fluctuation'},optimization_target:false,diagnostic_view:{diagnosis_category:'回答问题',display_question_id:'Q37'}}};

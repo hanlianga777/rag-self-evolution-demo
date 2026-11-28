@@ -4,7 +4,7 @@ export type CompareRow = { label: string; values: (number | string | null)[]; be
 
 export function CompareTable({ columns, rows, highlight = [] }: { columns: { name: string; status?: StatusKind; statusNote?: string }[]; rows: CompareRow[]; highlight?: number[] }) {
   const primary = rows.filter(row => row.primary !== false);
-  const secondary = rows.filter(row => row.primary === false && !primary.some(item=>item.label===row.label) && row.values.some(value=>value!=null && !/^(?:—|未知|未采集|不适用|待运行|待完成|未判定)(?:\s*\/.*)?$/.test(String(value))));
+  const secondary = rows.filter(row => row.primary === false && !primary.some(item=>item.label===row.label) && row.values.some(value=>value!=null && !/^(?:—|未知|未采集|待运行|待完成|未判定)(?:\s*\/.*)?$/.test(String(value))));
   const render = (row: CompareRow) => {
     const nums = row.values.map(v => typeof v === "number" ? v : null);
     const known = nums.filter((v): v is number => v !== null);

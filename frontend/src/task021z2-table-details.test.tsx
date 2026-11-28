@@ -23,7 +23,7 @@ it('keeps source pages visible with four short document names and exposes every 
   ];
   await mount(<QuestionTable rows={sources.map((source_summary, i) => ({ id: String(i), question: '原题', source_summary }))} onDetail={() => {}} />);
   const rows = [...document.querySelectorAll('tbody tr')];
-  expect(rows[0].querySelector('td:nth-child(7)')?.textContent).toBe('KIRA 操作说明 · p54–55 +1');
+  expect([...rows[0].querySelectorAll('td:nth-child(7) .ui-tag')].map(tag => tag.textContent)).toEqual(['KIRA 操作说明 · p54–55', 'B2 电池说明 · p3']);
   await act(async()=>{rows[0].querySelector('.ui-hover-trigger')!.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));await new Promise(resolve=>setTimeout(resolve,160));});
   expect(document.querySelector('[role=tooltip]')?.textContent).toBe(sources[0]);
   expect(rows[1].textContent).toContain('B2 用户手册 · p8');

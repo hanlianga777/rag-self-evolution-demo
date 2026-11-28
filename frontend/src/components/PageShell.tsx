@@ -25,7 +25,7 @@ export function PageShell({ page, className = "page", actions, tabs, resetKey, c
     <header className="page-shell-header">
       <div className="page-title">
         <div className="page-heading">
-          <h1><IconTile name={icon} />{title}</h1>
+          <h1><IconTile name={icon} /><span title={title}>{title}</span></h1>
           <p className="ui-kicker page-purpose" title={pagePurpose[page]}>{pagePurpose[page]}</p>
         </div>
         {actions && <div className="header-actions">{actions}</div>}

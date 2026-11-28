@@ -32,7 +32,7 @@ it('labels versions chronologically and places four actions beside the selected 
   expect(rows[0].textContent).not.toContain('当前使用'); expect(rows[1].textContent).toContain('当前使用');
   const toolbar = dialog.querySelector('.snapshot-history-toolbar')!;
   expect(toolbar.closest('.section-head')?.querySelector('h2')?.textContent).toBe('选中版本题目');
-  expect([...toolbar.querySelectorAll('a,button')].map(el => el.textContent)).toEqual(['导出 Markdown', '导出 CSV', '导出 JSON']);
+  expect([...toolbar.querySelectorAll('a,button')].map(el => el.textContent)).toEqual(['导出 Markdown', '导出 CSV', '导出 结构化文件']);
   expect([...toolbar.querySelectorAll('a')].every(el => el.href.includes('/new/export?'))).toBe(true);
   await act(async () => rows[1].querySelector('button')!.click());
   expect([...toolbar.querySelectorAll('a')].every(el => el.href.includes('/old/export?'))).toBe(true);

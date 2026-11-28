@@ -33,7 +33,7 @@ it('shows saved comparison columns, differences and excludes judge timing',async
 it('renders real strategy fields and explicitly leaves absent data empty',async()=>{
  await mount(<StrategyPresentation reasoning={{strategy_name:'「补齐召回」（检索优先）',core_idea:'覆盖漏掉的口语问法',adjustments:[{parameter:'top_k',baseline_value:4,candidate_value:6,expected_impact:'预计改善 Q04'}],risks:[{question_ids:['Q37'],metric:'latency_p50_seconds',reason:'保留更多内容可能更慢'}]}}/>);
  expect(document.body.textContent).toContain('预计改善 Q04');expect(document.body.textContent).toContain('保留更多内容可能更慢');
- await act(async()=>root.render(<StrategyPresentation reasoning={{hypothesis:'历史字段'}}/>));expect(document.body.textContent).toContain('尚未保存策略名');expect(document.body.textContent).toContain('历史字段');
+ await act(async()=>root.render(<StrategyPresentation reasoning={{hypothesis:'历史字段'}}/>));expect(document.body.textContent).toContain('—');expect(document.body.textContent).toContain('历史字段');
 });
 it('keeps legacy prompt identifiers and promotes gate-blocking categories with saved latency',async()=>{
  expect(formatValue('Abstention')).toBe('Abstention');expect(formatValue('Tiered')).toBe('Tiered');

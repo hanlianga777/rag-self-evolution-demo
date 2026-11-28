@@ -35,6 +35,6 @@ it("removes repeated strategy fields and keeps one before/after parameter list",
   const thought = card.querySelector<HTMLDetailsElement>("details")!;
   expect(thought.open).toBe(false);
   expect(thought.textContent).toContain("检索召回增强");
-  expect(card.querySelector(".candidate-summary-row")?.textContent).toContain("最终保留数 4 → 8");
+  expect(card.querySelector(".candidate-summary-row")?.textContent).toContain("Top-K 4 → 8");
   expect([...card.querySelectorAll(".candidate-summary-row dt")].map(e=>e.textContent)).toEqual(["改了什么","针对","依据"]);
 });

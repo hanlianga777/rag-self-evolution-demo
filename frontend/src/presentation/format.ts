@@ -1,6 +1,6 @@
 const empty = {
   missing: "—",
-  not_applicable: "不适用",
+  not_applicable: "—",
   not_run: "未运行",
   not_recorded: "该版本未记录",
 } as const;

@@ -1,10 +1,67 @@
-import { Children, createContext, useContext, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { Check, ChevronDown, Minus, X } from "lucide-react";
 import { ClampText } from "./ClampText";
 import { displayText } from "../display";
 import { HoverCard } from "./HoverCard";
 import { statusNames, type StatusKind } from "../presentation/terms";
 export type { StatusKind } from "../presentation/terms";
+
+export function Tag({ text }: { text: string }) {
+  return <span className="ui-tag" title={text}><span>{text}</span></span>;
+}
+
+export function TagRow({ tags, className = "" }: { tags: string[]; className?: string }) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = row.current;
+    if (!element) return;
+    const fit = () => {
+      const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0;
+      let remaining = element.clientWidth;
+      let clipped = false;
+      for (const child of element.querySelectorAll<HTMLElement>(".ui-tag")) {
+        child.toggleAttribute("data-overflow", clipped);
+        const text = child.firstElementChild;
+        if (clipped || !text) {
+          child.removeAttribute("data-last");
+          continue;
+        }
+        const style = getComputedStyle(child);
+        const width = text.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        child.toggleAttribute("data-last", width > remaining || !!child.nextElementSibling && remaining - width - gap < 24);
+        if (child.hasAttribute("data-last") && child.nextElementSibling) child.title = tags.join(" · ");
+        else child.title = text.textContent || "";
+        clipped = child.hasAttribute("data-last");
+        remaining -= width + gap;
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [tags]);
+  return <div ref={row} className={`ui-tag-row ${className}`.trim()} title={tags.join(" · ")}>
+    {tags.map((text, index) => <Tag key={index} text={text} />)}
+  </div>;
+}
+
+export function Card({ variant = "normal", className = "", children, ...props }: ComponentProps<"section"> & {
+  variant?: "normal" | "focus" | "secondary";
+}) {
+  return <section {...props} className={`ui-card ui-card-${variant} ${className}`.trim()}>{children}</section>;
+}
+
+const resultIcons = {
+  correct: { icon: Check, label: "答对" },
+  incorrect: { icon: X, label: "答错" },
+  unchanged: { icon: Minus, label: "无变化" },
+};
+
+export function ResultIcon({ result, decorative = false }: { result: keyof typeof resultIcons; decorative?: boolean }) {
+  const { icon: Icon, label } = resultIcons[result];
+  return <Icon size={14} className={`ui-result-icon ${result}`} role={decorative ? undefined : "img"} aria-label={decorative ? undefined : label} aria-hidden={decorative || undefined} />;
+}
 
 /* ------------------------------------------------------------------
  * StatTransition：前后对比数值，例如 44 → 48、42.2 → 36.7 秒
@@ -44,7 +101,8 @@ const statusTones: Record<StatusKind, string> = {
 };
 
 export function StatusBadge({ kind }: { kind: StatusKind }) {
-  return <span className={`ui-status ${statusTones[kind]}`}>{statusNames[kind]}</span>;
+  const verdict = kind === "correct" || kind === "incorrect";
+  return <span className={`ui-status ${statusTones[kind]}${verdict ? " has-result" : ""}`} title={statusNames[kind]}>{verdict && <ResultIcon result={kind} decorative />}{statusNames[kind]}</span>;
 }
 
 /* ------------------------------------------------------------------
@@ -88,7 +146,7 @@ export function LoadingSkeleton({ label }: { label: string }) {
 
 export function Section({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   const inDrawer = useContext(FullTextContext);
-  return <section className={`panel${inDrawer ? " drawer-section" : ""}`}><div className="section-head"><h2>{title}</h2>{action}</div>{children}</section>;
+  return <section className={`panel${inDrawer ? " drawer-section" : ""}`}><div className="section-head"><h2 title={typeof title === "string" ? title : undefined}>{title}</h2>{action}</div>{children}</section>;
 }
 
 export function Status({ value }: { value: string }) {

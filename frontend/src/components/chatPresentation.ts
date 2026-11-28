@@ -18,7 +18,7 @@ export function monitoringRecords(events: any[], conversations: Conversation[]) 
   const rows = events.map(event => ({...event, localOnly: false})), matched = new Set<string>();
   for (const conversation of conversations) for (const [index, message] of conversation.messages.entries()) {
     if (message.role !== 'assistant') continue;
-    const question = message.question || conversation.messages[index - 1]?.content || '未保存问题';
+    const question = message.question || conversation.messages[index - 1]?.content || '—';
     // Legacy conversations have no monitoring ID. Pair exact question/answer copies
     // only within five seconds, once per event; repeated questions stay separate.
     const event = events.find(event => !matched.has(event.id) && event.question === question && event.answer === message.content && Math.abs(Date.parse(event.created_at) - Date.parse(message.createdAt)) <= 5000);

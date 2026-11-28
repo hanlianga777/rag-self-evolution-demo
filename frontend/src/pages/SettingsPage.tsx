@@ -63,11 +63,11 @@ export function SettingsPage({ data }: { data: any }) {
       <ParamGrid groups={Object.entries(settingsGroups).map(([name, keys], index) => ({
         name, icon: (["target", "data", "layers", "thinking"] as const)[index],
         items: keys.filter(key => key === "temperature" ? pipeline?.fixed_parameters?.temperature !== undefined : contract[key]).map(key => key === "temperature" ? {
-          key, label: parameterLabel(key, true), options: [],
+          key, label: parameterLabel(key), options: [],
           value: pipeline.fixed_parameters.temperature,
           fixedValue: formatValue(pipeline.fixed_parameters.temperature),
         } : ({
-          key, label: parameterLabel(key, true),
+          key, label: parameterLabel(key),
           note: searchSpaceHelp(key, contract[key]),
           options: contract[key].allowed.filter((value: any) => key !== "top_k" || value <= draft.candidate_k).map((value: any) => ({ value, label: formatValue(value, key) })),
           value: draft[key], baseline: baseline[key], online: published ? onlineConfig?.[key] : undefined,

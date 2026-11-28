@@ -10,7 +10,7 @@ export function AgentOverview({experiment,model,evaluation,chosenId,released,sta
  const assessed=views.filter(c=>c.complete && c.qualified !== null);
  const counts = new Map<string, { total: number; qualified: number }>();
  for (const item of assessed) {
-  const version = item.qualificationVersion || '版本当时未保存';
+  const version = item.qualificationVersion || '—';
   const count = counts.get(version) ?? { total: 0, qualified: 0 };
   count.total += 1;
   if (item.qualified === true) count.qualified += 1;

@@ -2,7 +2,7 @@ import { pipelineValue } from "../display";
 import { fmtEmpty, diffParams } from "../presentation/format";
 import { parameterNames, statusNames } from "../presentation/terms";
 export type Point = {number:number; text:string; before:boolean; after:boolean; fresh:boolean; beforeQuotes:string[]; afterQuotes:string[]};
-export const categoryName = (value:string) => ({positive:'正向题（Positive）',ablation:'消融题（Ablation）',negative:'负向题（Negative）'}[value] || '题型未记录');
+export const categoryName = (value:string) => ({positive:'正向题',ablation:'消融题',negative:'负向题'}[value] || '题型未记录');
 export const verdict = (row:any) => row?.passed===true ? statusNames.correct : row?.passed===false ? statusNames.incorrect : fmtEmpty();
 export const finalEvidence = (row:any):any[] | undefined => row?.programmatic_metrics?.retrieval_trace?.final;
 // 2026-11-19 用户要求：Pipeline 参数统一用英文名（对齐 Colin / 扣子）
@@ -36,7 +36,7 @@ export function comparisonPoints(before:any,after:any,question:any={}):Point[] {
     const select=(rows:any[])=>rows.filter(item=>new RegExp(`^Q\\d+-R${number}(?:-\\d+)?$`).test(item.atomic_id));
     const a=select(left),b=select(right),met=(rows:any[])=>rows.length>0 && rows.every(row=>row.state==='MET');
     const requirement=question.business_requirements?.required_checks?.find((item:any)=>new RegExp(`^Q\\d+-R${number}$`).test(item.id));
-    return {number,text:lines.get(number) || requirement?.requirement || '要点文字未保存',before:met(a),after:met(b),fresh:!met(a)&&met(b),beforeQuotes:a.filter(row=>row.state==='MET').flatMap(row=>row.answer_quotes || []),afterQuotes:b.filter(row=>row.state==='MET').flatMap(row=>row.answer_quotes || [])};
+    return {number,text:lines.get(number) || requirement?.requirement || '—',before:met(a),after:met(b),fresh:!met(a)&&met(b),beforeQuotes:a.filter(row=>row.state==='MET').flatMap(row=>row.answer_quotes || []),afterQuotes:b.filter(row=>row.state==='MET').flatMap(row=>row.answer_quotes || [])};
   });
 }
 

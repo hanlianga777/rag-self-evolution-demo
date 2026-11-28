@@ -108,14 +108,14 @@ it("keeps formatting and missing-value rules in one place", () => {
   expect(fmtCost(0.00324)).toBe("¥0.0032");
   expect(fmtCost(0.0001)).toBe("¥0.00010");
   expect(fmtEmpty()).toBe("—");
-  expect(fmtEmpty("not_applicable")).toBe("不适用");
+  expect(fmtEmpty("not_applicable")).toBe("—");
   expect(fmtEmpty("not_run")).toBe("未运行");
   expect(fmtEmpty("not_recorded")).toBe("该版本未记录");
   expect(diffParams({ temperature: 0 }, { temperature: "未知" })).toEqual([]);
   expect(diffParams({ x: { a: 0, b: [false] }, rerank: false }, { x: { b: [false], a: 0 }, rerank: true }))
     .toEqual([{ key: "rerank", before: false, after: true }]);
-  expect(parameterLabel("candidate_k")).toBe("候选召回数");
-  expect(parameterLabel("candidate_k", true)).toBe("候选召回数（candidate_k）");
+  expect(parameterLabel("candidate_k")).toBe("Candidate K");
+  expect(parameterLabel("top_k")).toBe("Top-K");
 });
 
 it("provides a fixed action slot and collapsible technical records", () => {
@@ -124,7 +124,7 @@ it("provides a fixed action slot and collapsible technical records", () => {
     <DrawerActions><button>保存</button></DrawerActions>
   </DrawerShell>);
   const drawer = document.querySelector(".drawer")!;
-  expect(drawer.querySelector(".drawer-identity")?.textContent).toBe("Q01·正向·答对");
+  expect(Array.from(drawer.querySelectorAll(".drawer-identity .ui-tag")).map(tag => tag.textContent)).toEqual(["Q01", "正向", "答对"]);
   expect(drawer.querySelector(".detail-footer button")?.textContent).toBe("保存");
   expect(drawer.querySelector(".detail-content .detail-footer")).toBeNull();
   expect(drawer.querySelector("details")?.open).toBe(false);

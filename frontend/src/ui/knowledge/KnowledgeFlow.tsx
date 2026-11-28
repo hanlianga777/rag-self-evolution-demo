@@ -45,15 +45,15 @@ function Step({ x, y, step }: { x: number; y: number; step: FlowStep }) {
     {Glyph && <Glyph x={x + 10} y={y + 9} width={12} height={12} color={C.muted} strokeWidth={1.8} />}
     <text x={x + 27} y={y + 19} fontSize={12} fontWeight={600} fill={C.ink}>{step.label}</text>
     {step.tunable && <circle cx={x + W - 11} cy={y + 15} r={3} fill={C.accent} />}
-    {step.value && <text x={x + 11} y={y + 40} fontSize={14} fontWeight={600} fill={C.ink}>{step.value}</text>}
-    {detail.map((line, i) => <text key={i} x={x + 11} y={y + (step.value ? 58 : 38) + i * 14} fontSize={11} fill={C.muted}>{line}</text>)}
+    {step.value && <text x={x + 11} y={y + 40} fontSize={13} fontWeight={600} fill={C.ink}>{step.value}</text>}
+    {detail.map((line, i) => <text key={i} x={x + 11} y={y + (step.value ? 58 : 38) + i * 14} fontSize={12} fill={C.muted}>{line}</text>)}
   </g>;
 }
 
 function LaneHead({ y, lane }: { y: number; lane: FlowLane }) {
   return <g>
     <text x={0} y={y + 22} fontSize={13} fontWeight={600} fill={C.ink}>{lane.name}</text>
-    {wrap(lane.purpose, 104, 11, 3).map((line, i) => <text key={i} x={0} y={y + 42 + i * 15} fontSize={11} fill={C.muted}>{line}</text>)}
+    {wrap(lane.purpose, 104, 11, 3).map((line, i) => <text key={i} x={0} y={y + 42 + i * 15} fontSize={12} fill={C.muted}>{line}</text>)}
   </g>;
 }
 

@@ -25,7 +25,7 @@ export function FinalRecommendation({ chosen, runnerUp, baselineCorrect, reason,
     <div className="ui-fin-top">
       <div>
         <span className="ui-rel-k"><IconLabel name="recommend">最终推荐</IconLabel></span>
-        <h2>{totalCandidates != null ? `${chosen.qualificationVersion || "版本当时未保存"} · ${totalCandidates} 个已判定方案中 ${qualifiedCount ?? 0} 个合格，最终推荐 ${chosen.name}` : chosen.name}</h2>
+        <h2>{totalCandidates != null ? `${chosen.qualificationVersion || "—"} · ${totalCandidates} 个已判定方案中 ${qualifiedCount ?? 0} 个合格，最终推荐 ${chosen.name}` : chosen.name}</h2>
         <ol className="ui-fin-reason"><li>一、质量：答对 {cnt(chosen)}。{reason}</li><li>二、安全：{chosen.gateFailures.length?chosen.gateFailures.join('；'):chosen.gates?`上线门槛 ${chosen.gates.passed}/${chosen.gates.total}`:'—'}。</li><li>三、速度：中位耗时 {sec(chosen.p50)}；最慢耗时 {sec(chosen.p99)}。</li><li>四、回归：新增严重 {chosen.regression?.new_critical_failures ?? '—'}；新增一般 {chosen.regression?.new_ordinary_failures ?? '—'}。</li></ol>
       </div>
       {onRelease && <button type="button" className="primary" onClick={onRelease}><Icon name="release" size={15} />{releaseLabel}</button>}

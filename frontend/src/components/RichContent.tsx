@@ -177,7 +177,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
         const part=value.slice(position,positions[index+1]),citation=part.match(/^\uE000(\d+)\uE001$/);
         if(citation){
           const source = display.sources[Number(citation[1])-1];
-          if(!source?.document) return <sup className="answer-citation-missing" key={index} title="引用来源未保存" aria-label={`引用 ${source?.number}，来源未保存`}>{source?.number}</sup>;
+          if(!source?.document) return <sup className="answer-citation-missing" key={index} title="引用来源：—" aria-label={`引用 ${source?.number}，—`}>{source?.number}</sup>;
           return <button type="button" className="answer-citation" key={index} aria-label={`查看引用 ${source.number}`} onClick={()=>openCitation(citationLocation(source))}>{source.number}</button>;
         }
         const range=ranges.find(item=>start+position>=item.start && start+position<item.end);
@@ -203,7 +203,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
       const location = citationLocation(source);
       const page = location.book_page_start, end = location.book_page_end;
       return <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" onClick={()=>openCitation(location)}>
-        {readableSourceName(source.document!)}{page!=null && ` · 第 ${page}${end!=null && end!==page?`–${end}`:''} 页`}{!source.citation && '（原文未保存）'}
+        {readableSourceName(source.document!)}{page!=null && ` · 第 ${page}${end!=null && end!==page?`–${end}`:''} 页`}
       </button></li>;
     })}</ol></footer>}
     {!onOpenCitation && citation && <CitationViewer citation={citation} onClose={()=>setCitation(null)}/>}

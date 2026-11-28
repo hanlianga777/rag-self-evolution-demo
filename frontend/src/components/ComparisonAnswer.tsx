@@ -12,7 +12,7 @@ export function ComparisonAnswer({ row, points, side, onOpenCitation }: {
 }) {
   const final = finalEvidence(row), trace = row.programmatic_metrics?.retrieval_trace;
   return <StructuredAnswer
-    text={row.model_answer || '回答未保存'}
+    text={row.model_answer || '—'}
     evidence={[...(final || []), ...(row.retrieved_chunks || []), ...(trace?.candidates || []), ...(trace?.reranked || [])]}
     numberedEvidence={final}
     points={points}

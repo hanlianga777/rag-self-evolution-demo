@@ -15,7 +15,6 @@ export function BaselineHero({ gates, correct, total, badCount, layers, thinking
 }) {
   const sum = stages.reduce((acc, item) => acc + item.seconds, 0) || 1;
   const sorted = [...stages].sort((a, b) => b.seconds - a.seconds);
-  const generation = stages.find(item => item.label === '回答生成');
   const pctOf = (item: Stage) => fmtPercent(item.share != null ? item.share / 100 : sum ? item.seconds / sum : null);
   const allPassed = gates.passed === gates.total;
   return <section className="ui-bl" aria-label="Baseline 报告摘要">
@@ -30,7 +29,7 @@ export function BaselineHero({ gates, correct, total, badCount, layers, thinking
       <div className="ui-bl-bar" role="img" aria-label={sorted.map(item => `${item.label} ${pctOf(item)}`).join("，")}>
         {sorted.map((item, index) => <i key={item.label} className={index === 0 ? "top" : ""} style={{ flexGrow: item.seconds }} />)}
       </div>
-      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} className={index === 0 ? "top" : ""}><i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item)}</b></span>)}</div>{generation && <small className="ui-bl-time-note"><strong>优化依据：</strong>先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。</small>}
+      <div className="ui-bl-legend">{sorted.map((item, index) => <span key={item.label} className={index === 0 ? "top" : ""}><i aria-hidden="true" />{item.label} <b className="ui-num">{pctOf(item)}</b></span>)}</div>
     </div>}
   </section>;
 }

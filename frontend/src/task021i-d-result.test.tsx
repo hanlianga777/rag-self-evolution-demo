@@ -77,7 +77,7 @@ it('does not invent predictions, evidence positions or unchanged losing-result c
  experiment.result.d_facts.remaining_failures[1].evidence_positions=[];
  experiment.candidates[1].result.bad_case_count=4;
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
- expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('预测未保存');
+ expect(document.querySelector('[aria-label="预测与实际"] tbody td:nth-child(2)')?.textContent).toBe('—');
  expect(document.querySelector('.d-result-causes')!.textContent).toContain('证据位置不足，无法判断原因');
  expect(recommendationReason(experiment)).toContain('Bad Case 数比R3-C 多 1 个');
 });
@@ -86,7 +86,7 @@ it('keeps actual repairs separate from the prediction list and does not invent a
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
  const table=document.querySelector('[aria-label="预测与实际"]')!;
  expect(table.textContent).toContain('修好 Q04');
- expect(table.querySelector('tbody tr')!.textContent).toContain('风险清单未保存，无法判断新问题是否已预测');
+ expect(table.querySelector('tbody tr')!.textContent).toContain('风险预测核对：—');
 });
 it('keeps results without a saved run source usable and marks case explanations unknown',async()=>{
  const fetcher=mockRun();const experiment=exp();delete experiment.candidates[1].result.evaluation_run_id;
@@ -98,7 +98,7 @@ it('does not present baseline repairs as improvements over the winner when that 
  mockRun();const experiment=exp();delete experiment.candidates[1].result.winner_comparison;
  await mount(<DStory experiment={experiment} evaluation={evaluation}/>);
  expect(document.querySelector('[aria-label="预测与实际"]')!.textContent).toContain('实际修好的剩余 Bad Case：—');
- expect(recommendationReason(experiment)).toContain('剩余 Bad Case 修复记录未保存');
+ expect(recommendationReason(experiment)).toContain('修复记录：—');
 });
 
 it('shows the promoted D result with concrete repairs and no empty new-problem row',async()=>{

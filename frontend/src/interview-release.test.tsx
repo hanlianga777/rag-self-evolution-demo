@@ -35,7 +35,7 @@ it("shows only changed parameters on the release main screen and opens full conf
   expect(document.querySelector(".page-content")?.textContent).not.toContain("证据重排（rerank）");
   expect(document.querySelector(".release-panel-layout details")).toBeNull();
   await click("查看发布快照");
-  expect(document.querySelector(".drawer")?.textContent).toContain("证据重排（rerank）");
+  expect(document.querySelector(".drawer")?.textContent).toContain("Rerank");
   expect(document.querySelector(".drawer pre")).toBeNull();
 });
 

@@ -78,7 +78,7 @@ it('maps saved gate values, thresholds and verdicts to cards while preserving mo
   await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Hard Gate')!);
   expect(document.querySelectorAll('.ui-hg-card')).toHaveLength(4);
   const items = [...document.querySelectorAll<HTMLElement>('.ui-hg-card li')];
-  expect(items[0].querySelector('.ui-hg-name')?.textContent).toContain('正确性 Correctness');
+  expect(items[0].querySelector('.ui-hg-name')?.textContent).toContain('正确性');
   expect(items[0].textContent).toContain('83%≥ 90%');
   expect(items[0].querySelector<HTMLElement>('.ui-hg-bar i')?.style.width).toBe('83%');
   expect(items[0].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('90%');

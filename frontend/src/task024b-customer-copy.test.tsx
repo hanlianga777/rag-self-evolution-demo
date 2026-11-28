@@ -15,9 +15,9 @@ it('keeps the one-line page purpose through architecture tab switches',async()=>
  const root=createRoot(document.body.appendChild(document.createElement('div')));
  try{
   await act(async()=>root.render(<OverviewPage data={{}} navigate={()=>{}}/>));
-  expect(document.querySelector('.page-title .ui-kicker')?.textContent).toBe('查看优化成果、进化过程与当前线上版本。');
+  expect(document.querySelector('.page-title .ui-kicker')?.textContent).toBe('从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。');
   await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='业务架构')!.click());
-  expect(document.querySelector('.page-title .ui-kicker')?.textContent).toBe('查看优化成果、进化过程与当前线上版本。');
+  expect(document.querySelector('.page-title .ui-kicker')?.textContent).toBe('从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。');
   expect(document.querySelector('.ui-problems')).toBeNull();
   expect(document.querySelector('[role="img"][aria-label^="业务架构"]')).not.toBeNull();
   expect(fetch).not.toHaveBeenCalled();

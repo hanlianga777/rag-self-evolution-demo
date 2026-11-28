@@ -1,6 +1,6 @@
 .missing-point-summary { display:flex; align-items:baseline; gap:6px; min-width:0; }
 .missing-point-summary > .ui-clamp { min-width:0; }
-.missing-points-count { flex:none; color:var(--ui-muted); font-size:12px; white-space:nowrap; }
+.missing-points-count { flex:none; color:var(--ui-muted); font-size: var(--ui-fs-meta); white-space:nowrap; }
 
 .drawer .case-answer,.drawer .comparison-body {max-height:none!important;overflow:visible!important;}
 
@@ -11,9 +11,9 @@
 .answer-evidence li {border-bottom:1px solid var(--ui-rule);padding:12px 0;}
 .answer-evidence li > div {display:flex;align-items:baseline;gap:8px;}
 .answer-evidence li > div > span:nth-child(2) {flex:1;}
-.point-path {margin-left:26px;font-size:12px;color:var(--ui-muted);}
-.point-met {color:var(--ui-green);white-space:nowrap;}
-.point-missed {color:var(--ui-red);white-space:nowrap;}
+.point-path {margin-left:26px;font-size: var(--ui-fs-meta);color:var(--ui-muted);}
+.point-met {color: var(--ui-ink);white-space:nowrap;}
+.point-missed {color: var(--ui-ink);white-space:nowrap;}
 
 .drawer .answer-evidence {
   height: auto;

@@ -5,9 +5,9 @@
  * 去掉外框和表头灰底；表头浅灰小字不加粗；行高统一、细分隔线；整行可点的行悬停变浅灰。
  * ================================================================== */
 .page-shell .table-scroll, .drawer .table-scroll { border: 0; border-radius: 0; }
-:is(.page-shell, .drawer) table thead th { background: var(--ui-surface); color: var(--ui-muted); font-size: var(--text-table); font-weight: 400; padding: 8px 12px; border-bottom: 1px solid var(--ui-rule); vertical-align: bottom; text-align: left; }
+:is(.page-shell, .drawer) table thead th { background: var(--ui-surface); color: var(--ui-muted); font-size: var(--text-table); font-weight: 400; height: 36px; padding: 3px 12px; border-bottom: 1px solid var(--ui-rule); vertical-align: bottom; text-align: left; }
 :is(.page-shell, .drawer) table thead th.num { text-align: right; }
-.page-shell table td, .drawer table td { padding: 12px; border-bottom: 1px solid var(--ui-rule-2); color: var(--ui-ink-2); font-size: var(--ui-fs-body); vertical-align: middle; }
+.page-shell table td, .drawer table td { height: 36px; padding: 3px 12px; border-bottom: 1px solid var(--ui-rule-2); color: var(--ui-ink-2); font-size: var(--ui-fs-body); vertical-align: middle; }
 .page-shell table tbody tr:last-child td, .drawer table tbody tr:last-child td { border-bottom: 0; }
 .page-shell table tbody tr:is([role="button"], .clickable), .drawer table tbody tr:is([role="button"], .clickable) { cursor: pointer; transition: background .12s ease; }
 .page-shell table tbody tr:is([role="button"], .clickable):hover td, .drawer table tbody tr:is([role="button"], .clickable):hover td { background: var(--ui-page); }
@@ -30,9 +30,9 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 .drawer .drawer-section h3 { margin: 0 0 10px; font-size: var(--ui-fs-sub); font-weight: 600; color: var(--ui-ink); }
 .drawer .drawer-section :is(p, li, .muted-prose) { font-size: var(--ui-fs-body); color: var(--ui-ink-2); }
 
-/* 主操作蓝底白字；其余操作沿用白底细边。旧 tint 类仅兼容为次要按钮。 */
+/* 主操作与选中卡共用蓝色强调。 */
 
-.ui-btn-danger { background: var(--ui-danger-tint) !important; color: var(--ui-red) !important; border: 1px solid transparent !important; }
+.ui-btn-danger { background: var(--ui-danger-tint) !important; color: var(--ui-ink) !important; border: 1px solid transparent !important; }
 .ui-btn-danger:hover:not(:disabled) { background: var(--ui-danger-hover) !important; }
 .ui-btn-danger:disabled { opacity: .45; }
 
@@ -42,9 +42,8 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 /* —— 通用版式工具（022c）：卡片、等高行、结论标题、弱化正文 —— */
 .ui-card { background: var(--ui-surface); border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); padding: 16px 18px; min-width: 0; box-shadow: none; }
 .ui-card > h3, .ui-card > header h3 { margin: 0 0 10px; font-size: var(--ui-fs-sub); font-weight: 600; color: var(--ui-ink); }
-.ui-card-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.ui-card-row > * { height: 100%; }
-.ui-headline { margin: 0 0 6px; font-size: 16px; line-height: 1.5; font-weight: 600; color: var(--ui-ink); }
+.ui-card-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ui-headline { margin: 0 0 6px; font-size: var(--ui-fs-section); line-height: 1.5; font-weight: 600; color: var(--ui-ink); }
 .ui-body-muted { margin: 0; font-size: var(--ui-fs-body); line-height: 1.65; color: var(--ui-muted); }
 .ui-kicker { display: block; margin-bottom: 4px; font-size: var(--ui-fs-meta); color: var(--ui-muted); }
 
@@ -59,8 +58,8 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 .ui-ovs-fixed-q, .ui-blb-q, .ui-run-title { white-space:normal; }
 .short-id { max-width:180px; min-width:0; }
 
-.primary { background:var(--ui-accent); color:var(--ui-surface); border-radius:10px; }
-.primary:hover:not(:disabled) { background:var(--ui-accent-2); }
+.primary { background:var(--ui-accent-tint); color:var(--ui-accent); border:var(--ui-selected-border); border-radius:var(--ui-r-btn); }
+.primary:hover:not(:disabled) { box-shadow:var(--ui-shadow-1); }
 .ui-action, .ui-action-sm { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--ui-surface); border:1px solid var(--ui-rule); border-radius:10px; padding:8px 12px; color:var(--ui-ink-2); text-decoration:none; font:inherit; cursor:pointer; }
 .ui-action-sm { padding:4px 8px; font-size:var(--ui-fs-meta); }
 .ui-action:hover:not(:disabled), .ui-action-sm:hover:not(:disabled) { border-color:var(--ui-faint); }
@@ -74,7 +73,6 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 .drawer, .drawer .drawer-head, .drawer .detail-content, .drawer .drawer-body { background:var(--ui-surface); }
 .drawer .detail-content { overflow-y:auto; }
 .drawer .detail-content :is(.drawer-body,.candidate-scroll,.candidate-config-diff,.parameter-diff,.golden-evidence-scroll,.table-scroll,.draft-workspace,.audit-workspace) { height:auto; max-height:none; overflow:visible !important; }
-.drawer .candidate-config-diff :is(td,th) { overflow:visible; white-space:normal; }
 .drawer .table-scroll table { min-width:0; }
 
 .drawer.candidate-workspace .detail-content { display:block; overflow-y:auto; }
@@ -103,26 +101,46 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 :is(.story-disclosure,.disclosure) > .disclosure-heading { cursor:default; }
 
 .page-shell .table-scroll table, .drawer .table-scroll table { min-width:0 !important; width:100%; table-layout:fixed; }
-.page-shell .table-scroll :is(th,td), .drawer .table-scroll :is(th,td) { padding-left:8px; padding-right:8px; white-space:normal; overflow-wrap:anywhere; }
+.page-shell .table-scroll :is(th,td), .drawer .table-scroll :is(th,td) { padding-inline: 8px; }
 .table-scroll :is(.header-actions,.monitoring-assessment) { flex-wrap:wrap; }
-.table-scroll td :is(.text-button,.secondary,.badge) { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.table-scroll td :is(.text-button,.secondary,.badge) { max-width:100%; }
 .table-scroll td :is(.clamp-text-host,.ui-hover-trigger) { min-width:0; max-width:100%; }
 
-.term-info { display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border:1px solid var(--ui-faint);border-radius:50%;font-size:10px;font-style:normal;color:var(--ui-muted);cursor:help;vertical-align:middle; }
+.term-info { display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:5px;border:1px solid var(--ui-faint);border-radius:50%;font-size: var(--ui-fs-meta);font-style:normal;color:var(--ui-muted);cursor:help;vertical-align:middle; }
 
 .drawer textarea {width:100%;min-height:90px;margin:10px 0;}
 
 @media (max-width:1300px) { .table-scroll :is(th,td) { padding-inline:5px !important; } }
 
 .drawer .drawer-head { align-items: flex-start; gap: var(--ui-space-3); }
-.drawer-heading { min-width: 0; overflow-wrap: anywhere; }
-.drawer-heading h2 { margin: var(--ui-space-1) 0 0; }
+.drawer-heading { flex: 1; min-width: 0; }
+.drawer .drawer-heading h2 { margin: var(--ui-space-1) 0 0; font-size: var(--text-detail-title); font-weight: 600; }
 .drawer-back { display: inline-flex; align-items: center; font-size: var(--ui-fs-meta); }
-.drawer-identity { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-fs-meta); }
-.drawer-identity-separator { margin-inline-end: var(--ui-space-2); }
+.drawer-identity { margin-top: 6px; }
 .drawer .detail-footer:empty { display: none; }
 .drawer .detail-footer:has(.candidate-actionbar) { padding: 0; }
 .drawer .detail-footer .candidate-actionbar { width: 100%; position: static; margin: 0; border-top: 0; }
 .drawer .detail-content .table-scroll { overflow: auto hidden !important; }
 .drawer .detail-content :is(.candidate-evidence-preview,.review-evidence,.evidence-list,.diagnosis-case-list,.answer-scroll,.technical-raw) { max-height: none; overflow: visible; }
 .drawer-section-technical summary { cursor: pointer; }
+
+
+/* Shared compact cards, labels, and single-line controls. */
+.ui-card-focus { background: var(--ui-accent-tint); border: var(--ui-selected-border); border-radius: var(--ui-r-btn); }
+.ui-card-secondary, .empty-state { border: var(--ui-secondary-border); }
+:is(.panel, .ui-card-normal) { border: 1px solid var(--ui-rule); }
+.ui-tag-row { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; flex-wrap: nowrap; }
+.ui-tag { display: inline-block; flex: none; min-width: 0; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--ui-page); color: var(--ui-ink); font-size: var(--ui-fs-meta); font-weight: 400; line-height: 22px; }
+.ui-tag[data-last] { flex-shrink: 1; }
+.ui-tag[data-last]:has(+ [data-overflow])::after { content: "…"; }
+.ui-tag[data-overflow] { display: none; }
+.ui-result-icon { flex: none; color: var(--ui-muted); }
+.ui-result-icon.correct { color: var(--ui-green); }
+.ui-result-icon.incorrect { color: var(--ui-red); }
+:is(.page-shell, .drawer, .confirm-dialog) :is(h2, h3, h4, th, td),
+:is(.page-shell, .drawer, .confirm-dialog) button:not(.custom-select-trigger),
+.ui-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.page-shell, .drawer) :is(td, th) .ui-clamp { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.page-shell, .drawer) .section-head h2 { font-size: var(--ui-fs-section); font-weight: 600; }
+:is(.page-shell, .drawer) table .text-button { line-height: 1.3; }
+:is(.page-shell, .drawer) table .secondary.small { height: 28px; min-height: 28px; padding-block: 0; }

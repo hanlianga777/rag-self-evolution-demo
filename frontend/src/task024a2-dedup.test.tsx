@@ -25,7 +25,7 @@ it('shows the six-part summary above route cards',async()=>{
 it('keeps complete fixed IDs on cards and moves target counts to the target drawer',async()=>{
  await mount();await click('进化路线');await click('Round 3');
  const cards=[...document.querySelectorAll('.candidate-cards .candidate-card')];const c=cards[2];
- expect(c.querySelector('.qualification-versions small')?.textContent).toBe('规则版本：当时未保存');expect(cards.map(c=>c.querySelector('.candidate-card-header .candidate-card-status')?.textContent)).toEqual(['不合格','不合格','合格']);
+ expect(c.querySelector('.qualification-versions small')?.textContent).toBe('规则版本：—');expect(cards.map(c=>c.querySelector('.candidate-card-header .candidate-card-status')?.textContent)).toEqual(['不合格','不合格','合格']);
  const result=c.querySelector('.candidate-result-line')!;
  expect(result.textContent).toContain('47/50');expect(result.textContent).toContain('修好 Q24、Q29、Q38');expect(result.textContent).toContain('新错 无');
  for(const label of ['修复原问题','Regression Check','Hard Gate','P50','P99','可发布'])expect(result.textContent).not.toContain(label);
@@ -37,7 +37,7 @@ it('keeps complete fixed IDs on cards and moves target counts to the target draw
 });
 it('summarizes actual qualifiers and links to the recommendation without repeating baseline rows',async()=>{
  await mount();await click('回归与推荐');
- const summary=document.querySelector('.ui-fin-top h2')!;expect(summary?.textContent).toBe('版本当时未保存 · 10 个已判定方案中 2 个合格，最终推荐 Candidate D');
+ const summary=document.querySelector('.ui-fin-top h2')!;expect(summary?.textContent).toBe('— · 10 个已判定方案中 2 个合格，最终推荐 Candidate D');
  expect(document.querySelector('.ui-fin-compare')?.textContent).toContain('R3-C');
  const table=document.querySelector('.regression-summary-table')!;
  expect(table.closest('details')).toBeNull();expect(table.textContent).not.toContain('Round 3');expect(table.textContent).not.toContain('上限');expect(table.textContent).not.toContain('Regression 判定');

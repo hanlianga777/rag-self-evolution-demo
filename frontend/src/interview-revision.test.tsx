@@ -48,6 +48,6 @@ it("new reason typed while regeneration waits remains dirty after success", asyn
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, "等待期间新增原因"); input.dispatchEvent(new Event('input', { bubbles: true })); });
   await act(async () => finish());
   await act(async () => document.querySelector<HTMLButtonElement>('.drawer-head button')!.click());
-  expect(document.querySelector('.confirm-dialog')?.textContent).toContain("放弃未保存修改");
+  expect(document.querySelector('.confirm-dialog')?.textContent).toContain("放弃本次修改");
   expect(posts).toHaveLength(1);
 });

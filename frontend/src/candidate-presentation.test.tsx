@@ -14,7 +14,7 @@ it('hides the result line for incomplete candidates and keeps saved reasoning in
  const cards=[...document.querySelectorAll('.candidate-cards .candidate-card')];expect(cards).toHaveLength(3);
  for(const card of cards){expect([...card.querySelectorAll('.candidate-summary-row dt')].map(e=>e.textContent)).toEqual(["改了什么","针对","依据"]);expect(card.querySelector<HTMLDetailsElement>('details')?.open).toBe(false);expect(card.querySelector('.candidate-card-footer')).not.toBeNull();}
  expect(cards[1].querySelector('.candidate-run-note')?.textContent).toContain('已完成 1/50');
- expect(cards[0].textContent).toContain(data.optimization.candidates[0].reasoning.hypothesis);expect(cards[1].textContent).toContain('调整参数；证据重排：仅查询');expect(JSON.stringify(data)).toBe(saved);
+ expect(cards[0].textContent).toContain(data.optimization.candidates[0].reasoning.hypothesis);expect(cards[1].textContent).toContain('调整参数；Rerank：仅查询');expect(JSON.stringify(data)).toBe(saved);
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='进化路线')!.click());await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Candidate D')!.click());expect(document.querySelector(".d-design")).not.toBeNull();expect(document.querySelector(".d-story details")).toBeNull();
  expect((fetch as any).mock.calls.every(([,init]:any)=>!init?.method || init.method==='GET')).toBe(true);
 });

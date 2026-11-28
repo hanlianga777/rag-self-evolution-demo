@@ -1,6 +1,6 @@
 import { Icon, IconLabel, IconTile, iconForStep, type IconName } from "../icons";
 import { HoverCard } from "../HoverCard";
-import { StatTransition, StatusBadge, type StatusKind } from "../Primitives";
+import { Card, StatTransition, StatusBadge, type StatusKind } from "../Primitives";
 
 /**
  * 概览 →「优化成果」首屏。
@@ -20,10 +20,10 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
   primaryAction?: { label: string; onClick: () => void };
 }) {
   return <div className="ui-ov">
-    <section className="ui-ov-hero" aria-label="优化成果">
+    <Card variant="focus" className="ui-ov-hero" aria-label="优化成果">
       <div className="ui-ov-main">
-        <span className="ui-ov-label"><IconLabel name="correct">答对（Baseline → 最终推荐）</IconLabel></span>
-        <div className="ui-ov-big"><StatTransition from={correct.from} to={correct.to} unit={` / ${total}`} /></div>
+        <span className="ui-ov-label"><IconLabel name="correct">答对题数</IconLabel></span>
+        <div className="ui-ov-big"><StatTransition from={correct.from} to={correct.to} unit={`/${total}`} /></div>
         <div className="ui-ov-facts">
           <span className="ui-ov-fact good"><Icon name="fixed" size={14} />修好 <b className="ui-num">{fixedCount ?? "—"}</b></span>
           <span className="ui-ov-fact"><Icon name="bad" size={14} />新增 Bad Case <b className="ui-num">{newBadCount ?? "—"}</b></span>
@@ -42,7 +42,7 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
         <div><dt><IconLabel name="refusal">安全拒答率</IconLabel></dt><dd><StatTransition from={safeRefusal.from} to={safeRefusal.to} unit="%" /></dd></div>
         <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num"><b>{budget ? budget.used : "—"}</b>{budget && <span className="ui-ov-of"> / {budget.max} 次</span>}</dd></div>
       </dl>
-    </section>
+    </Card>
 
 
     <nav className="ui-ov-flow" aria-label="从知识到线上改善">

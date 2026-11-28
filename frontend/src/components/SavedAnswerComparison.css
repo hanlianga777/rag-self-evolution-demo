@@ -1,4 +1,4 @@
-.comparison-sources,.comparison-sources button,.comparison-sources span {font-size:11px!important;color:var(--ui-muted)!important;}
+.comparison-sources,.comparison-sources button,.comparison-sources span {font-size: var(--ui-fs-meta)!important;color:var(--ui-muted)!important;}
 .comparison-sources {margin-top:12px;}
 .comparison-sources ol {list-style:none;padding:0;}
 .comparison-sources li {display:flex;gap:5px;align-items:baseline;}
@@ -20,7 +20,7 @@
   --page:var(--ui-page); --panel:var(--ui-surface); --ink:var(--ui-ink); --ink-2:var(--ui-ink-2); --muted:var(--ui-muted);
   --rule:var(--ui-rule); --rule-2:var(--ui-rule-2); --green:var(--ui-green); --accent:var(--ui-accent); --accent-tint:var(--ui-accent-tint);
   --risk:var(--ui-red); --faint:var(--ui-faint); --shadow:var(--ui-shadow-1);
-  padding:0; color:var(--ink); font:14px/1.65 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; font-feature-settings:"tnum";
+  padding:0; color:var(--ink); font: var(--ui-fs-body)/1.65 var(--ui-font); font-feature-settings:"tnum";
 }
 .saved-answer-comparison * { box-sizing:border-box; }
 .saved-answer-comparison button { font:inherit; color:inherit; cursor:pointer; }
@@ -28,46 +28,45 @@
 .saved-answer-comparison .comparison-side { position:sticky; top:0; display:flex; flex-direction:column; gap:16px; height:calc(100dvh - 192px); min-height:0; }
 .saved-answer-comparison .comparison-rail { background:var(--panel); border-radius:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
 .saved-answer-comparison .comparison-seg { display:flex; flex-wrap:wrap; gap:6px; margin:14px 14px 10px; padding:0; background:transparent; border-radius:0; }
-.saved-answer-comparison .comparison-seg button { flex:1; min-width:0; border:1px solid var(--rule); background:var(--panel); display:flex;align-items:center;justify-content:center;padding:6px 6px; border-radius:10px; font-size:12px; color:var(--ink-2); white-space:nowrap; }
+.saved-answer-comparison .comparison-seg button { flex:1; min-width:0; border:1px solid var(--rule); background:var(--panel); display:flex;align-items:center;justify-content:center;padding:6px 6px; border-radius:10px; font-size: var(--ui-fs-meta); color:var(--ink-2); white-space:nowrap; }
 .saved-answer-comparison .comparison-seg b { font-weight:600; margin-left:3px; }
 .saved-answer-comparison .comparison-seg [aria-pressed=true] { background:var(--accent-tint); border-color:var(--accent); box-shadow:none; color:var(--accent); font-weight:600; }
-.saved-answer-comparison .comparison-search { margin:0 14px 8px; width:calc(100% - 28px); padding:8px 12px; border:1px solid var(--rule); border-radius:10px; color:var(--ink-2); font:inherit; font-size:13px; background:var(--panel); }
+.saved-answer-comparison .comparison-search { margin:0 14px 8px; width:calc(100% - 28px); padding:8px 12px; border:1px solid var(--rule); border-radius:10px; color:var(--ink-2); font:inherit; font-size: var(--ui-fs-body); background:var(--panel); }
 .saved-answer-comparison .comparison-qlist { list-style:none; margin:0; padding:4px 8px 10px; overflow:auto; }
 .saved-answer-comparison .comparison-qlist li+li { margin-top:2px; }
 .saved-answer-comparison .comparison-qlist button { width:100%; border:0; background:transparent; display:grid; grid-template-columns:34px 1fr; gap:2px 6px; padding:8px 8px 8px 8px; border-radius:10px; position:relative; text-align:left; }
 .saved-answer-comparison .comparison-qlist button:hover { background:var(--rule-2); }
-.saved-answer-comparison .comparison-qlist button.on { background:var(--accent-tint); }
-.saved-answer-comparison .comparison-qlist .on::before { content:""; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:3px; background:var(--accent); }
-.saved-answer-comparison .comparison-qid { font-weight:600; font-size:12.5px; color:var(--ink); padding-top:1px; }
-.saved-answer-comparison .comparison-qtext { font-size:12px; line-height:1.5; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.saved-answer-comparison .comparison-qmeta { grid-column:2; display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.saved-answer-comparison .comparison-qlist button.on { background:var(--accent-tint); border:var(--ui-selected-border); border-radius:var(--ui-r-btn); }
+.saved-answer-comparison .comparison-qid { font-weight:600; font-size: var(--ui-fs-meta); color:var(--ink); padding-top:1px; }
+.saved-answer-comparison .comparison-qtext { font-size: var(--ui-fs-meta); line-height:1.5; color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.saved-answer-comparison .comparison-qmeta { grid-column:2; display:flex; align-items:center; gap:6px; font-size: var(--ui-fs-meta); color:var(--muted); }
 .saved-answer-comparison .comparison-flip { display:inline-flex; align-items:center; gap:4px; }
-.saved-answer-comparison .comparison-flip i { font-style:normal; color:var(--faint); font-size:11px; }
+.saved-answer-comparison .comparison-flip i { font-style:normal; color: var(--ui-muted); font-size: var(--ui-fs-meta); }
 .saved-answer-comparison .comparison-dot { width:7px; height:7px; border-radius:50%; display:inline-block; background:var(--faint); }
 .saved-answer-comparison .comparison-dot.答错 { background:var(--risk); }
 .saved-answer-comparison .comparison-dot.答对 { background:var(--green); }
 .saved-answer-comparison .comparison-detail { min-width:0; display:flex; flex-direction:column; gap:18px; }
 .saved-answer-comparison .comparison-qhead { display:flex; justify-content:space-between; gap:22px; align-items:center; }
-.saved-answer-comparison .comparison-k { font-size:12px; color:var(--muted); margin:0 0 4px; }
+.saved-answer-comparison .comparison-k { font-size: var(--ui-fs-meta); color:var(--muted); margin:0 0 4px; }
 .saved-answer-comparison .comparison-qhead > div:first-child { min-width:0; flex:1; }
 .saved-answer-comparison .comparison-qhead h2 { font-size:var(--ui-fs-card); line-height:1.55; margin:0; font-weight:600; max-width:none; }
-.saved-answer-comparison .comparison-verdict { display:flex; align-items:center; gap:8px; flex-shrink:0; margin-top:0; color:var(--faint); }
-.saved-answer-comparison .comparison-badge { display:inline-flex; align-items:center; gap:6px; padding:0; border-radius:0; background:none; font-size:12.5px; font-weight:400; color:var(--ink); white-space:nowrap; }
+.saved-answer-comparison .comparison-verdict { display:flex; align-items:center; gap:8px; flex-shrink:0; margin-top:0; color: var(--ui-muted); }
+.saved-answer-comparison .comparison-badge { display:inline-flex; align-items:center; gap:6px; padding:0; border-radius:0; background:none; font-size: var(--ui-fs-meta); font-weight:400; color:var(--ink); white-space:nowrap; }
 .saved-answer-comparison .comparison-badge::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--faint); }
 .saved-answer-comparison .comparison-badge.neutral { font-weight:400; color:var(--muted); }
 .saved-answer-comparison .comparison-badge.neutral::before { display:none; }
 .saved-answer-comparison .comparison-badge.答错::before { background:var(--risk); }
 .saved-answer-comparison .comparison-badge.答对::before { background:var(--green); }
 .saved-answer-comparison .comparison-why { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); background:var(--panel); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
-.saved-answer-comparison :is(.comparison-why,.comparison-data) h3 { font-size:13px; margin:0 0 12px; font-weight:600; }
+.saved-answer-comparison :is(.comparison-why,.comparison-data) h3 { font-size: var(--ui-fs-body); margin:0 0 12px; font-weight:600; }
 .saved-answer-comparison .comparison-chain { padding:18px 22px 20px; }
 .saved-answer-comparison .comparison-steps { list-style:none; margin:0; padding:0; position:relative; }
 .saved-answer-comparison .comparison-steps::before { content:""; position:absolute; left:5px; top:12px; bottom:12px; width:2px; background:var(--rule); }
 .saved-answer-comparison .comparison-step { display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:baseline; padding:7px 0 7px 26px; position:relative; }
 .saved-answer-comparison .comparison-step::before { content:""; position:absolute; left:0; top:13px; width:12px; height:12px; border-radius:50%; background:var(--panel); border:2px solid var(--faint); }
 .saved-answer-comparison .comparison-step.key::before { border-color:var(--accent); background:var(--accent); }
-.saved-answer-comparison .comparison-t { font-size:12px; color:var(--muted); }
-.saved-answer-comparison .comparison-v { font-size:13px; line-height:1.65; color:var(--muted); overflow-wrap:anywhere; }
+.saved-answer-comparison .comparison-t { font-size: var(--ui-fs-meta); color:var(--muted); }
+.saved-answer-comparison .comparison-v { font-size: var(--ui-fs-body); line-height:1.65; color:var(--muted); overflow-wrap:anywhere; }
 .saved-answer-comparison .comparison-step.key .comparison-v { color:var(--ink); font-weight:600; }
 .saved-answer-comparison .comparison-points { padding:18px 22px 20px; border-left:1px solid var(--rule-2); }
 .saved-answer-comparison table  { width:100%; border-collapse:collapse; table-layout:auto; }
@@ -76,27 +75,27 @@
 .saved-answer-comparison .comparison-ptable th:first-child { text-align:left; width:auto; }
 .saved-answer-comparison .comparison-ptable td  { color:var(--ink-2); }
 .saved-answer-comparison .comparison-ptable td:not(:first-child) { text-align:center; }
-.saved-answer-comparison .comparison-pn { display:inline-flex; width:18px; height:18px; border-radius:50%; background:var(--ink); color:var(--ui-surface); font-size:11px; align-items:center; justify-content:center; margin-right:8px; font-weight:600; vertical-align:1px; }
+.saved-answer-comparison .comparison-pn { display:inline-flex; width:18px; height:18px; border-radius:50%; background:var(--ui-accent-tint); color:var(--ui-ink); font-size: var(--ui-fs-meta); align-items:center; justify-content:center; margin-right:8px; font-weight:600; vertical-align:1px; }
 .saved-answer-comparison .new .comparison-pn { background:var(--accent); }
-.saved-answer-comparison .yes { color:var(--green); font-weight:600; }
-.saved-answer-comparison .no { color:var(--risk); font-weight:600; }
-.saved-answer-comparison .comparison-newtag { font-size:12px; color:var(--accent); font-weight:600; margin-left:6px; }
+.saved-answer-comparison .yes { color: var(--ui-ink); font-weight:600; }
+.saved-answer-comparison .no { color: var(--ui-ink); font-weight:600; }
+.saved-answer-comparison .comparison-newtag { font-size: var(--ui-fs-meta); color:var(--accent); font-weight:600; margin-left:6px; }
 .saved-answer-comparison .comparison-answers { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .saved-answer-comparison .comparison-ans { background:var(--panel); border-radius:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; min-width:0; }
 .saved-answer-comparison .comparison-ans-h { display:flex; justify-content:space-between; align-items:center; padding:14px 20px 12px; border-bottom:1px solid var(--rule-2); gap:8px; }
-.saved-answer-comparison .comparison-name { font-weight:600; font-size:13.5px; }
-.saved-answer-comparison .comparison-name small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+.saved-answer-comparison .comparison-name { font-weight:600; font-size: var(--ui-fs-body); }
+.saved-answer-comparison .comparison-name small { display:block; font-weight:400; color:var(--muted); font-size: var(--ui-fs-meta); }
 .saved-answer-comparison .comparison-body { padding:12px 20px 4px; }
 .saved-answer-comparison mark { background:linear-gradient(transparent 12%,var(--accent-tint) 12%,var(--accent-tint) 92%,transparent 92%); color:var(--ink); padding:0 2px; border-radius:3px; }
 .saved-answer-comparison .comparison-met { background-image:linear-gradient(var(--accent),var(--accent)); background-size:100% 1px; background-position:0 100%; background-repeat:no-repeat; padding-bottom:1px; }
-.saved-answer-comparison .comparison-pin { display:inline-flex; width:15px; height:15px; border-radius:50%; background:var(--ink); color:var(--ui-surface); font-size:10px; align-items:center; justify-content:center; margin:0 3px 0 1px; vertical-align:2px; font-weight:600; }
+.saved-answer-comparison .comparison-pin { display:inline-flex; width:15px; height:15px; border-radius:50%; background:var(--ui-accent-tint); color:var(--ui-ink); font-size: var(--ui-fs-meta); align-items:center; justify-content:center; margin:0 3px 0 1px; vertical-align:2px; font-weight:600; }
 .saved-answer-comparison mark .comparison-pin { background:var(--accent); }
 .saved-answer-comparison .comparison-data { background:var(--panel); border-radius:14px; box-shadow:var(--shadow); padding:18px 22px 10px; }
 .saved-answer-comparison .comparison-cfg { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
-.saved-answer-comparison .comparison-chip { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px; border:1px solid var(--rule); font-size:13px; color:var(--ink-2); }
+.saved-answer-comparison .comparison-chip { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:999px; border:1px solid var(--rule); font-size: var(--ui-fs-body); color:var(--ink-2); }
 .saved-answer-comparison .comparison-chip b { color:var(--ink); font-weight:600; }
 .saved-answer-comparison .comparison-chip.key { border-color:var(--accent); background:transparent; }
-.saved-answer-comparison .comparison-chip small { color:var(--accent); font-weight:400; font-size:12px; }
+.saved-answer-comparison .comparison-chip small { color:var(--accent); font-weight:400; font-size: var(--ui-fs-meta); }
 .saved-answer-comparison .comparison-dtable th  { text-align:left; }
 .saved-answer-comparison .comparison-dtable :is(th,td):is(:nth-child(2),:nth-child(3)) { text-align:right; width:110px; }
 .saved-answer-comparison .comparison-dtable td:first-child { width:132px; color:var(--ink-2); }
@@ -105,12 +104,12 @@
 .saved-answer-comparison .comparison-pair { display:grid; gap:3px; }
 .saved-answer-comparison .comparison-pair i { display:block; height:6px; border-radius:3px; background:var(--ui-faint); }
 .saved-answer-comparison .comparison-pair i+i { background:var(--accent); }
-.saved-answer-comparison .comparison-legend { display:flex; gap:16px; justify-content:flex-end; font-size:12px; color:var(--muted); margin:0 0 12px; }
+.saved-answer-comparison .comparison-legend { display:flex; gap:16px; justify-content:flex-end; font-size: var(--ui-fs-meta); color:var(--muted); margin:0 0 12px; }
 .saved-answer-comparison .comparison-legend span::before { content:""; display:inline-block; width:10px; height:6px; border-radius:3px; margin-right:6px; background:var(--ui-faint); }
 .saved-answer-comparison .comparison-legend span+span::before { background:var(--accent); }
 .saved-answer-comparison .comparison-h3-row { display:flex; align-items:center; gap:6px; margin-bottom:14px; }
 .saved-answer-comparison .comparison-h3-row h3 { margin:0; }
-.saved-answer-comparison .comparison-info { display:inline-flex; width:16px; height:16px; border-radius:50%; border:1px solid var(--rule); color:var(--muted); font-size:11px; align-items:center; justify-content:center; cursor:help; margin:0; }
+.saved-answer-comparison .comparison-info { display:inline-flex; width:16px; height:16px; border-radius:50%; border:1px solid var(--rule); color:var(--muted); font-size: var(--ui-fs-meta); align-items:center; justify-content:center; cursor:help; margin:0; }
 .saved-answer-comparison .comparison-empty { padding:0 20px; color:var(--muted); }
 @media(max-width:1180px) { .saved-answer-comparison .comparison-why { grid-template-columns:1fr; } .saved-answer-comparison .comparison-points { border-left:0; border-top:1px solid var(--rule-2); } }
 @media(max-width:1350px) { .saved-answer-comparison .comparison-qhead { flex-direction:column; gap:8px; } .saved-answer-comparison .comparison-verdict { margin-top:0; } }
@@ -122,7 +121,7 @@
 @media(min-width:1351px) {
   .saved-answer-comparison .comparison-detail { gap:10px; }
   .saved-answer-comparison .comparison-chain,.saved-answer-comparison .comparison-points { padding:12px 16px; }
-  .saved-answer-comparison .comparison-chain .ui-headline { margin:4px 0; font-size:16px; }
+  .saved-answer-comparison .comparison-chain .ui-headline { margin:4px 0; font-size: var(--ui-fs-section); }
   .saved-answer-comparison .comparison-step { padding-top:3px; padding-bottom:3px; }
   .saved-answer-comparison .comparison-ans-h { padding:9px 14px; }
   .saved-answer-comparison .comparison-body { padding:10px 14px; }
@@ -130,12 +129,12 @@
   .saved-answer-comparison .comparison-data { padding:12px 16px 6px; }
   .saved-answer-comparison :is(.comparison-why,.comparison-data) h3 { margin-bottom:6px; }
   .saved-answer-comparison .comparison-cfg { margin-bottom:8px; gap:6px; }
-  .saved-answer-comparison .comparison-chip { padding:3px 8px; font-size:12px; }
-  .saved-answer-comparison .comparison-dtable :is(th,td) { padding-top:4px; padding-bottom:4px; font-size:12px; }
+  .saved-answer-comparison .comparison-chip { padding:3px 8px; font-size: var(--ui-fs-meta); }
+  .saved-answer-comparison .comparison-dtable :is(th,td) { padding-top:4px; padding-bottom:4px; font-size: var(--ui-fs-meta); }
 }
 
 @media(min-width:1351px) {
-  .saved-answer-comparison .comparison-ptable :is(th,td) { padding:5px 10px; font-size:12px; line-height:1.5; }
+  .saved-answer-comparison .comparison-ptable :is(th,td) { padding:5px 10px; font-size: var(--ui-fs-meta); line-height:1.5; }
   .saved-answer-comparison .comparison-legend { margin:-24px 0 8px; }
 }
 
@@ -145,5 +144,5 @@
  .saved-answer-comparison .comparison-side { position:static; height:auto; }
  .saved-answer-comparison .comparison-qlist { min-height:0; max-height:calc(100dvh - 280px); overflow:auto; }
 }
-.saved-answer-comparison .structured-answer { font-size:13px; }
+.saved-answer-comparison .structured-answer { font-size: var(--ui-fs-body); }
 .saved-answer-comparison .comparison-sources { padding:10px 20px 14px; }

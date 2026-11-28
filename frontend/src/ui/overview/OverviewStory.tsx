@@ -1,6 +1,6 @@
 import { ClampText } from "../ClampText";
 import { Icon, IconLabel } from "../icons";
-import { QuestionBadge } from "../Primitives";
+import { QuestionBadge, TagRow } from "../Primitives";
 
 /**
  * 概览首屏下方的"讲解区"，填补流程条下面的空白，但只放面试讲解真正会用到的两件事：
@@ -16,7 +16,7 @@ export function OverviewStory({ turns, fixed, remaining, onOpenFixed }: { turns:
       <h3><IconLabel name="rounds">优化过程</IconLabel></h3>
       <ol className="ui-ovs-turns">
         {turns.map(turn => {
-          const body = <><span className="ui-ovs-turn-k">{turn.label}</span><span className="ui-ovs-turn-t">{turn.text}</span></>;
+          const body = <><span className="ui-ovs-turn-k">{turn.label}</span><span className="ui-ovs-turn-t" title={turn.text}>{turn.text}</span></>;
           return <li key={turn.label} className={turn.key ? "key" : ""}>
             {turn.onClick ? <button type="button" onClick={turn.onClick}>{body}</button> : <div>{body}</div>}
           </li>;
@@ -29,10 +29,10 @@ export function OverviewStory({ turns, fixed, remaining, onOpenFixed }: { turns:
         {fixed.map(item => <li key={item.id}>
           <button type="button" onClick={onOpenFixed ? () => onOpenFixed(item.id) : undefined} disabled={!onOpenFixed} aria-label={`查看 ${item.id} 的 Before/After`}>
             <QuestionBadge id={item.id} tone="fixed" />
-            {item.questionLoading ? <span className="loading-line" role="status" aria-label="正在读取题目" /> : <ClampText className="ui-ovs-fixed-q" text={item.question ?? "题目未保存"} lines={1} hoverOnly />}
+            {item.questionLoading ? <span className="loading-line" role="status" aria-label="正在读取题目" /> : item.question && <ClampText className="ui-ovs-fixed-q" text={item.question} lines={1} hoverOnly />}
             {onOpenFixed && <Icon name="go" size={15} className="ui-ovs-go" />}
           </button>
-          {!!item.parameters?.length && <div className="ui-ovs-fixed-params">{item.parameters.map(change => <span key={change.key} className="ui-ovs-fixed-c">{change.label} {change.before} → {change.after}</span>)}</div>}
+          {!!item.parameters?.length && <TagRow className="ui-ovs-fixed-params" tags={item.parameters.map(change => [change.label, change.before, "→", change.after].join(" "))} />}
         </li>)}
       </ul>
     </section>

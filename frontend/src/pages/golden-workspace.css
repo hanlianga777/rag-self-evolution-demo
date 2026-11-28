@@ -54,7 +54,7 @@
 .golden-baseline-verdict { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
 .golden-baseline-verdict small { display:inline; color:var(--ui-muted); font-size:var(--ui-fs-meta); }
 
-.governance-page :is(.review-table,.candidate-pool-scroll) tbody tr { height:48px; }
+.governance-page :is(.review-table,.candidate-pool-scroll) tbody tr { height:36px; }
 
 .governance-page .candidate-pool-toolbar { margin:0; gap:12px; }
 .governance-page .candidate-pool-toolbar .search input { padding:0; border:0; min-width:0; }
@@ -68,8 +68,8 @@
 .run-list > .snapshot-version-row > .ui-hover-trigger { min-width:0; }
 .snapshot-version-row strong { font-size:var(--ui-fs-body); font-weight:600; }
 .snapshot-version-row > .badge.accent { color:var(--ui-accent); background:var(--ui-accent-tint); border-color:var(--ui-accent-tint); }
-.governance-page .ui-gp-steps .gate strong { color:var(--ui-accent); font-size:11.5px; white-space:nowrap; }
-.governance-page .ui-gp-steps .gate small { color:var(--ui-ink); font-size:12.5px; white-space:nowrap; }
+.governance-page .ui-gp-steps .gate strong { color:var(--ui-accent); font-size: var(--ui-fs-meta); white-space:nowrap; }
+.governance-page .ui-gp-steps .gate small { color:var(--ui-ink); font-size: var(--ui-fs-meta); white-space:nowrap; }
 .governance-page :is(.review-table,.candidate-pool-scroll) .badge { padding:0 6px; line-height:18px; vertical-align:middle; }
 
 @media (min-width:1101px) and (min-height:720px) {

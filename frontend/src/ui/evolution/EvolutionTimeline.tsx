@@ -55,11 +55,11 @@ function CandidateCard({ item, fastest, questionText, onOpen }: { item: Candidat
     onClick={open} onKeyDown={event => { if (open && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); open(); } }}>
     <header className="ui-evo-card-head"><strong>Candidate {item.label}</strong>{status}</header>
     <div className="ui-evo-dir">
-      <ClampText text={agentDisplayText(item.direction || "方向未保存")} lines={1} />
+      <ClampText text={agentDisplayText(item.direction || "—")} lines={1} />
       {item.efficiency && <span className="ui-evo-tag">效率方向</span>}
     </div>
     <div className="agent-design-intent"><strong>优化依据</strong><p>{item.intent ? storyText(item.intent) : "—"}</p></div>
-    <div className="ui-evo-params plain-parameter-diff">{item.params.length ? item.params.map(param => <div key={param.key}>{param.label}：{param.from} → {param.to}</div>) : <span className="ui-evo-none">参数变化未保存</span>}</div>
+    <div className="ui-evo-params plain-parameter-diff">{item.params.length ? item.params.map(param => <div key={param.key}>{param.label}：{param.from} → {param.to}</div>) : <span className="ui-evo-none">—</span>}</div>
     <dl className="ui-evo-facts">
       <dt>修好</dt><dd><QuestionList items={item.fixed.map(id => ({ id, tone: "fixed" as QuestionTone, question: questionText?.(id) }))} /></dd>
       <dt>新增 Bad Case</dt><dd>{item.complete && item.newFailures === 0 ? "0" : <QuestionList items={item.broken.map(id => ({ id, tone: "broken" as QuestionTone, question: questionText?.(id), detail: "Baseline 答对 → 本 Candidate 答错" }))} />}</dd>

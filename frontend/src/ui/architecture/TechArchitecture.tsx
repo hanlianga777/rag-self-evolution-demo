@@ -16,21 +16,21 @@ type P = { title: string; icon: IconName; params: string[]; tip: string };
 const STEPS: P[] = [
   { title: "查询理解", icon: "search", params: ["query_rewrite", "multi_query", "hyde", "query_decompose"], tip: "把用户的口语问题变成更好检索的说法：改写成规范问法、生成几个互补问法，或先写一段假设答案再拿去检索。" },
   { title: "检索召回", icon: "network", params: ["candidate_k", "hybrid_search", "hybrid_alpha"], tip: "先从知识库里多捞一些候选段落：向量检索看语义，BM25 看原词，两者按权重融合。" },
-  { title: "筛选排序", icon: "rerank", params: ["rerank", "top_k", "min_score", "retrieval_max_tokens"], tip: "用重排模型给候选段落重新打分排序，按最低分过滤，再把命中的小块换成所在的完整段落（Parent），按最终保留数取前几段交给模型。" },
-  { title: "回答生成", icon: "cite", params: ["prompt_strategy", "generation_thinking", "temperature"], tip: "按回答策略组织答案：先结论、再步骤、安全警告在前，句末用角标标出处；思考档位决定模型想多深。" },
+  { title: "筛选排序", icon: "rerank", params: ["rerank", "top_k", "min_score", "retrieval_max_tokens"], tip: "用重排模型给候选段落重新打分排序，按最低分过滤，再把命中的小块换成所属 Parent，按 Top-K 取前几段交给模型。" },
+  { title: "回答生成", icon: "cite", params: ["prompt_strategy", "generation_thinking", "temperature"], tip: "按 Prompt Strategy 组织答案：先结论、再步骤、安全警告在前，句末用角标标出处；Thinking 决定模型想多深。" },
 ];
 
 type M = { title: string; vendor: string; line: string; tip: string; icon: IconName };
 const MODEL_GROUPS: { name: string; items: M[] }[] = [
   { name: "知识处理模型", items: [
-    { title: "MinerU", vendor: "OpenDataLab", icon: "parse", line: "PDF 版面解析", tip: "上海人工智能实验室（OpenDataLab）开源的文档解析模型。能识别 PDF 里的标题层级、表格和图片说明，并保留页码。说明书里有大量操作表格和警告框，普通的文字抽取会把表格打散，所以选它。" },
+    { title: "MinerU", vendor: "OpenDataLab", icon: "parse", line: "PDF 版面解析", tip: "OpenDataLab开源的文档解析模型。能识别 PDF 里的标题层级、表格和图片说明，并保留页码。说明书里有大量操作表格和警告框，普通的文字抽取会把表格打散，所以选它。" },
     { title: "Embedding", vendor: "阿里云百炼", icon: "boxes", line: "text-embedding-v4", tip: "阿里云百炼（通义）的通用文本向量模型。中文语义效果好，支持多种向量维度，按调用量计费，适合中文说明书的语义检索。" },
   ] },
   { name: "检索排序模型", items: [
     { title: "qwen3-rerank", vendor: "阿里云百炼", icon: "rerank", line: "候选段落重排", tip: "通义千问的重排模型：把问题和每个候选段落成对打分再排序，比只看向量相似度更准，能把真正相关的段落排到前面。" },
   ] },
   { name: "生成模型", items: [
-    { title: "DeepSeek", vendor: "深度求索", icon: "model", line: "改写、假设答案检索、回答", tip: "深度求索（DeepSeek）的对话模型，负责查询改写、假设答案检索、多路查询和最终回答。中文表达好，可以调节思考档位，价格低，适合需要反复评测的场景。" },
+    { title: "DeepSeek", vendor: "深度求索", icon: "model", line: "改写、假设答案检索、回答", tip: "DeepSeek 对话模型负责 Query Rewrite、HyDE、Multi-Query 和最终回答，支持调整 Thinking，价格低，适合需要反复评测的场景。" },
   ] },
   { name: "评测模型", items: [
     { title: "DeepSeek", vendor: "深度求索", icon: "correct", line: "LLM-as-Judge 判分", tip: "LLM-as-Judge：拿每道题的参考答案和检索到的证据原文，对照回答打分（答案正确性、忠实度、完整性；负向题看行为和安全），按规则汇总判分。演示阶段和生成模型同一家族；生产环境建议换成独立模型，并加人工抽检。" },
@@ -52,8 +52,8 @@ function ParamNode({ x, y, w, h, step }: { x: number; y: number; w: number; h: n
   return <g>
     <Node x={x} y={y} w={w} h={h} title="" tip={step.tip} />
     <Glyph x={x + 10} y={y + 9} width={13} height={13} color={C.accent} strokeWidth={1.8} />
-    <text x={x + 29} y={y + 20} fontSize={12.5} fontWeight={600} fill={C.ink}>{step.title}</text>
-    {step.params.map((p, i) => <text key={p} x={x + 12 + (i % 2) * (w / 2 - 4)} y={y + 44 + Math.floor(i / 2) * 19} fontSize={11.5} fill={C.ink2}><tspan fill={C.accent}>● </tspan>{parameterLabel(p)}</text>)}
+    <text x={x + 29} y={y + 20} fontSize={13} fontWeight={600} fill={C.ink}>{step.title}</text>
+    {step.params.map((p, i) => <text key={p} x={x + 12 + (i % 2) * (w / 2 - 4)} y={y + 44 + Math.floor(i / 2) * 19} fontSize={12} fill={C.ink2}><tspan fill={C.accent}>● </tspan>{parameterLabel(p)}</text>)}
   </g>;
 }
 
@@ -107,7 +107,7 @@ export function TechArchitecture({ judgeSamples }: { layers?: unknown; judgeSamp
       <text x={X0 + i * (pw + 10) + pw / 2} y={L1.top + 41} fontSize={12} fontWeight={500} textAnchor="middle" fill={C.ink}>{parameterLabel(p)}</text>
     </g>)}
     <Wire id={ID} d={`M${X0 + AW / 2} ${L1.top + 58} V${L2.top + 20}`} />
-    <Tag x={X0 + AW / 2 + 8} y={L2.top - 7} text="HTTP / JSON" anchor="start" bg="transparent" />
+    <Tag x={X0 + AW / 2 + 8} y={L2.top - 7} text="HTTP" anchor="start" bg="transparent" />
 
     {/* 02 治理服务层 */}
     {svc.map((n, i) => <Node key={n.title} x={sx(i)} y={L2.top + 22} w={sw} h={62} {...n} />)}
@@ -144,7 +144,7 @@ export function TechArchitecture({ judgeSamples }: { layers?: unknown; judgeSamp
     {/* 06 模型与存储 */}
     {groups.map(g => <g key={g.name}>
       <rect x={g.x} y={L6.top + 14} width={g.w} height={L6.h - 26} rx={12} fill="none" stroke={C.rule} strokeDasharray="4 3" />
-      <text x={g.x + inner + 2} y={L6.top + 32} fontSize={11.5} fontWeight={600} fill={C.ink2}>{g.name}</text>
+      <text x={g.x + inner + 2} y={L6.top + 32} fontSize={12} fontWeight={600} fill={C.ink2}>{g.name}</text>
       {g.items.map((m, j) => <Node key={g.name + m.title} x={g.x + inner + j * (unitW + inner)} y={L6.top + 42} w={unitW} h={70} icon={m.icon} title={m.title} lines={[m.line, m.vendor]} tip={m.tip} titleSize={12} />)}
     </g>)}
   </Figure>;

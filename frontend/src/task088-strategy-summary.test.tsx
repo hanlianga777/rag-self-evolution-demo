@@ -57,7 +57,7 @@ it.each([
 ])('拼装五行首屏（%s）', async (_case, saved, basis) => {
   await mount({ ...saved, agent_strategies: { 1: strategy } }, [candidate]);
   expect([...document.querySelectorAll('.candidate-card-summary .summary-text')].map(line => line.textContent)).toEqual([
-    'Candidate A · 扩大召回', '候选召回数 12 → 24；最终保留数 4 → 6', '检索层 2 题：Q16、Q20', basis,
+    'Candidate A · 扩大召回', 'Candidate K 12 → 24；Top-K 4 → 6', '检索层 2 题：Q16、Q20', basis,
     '修好 Q16、Q20 · 新错 无 · 43/50 · 门槛 11/11',
   ]);
   expect(document.querySelector('.candidate-card details')?.textContent).toContain('检查靠后的证据');
@@ -73,14 +73,14 @@ it('汇总各轮和未运行的方案，只显示完成评测的成绩', async (
     '指标', 'Baseline', 'R1-A', 'R1-B', 'R1-C', 'R2-A', 'R2-B', 'R2-C', 'D',
   ]);
   expect([...table?.querySelectorAll('tbody tr:first-child td') ?? []].map(cell => cell.textContent)).toEqual([
-    '—', '候选召回数 12 → 24；最终保留数 4 → 6', '未运行', '未运行', '未运行', '候选召回数 12 → 24；最终保留数 4 → 6', '未运行', '未运行',
+    '—', 'Candidate K 12 → 24；Top-K 4 → 6', '未运行', '未运行', '未运行', 'Candidate K 12 → 24；Top-K 4 → 6', '未运行', '未运行',
   ]);
   expect([...table?.querySelectorAll('tbody tr') ?? []].slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent))).toEqual([
     ['10/11', '11/11', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
     ['41/50', '43/50', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
     ['—', 'Q16、Q20', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
     ['—', '无', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
-    ['—', '合格规则版本：当时未保存', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
+    ['—', '合格规则版本：—', '未运行', '未运行', '未运行', '未完成', '未运行', '未运行'],
   ]);
 });
 

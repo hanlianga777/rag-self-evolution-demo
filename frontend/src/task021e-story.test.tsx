@@ -18,15 +18,15 @@ const experiment=(extra:any={})=>({id:'experiment',candidates:[{...winner,id:'EX
 it('keeps question labels distinct, hides technical IDs and translates parameters and metrics',()=>{
  const text=storyText(`${questionId}/Q29，DOC-001-C-00096，top_k=6，rerank=query_only，hybrid_alpha=0.6，hyde，safe_rejection，safe_rejection_rate，latency_p99_seconds`);
  expect(text).toContain('Q24/Q29');expect(text).toContain('相关说明段落');
- for(const name of ['最终保留数 6','证据重排：仅查询','混合检索权重','假设文档检索（HyDE）','安全拒答率','回答耗时 P99'])expect(text).toContain(name);
+ for(const name of ['Top-K 6','Rerank：仅查询','Hybrid Alpha','HyDE','安全拒答率','回答耗时 P99'])expect(text).toContain(name);
  expect(text).not.toMatch(/CSV-|DOC-|top_k|rerank|query_only|safe_rejection|hybrid_alpha|hyde|latency_p99_seconds/);
  expect(storyText('safe_rejection')).toBe('安全拒答率');
- expect(storyText('p99=65.614秒，Top4截断')).toBe('P99 65.614 秒，最终保留数 4 截断');
+ expect(storyText('p99=65.614秒，Top4截断')).toBe('P99 65.614 秒，Top-K 4 截断');
 });
 it('normalizes displayed Agent reviews and predictions while preserving saved evidence',async()=>{
  const exp=experiment(),original=JSON.stringify(exp);
  await mount(<EvolutionRoute evaluation={evaluation} experiment={exp} badCases={[]}/>);
- expect(document.querySelector('.route-review')?.textContent).toContain(`${questionId}/Q29并附带修Q38；最终保留数 6，证据重排 仅查询，DOC-001-C-00096。`);
+ expect(document.querySelector('.route-review')?.textContent).toContain(`${questionId}/Q29并附带修Q38；Top-K 6，Rerank 仅查询，DOC-001-C-00096。`);
  expect(document.querySelector('.d-story')?.textContent).toContain(storyText(declinedReason));expect(document.querySelector('.d-story')?.textContent).not.toContain('CSV-');
  expect(JSON.stringify(exp)).toBe(original);
 });
@@ -43,7 +43,7 @@ it('prefers a newly queued D decision over a historical decline and keeps missin
  const text=document.querySelector('.evolution-route > .panel:last-of-type')?.textContent;
  expect(text).toContain('D 已排队');expect(text).not.toContain('Agent 判断不做 D');
  await act(async()=>root.render(<EvolutionRoute evaluation={evaluation} experiment={experiment({result:{composite:{status:'no_effective_composite',outcome:'declined'}}})} badCases={[]}/>));
- expect(document.querySelector('.evolution-route > .panel:last-of-type')?.textContent).toContain('不生成的具体理由未保存');
+ expect(document.querySelector('.evolution-route > .panel:last-of-type')?.textContent).toContain('Agent 判断不做 D');
  expect(document.querySelector('.evolution-route > .panel:last-of-type')?.textContent).not.toContain('伤到');
 });
 it.each(['declined','lost','won','running','generated','failed','unknown'])('explains the saved D outcome consistently on route and recommendation (%s)',async(outcome)=>{

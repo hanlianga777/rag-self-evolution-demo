@@ -22,8 +22,7 @@ it('keeps saved category values without an extra weakest-category conclusion',as
 });
 it('uses the generation share even when a different stage is the largest',async()=>{
  await mount(<BaselineHero gates={{passed:1,total:1}} correct={1} total={2} badCount={1} layers={[]} stages={[{label:'检索',seconds:8,share:80},{label:'回答生成',seconds:2,share:20}]}/>);
- expect(document.querySelector('.ui-bl-time-note')?.textContent).toBe('优化依据：先验证回答质量，再让 Agent 在受控范围内兼顾质量与速度。');
- expect(document.querySelector('.ui-bl-time-note')?.textContent).not.toContain('主要抓手');
+ expect(document.querySelector('.ui-bl-time-note')).toBeNull();
 });
 it('shows the first missing source requirement and keeps every requirement in hover details',async()=>{
  const row={question_id:'Q24',question:'保存的问题',passed:false,test_category:'ablation',reference_answer:'1. 使用推荐清洁剂\n2. 先稀释\n3. 遵守警告',judge_result:{atomic_results:[{atomic_id:'Q24-R3',state:'NOT_MET'},{atomic_id:'Q24-R2',state:'NOT_MET'}]},diagnostic_view:{diagnosis_category:'检索层问题'}};

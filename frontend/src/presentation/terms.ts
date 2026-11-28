@@ -1,34 +1,33 @@
 // 展示名来自 UI-01 T01–T55。参数名、状态和空值采用共同规范的后续定稿。
 export const terms = {
-  rag: "RAG（检索增强生成）自进化", agent: "Agent（优化智能体）", pipeline: "Pipeline（处理流程）",
-  knowledge_pipeline: "知识处理流程", baseline: "Baseline（基准评测）", initial_production: "线上初始配置",
-  judge: "Judge（判分模型）", candidate: "Candidate（候选方案）", bad_case: "Bad Case（失败案例）",
-  new_bad_case: "新增错题", token: "Token（模型计量单位）", input_tokens: "输入 Token", output_tokens: "输出 Token",
-  chunk: "Chunk（知识片段）", golden_chunk: "标准证据片段", api: "API（接口）", golden: "黄金测试集",
+  rag: "RAG 自进化", agent: "Agent", pipeline: "Pipeline",
+  knowledge_pipeline: "知识处理流程", baseline: "Baseline", initial_production: "线上初始配置",
+  judge: "Judge", candidate: "Candidate", bad_case: "Bad Case",
+  new_bad_case: "新增错题", token: "Token", input_tokens: "输入 Token", output_tokens: "输出 Token",
+  chunk: "Chunk", golden_chunk: "标准证据片段", api: "API", golden: "黄金测试集",
   snapshot: "冻结题卷", sandbox: "沙盒评测", winner: "优胜方案", provisional_winner: "暂定优胜方案",
-  hard_gate: "硬门槛（Hard Gate）", gate1: "题卷确认（Gate 1）", gate2: "报告确认（Gate 2）", gate3: "发布确认（Gate 3）",
+  hard_gate: "Hard Gate", gate1: "题卷确认", gate2: "报告确认", gate3: "发布确认",
   probe: "检索探针", qc: "质检", parent: "父段落", parent_source: "父段落原文", child: "知识片段",
-  child_source: "知识片段原文", rerank_model: "重排模型", strict: "严格（Strict）", looser: "宽松（Looser）", safe: "安全（Safe）",
-  p50: "延迟中位数（P50）", p99: "延迟高位（P99）", correctness: "正确性", faithfulness: "忠实度", completeness: "完整性",
+  child_source: "知识片段原文", rerank_model: "重排模型", strict: "Strict", looser: "Looser", safe: "Safe",
+  p50: "P50", p99: "P99", correctness: "正确性", faithfulness: "忠实度", completeness: "完整性",
   coverage_plan: "题型与主题覆盖规划", slot: "计划题目", cluster: "业务主题", machine_check: "自动校验结果",
   machine_qualified: "校验通过", regression: "回归检查", comparison: "回答对比", before: "调整前", after: "调整后",
   monitoring: "线上反馈", trigger: "反馈线索", off: "关闭", low: "低", high: "高", unlimited: "不限", on: "开启",
   positive: "正向", ablation: "消融", negative: "负向", corpus: "知识库版本", evidence: "证据", final: "送入生成的证据",
-  validator: "参数校验规则", round: "轮次", release: "发布", recall_at_k: "前 K 条召回率",
-  precision_at_k: "前 K 条相关比例", mrr: "平均倒数排名", ttft: "首字延迟",
+  validator: "参数校验规则", round: "轮次", release: "发布", recall_at_k: "Recall@K",
+  precision_at_k: "Precision@K", mrr: "平均倒数排名", ttft: "首字延迟",
 } as const;
 
 export const parameterNames: Record<string, string> = {
-  candidate_k: "候选召回数", top_k: "最终保留数", min_score: "最低相关分",
-  hybrid_search: "混合检索", hybrid_alpha: "混合检索权重", rerank: "证据重排",
-  query_rewrite: "问题改写", multi_query: "多路查询", query_decompose: "问题拆解",
-  hyde: "假设文档检索（HyDE）", retrieval_max_tokens: "资料长度上限", generation_thinking: "思考档位",
-  prompt_strategy: "回答策略", temperature: "生成温度", metadata_filter: "元数据筛选", alias_mapping: "别名映射",
+  candidate_k: "Candidate K", top_k: "Top-K", min_score: "Min Score",
+  hybrid_search: "Hybrid Search", hybrid_alpha: "Hybrid Alpha", rerank: "Rerank",
+  query_rewrite: "Query Rewrite", multi_query: "Multi-Query", query_decompose: "Query Decompose",
+  hyde: "HyDE", retrieval_max_tokens: "Max Context Tokens", generation_thinking: "Thinking",
+  prompt_strategy: "Prompt Strategy", temperature: "Temperature", metadata_filter: "Metadata Filter", alias_mapping: "Alias Mapping",
 };
 
-export function parameterLabel(key: string, technical = false): string {
-  const name = Object.hasOwn(parameterNames, key) ? parameterNames[key] : undefined;
-  return name ? technical ? `${name}（${key}）` : name : key;
+export function parameterLabel(key: string): string {
+  return Object.hasOwn(parameterNames, key) ? parameterNames[key] : key;
 }
 
 export const parameterAliases: Record<string, string> = {
@@ -86,8 +85,8 @@ export const translations: Record<string, string> = {
   "Recommended": statusNames.recommended, "Archived": "已归档", "Passed": "通过", "Failed": "未通过", "PASS": "通过", "FAIL": "未通过",
   "Rejected": "已拒绝", "Demo Active": "已启用", "Retrieval Failure": "检索失败",
   "Retrieval Noise": "检索噪声", "Over-Rejection": "过度拒答",
-  "High": "High", "Medium": "Medium", "Low": "Low", "Positive": "正向（Positive）", "Ablation": "消融（Ablation）",
-  "Negative": "负向（Negative）", "AI Generated": "AI 生成", "Human Added": "人工补充",
+  "High": "High", "Medium": "Medium", "Low": "Low", "Positive": "正向", "Ablation": "消融",
+  "Negative": "负向", "AI Generated": "AI 生成", "Human Added": "人工补充",
   "Evaluation": "评测", "Optimization": "优化", "Bad Cases": "Bad Case", "Agent Analysis": "Agent 分析", "Experiments": "实验",
   "Qualified": statusNames.qualified, "Not Qualified": statusNames.not_qualified, "qualified": statusNames.qualified, "not_qualified": statusNames.not_qualified,
   "Generated": "已生成", "generated": "已生成", "Evaluated": "已评测", "evaluated": "已评测", "Released": statusNames.released, "released": statusNames.released,
@@ -109,13 +108,13 @@ export const translations: Record<string, string> = {
   "Today 14:32": "今天 14:32", "Today 14:12": "今天 14:12", "Today 14:36": "今天 14:36", "Yesterday": "昨天", "Mon": "周一",
   "PDF text parser": "PDF 文本解析器", "512 tokens / 80 overlap": "512 tokens / 80 重叠", "Logical isolation · no containers": "逻辑隔离 · 不使用容器",
   "not_run": statusNames.not_run, "not_evaluable": "不可评测", "NOT_EVALUABLE": "不可评测",
-  "positive": "正向（Positive）", "ablation": "消融（Ablation）", "negative": "负向（Negative）",
+  "positive": "正向", "ablation": "消融", "negative": "负向",
   "alias_entity": "实体别名", "colloquial": "口语化表达", "cross_chunk": "跨 Chunk", "weak_keywords": "弱关键词", "weak_clues": "弱线索",
   "clarify": "需要澄清", "insufficient_evidence": "证据不足", "prompt_injection_resistance": "提示注入抵抗", "safe_rejection": "安全拒答",
   "prompt_injection": "提示注入", "safety_critical": "安全关键",
   "probe_pending": "待 Probe", "probe_passed": "Probe 通过", "qc_pending": "待 QC", "qc_passed": "QC 通过", "qc_failed": "QC 未通过", "needs_revision": "待修订", "approved": "已批准", "rejected": "已拒绝", "human_review_pending": "待人工审核", "legacy_unverified": "历史未验证", "pending_human_confirm": "待人工确认",
   "QUALIFIED": statusNames.qualified, "NOT_QUALIFIED": statusNames.not_qualified, "RETRIEVAL_INCOHERENT": "检索不一致（保留人工审核）", "EVIDENCE_VALID": "证据有效", "EVIDENCE_INVALID": "证据无效", "NEGATIVE_VALID": "负向边界有效", "FAKE_NEGATIVE_RISK": "疑似伪负向", "NEGATIVE_SUBTYPE_MISMATCH": "负向子类与题目不符", "NEGATIVE_UNDETERMINED": "负向可回答性未判定",
-  "Programmatic evidence check": "证据检索已完成", "Negative may be answerable": "负向题（Negative）可能可由现有证据回答", "Negative subtype does not match the question": "负向子类与题目不符",
+  "Programmatic evidence check": "证据检索已完成", "Negative may be answerable": "负向题可能可由现有证据回答", "Negative subtype does not match the question": "负向子类与题目不符",
   "active": "生产中", "archived": "已归档", "partial": "部分完成",
   "generating": "生成草案中", "validating": "硬校验中", "preview_ready": "草案待确认", "probing": "检索验证中", "qc": "质量检查中", "failed_quality": "质量未通过", "interrupted": "运行已中断", "cancelled": "已放弃", "discarded": "草案已放弃", "manual_edit": "人工编辑", "ai_regenerate": "AI 单题重生成", "hard_validation": "硬校验", "revision_applied": "已应用修订",
   "question": "问题", "reference_answer": "参考答案", "evidence": "证据", "raw": "元数据",
