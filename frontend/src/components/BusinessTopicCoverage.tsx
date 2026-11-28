@@ -64,7 +64,7 @@ export function BusinessTopicCoverage() {
     {topics.length > 0 ? <>
     <ul className="knowledge-topic-grid">
       {topics.map(topic => <li key={topic.name}>
-        <strong>{topic.name}</strong>
+        <strong title={topic.name}>{topic.name}</strong>
         {topic.size != null && <small>{topic.size.toLocaleString("zh-CN")} 个片段</small>}
       </li>)}
     </ul>

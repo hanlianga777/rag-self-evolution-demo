@@ -4,6 +4,55 @@ import json
 from .diagnostic_categories import DIAGNOSTIC_CATEGORIES
 
 
+def frozen_paper_view(store, snapshot_id):
+    """Project the approved paper and its saved replacement pool without reading live questions."""
+    with store.connection() as db:
+        paper = db.execute("SELECT * FROM dataset_versions WHERE id=? AND status='approved'", (snapshot_id,)).fetchone()
+        if paper is None:
+            return None
+        snapshot = json.loads(paper['snapshot_json'])
+        fingerprint = snapshot.get('corpus_fingerprint')
+        backup = next(((row, saved) for row in db.execute(
+            "SELECT * FROM dataset_versions WHERE status='backup_frozen' ORDER BY created_at DESC, id DESC")
+            if fingerprint and (saved := json.loads(row['snapshot_json'])).get('corpus_fingerprint') == fingerprint), None)
+
+    def project(row, saved):
+        questions = {question['id']: question for question in saved.get('questions', [])}
+        projected = []
+        for question_id in saved.get('question_ids', []):
+            question = questions.get(question_id, {})
+            validation = question.get('validation') or {}
+            projected.append({
+                'id': question_id,
+                'slot': question.get('display_id') or question.get('coverage_slot'),
+                'question': question.get('question') or question.get('user_query'),
+                'test_category': question.get('test_category') or question.get('evaluation_group'),
+                'method': question.get('generation_method'),
+                'negative_subtype': question.get('negative_subtype') or question.get('expected_behavior'),
+                'stage': question.get('test_node') or question.get('assessment_stage'),
+                'difficulty': question.get('difficulty'),
+                'realism_note': question.get('realism_note'),
+                'reference_answer': question.get('reference_answer') or question.get('expected_response'),
+                'validity': validation.get('valid'),
+                'evidence': question.get('evidence') or [],
+                'locations': validation.get('evidence_locations') or [],
+                'sources': (question.get('business_requirements') or {}).get('sources') or [],
+                'replace_slot': question.get('replace_slot'),
+            })
+        return {'id': row['id'], 'created_at': row['created_at'],
+                'generation_run_id': saved.get('generation_run_id'), 'questions': projected}
+
+    main = project(paper, snapshot)
+    reserve = project(*backup) if backup else None
+    if reserve:
+        slots = {question['slot']: question['test_category'] for question in main['questions'] if question['slot']}
+        for question in reserve['questions']:
+            category = question['test_category']
+            if not category or slots.get(question['replace_slot']) != category:
+                question['replace_slot'] = None
+    return {'paper': main, 'backup': reserve}
+
+
 def probe_subject(question):
     # Scoring rubrics do not determine question validity or evidence retrieval.
     raw = question.get('raw') or question

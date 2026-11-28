@@ -24,7 +24,7 @@ function ResultIcon({passed}: {passed?: boolean}) {
   if (passed === false) return <CircleX size={14} className="comparison-fail" aria-hidden="true"/>;
   return <CircleMinus size={14} aria-hidden="true"/>;
 }
-function comparisonSource(data:any) {
+export function comparisonSource(data:any) {
   const experiment=data.optimization,baseline=data.evaluation,recommendation=recommendationOf(experiment);
   const candidate=experiment?.candidates?.find((c:any)=>c.id===recommendation.recommended_candidate);
   const baselineId=data.workspace?.current_baseline_id===undefined ? baseline?.id : data.workspace.current_baseline_id,runId=candidate?.result?.evaluation_run_id;
@@ -43,7 +43,7 @@ function comparisonDetailPaths(baselineId: string, runId: string, questionId: st
   return [baselineId, runId].map(run => `/api/evaluations/${encodeURIComponent(run)}/cases/${encodeURIComponent(questionId)}?include_claim_coverage=true`);
 }
 
-function readComparisonList({ binding, paths, readRuns }: ReturnType<typeof comparisonSource>) {
+export function readComparisonList({ binding, paths, readRuns }: ReturnType<typeof comparisonSource>) {
   return goldenFetch(binding,cachePath,async()=>readRuns(await Promise.all(paths.map(path=>detailJson<any>(path)))));
 }
 

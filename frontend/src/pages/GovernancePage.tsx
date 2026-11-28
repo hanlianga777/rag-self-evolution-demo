@@ -14,6 +14,7 @@ import { displayText, presentationText, isMachineQualified, localShortTime } fro
 import { useOperation } from "../operation";
 import { BusinessImportPanel, CurrentCoveragePreview } from "./BusinessImportPanel";
 import { FrozenQuestionDetails, goldenQuality, questionSources } from "./FrozenQuestionDetails";
+import { FrozenGoldenPaper, useFrozenPaper } from "./FrozenGoldenPaper";
 import { CandidateWorkspace } from "./CandidateWorkspace";
 import { PricePauseNotice } from "../components/RuntimeSettings";
 
@@ -67,17 +68,22 @@ export function GovernancePage({ data }: { data: any }) {
   const currentGolden = snapshots.find(snapshot => snapshot.id === data.workspace?.current_golden_id);
   const reanchored = currentGolden?.snapshot?.reanchor && (!runs[0] || runs[0].id === currentGolden.snapshot.generation_run_id) ? currentGolden.snapshot : undefined;
   const workRun = reanchored ? { id: reanchored.generation_run_id, status: "completed", profile: reanchored.profile, question_ids: reanchored.question_ids, artifacts: { hard_validation: { frozen_plan: reanchored.coverage_plan } } } : runs[0];
+  const matchesFrozenPaper = workRun?.id === currentGolden?.snapshot?.generation_run_id &&
+    JSON.stringify(workRun?.question_ids) === JSON.stringify(currentGolden?.snapshot?.question_ids);
+  const paperId: string | undefined = !workRun || matchesFrozenPaper ? currentGolden?.id : undefined;
+  const frozenPaper = useFrozenPaper(paperId);
+  const showingFrozenPaper = !!frozenPaper.view;
   const listPath = `/api/governance/candidates?run_id=${workRun?.id}&status=all&group=all`;
-  const paged = usePagedCandidates(JSON.stringify([cacheIdentity, workRun?.id, workRun?.profile?.name]), listPath, !reanchored && !!(workRun?.question_ids?.length || workRun?.artifacts?.hard_validation?.slot_persistence_v1));
+  const paged = usePagedCandidates(JSON.stringify([cacheIdentity, workRun?.id, workRun?.profile?.name]), listPath, !showingFrozenPaper && !reanchored && !!(workRun?.question_ids?.length || workRun?.artifacts?.hard_validation?.slot_persistence_v1));
   const latestReview = useRef(paged.refresh); latestReview.current = paged.refresh;
   const review: Candidate[] = paged.rows, currentIndex: Candidate[] = paged.candidate_index || [], listing = paged.loading;
   const reanchorDetailsLoaded = !reanchored || reanchored.questions?.every((row: Candidate) => typeof row.question === "string");
   useEffect(() => {
-    if (reanchorDetailsLoaded) return;
+    if (showingFrozenPaper || reanchorDetailsLoaded) return;
     let cancelled = false;
     void goldenFetch<Candidate[]>(cacheIdentity, "/api/governance/snapshots").then(value => { if (!cancelled) setSnapshots(value); }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); });
     return () => { cancelled = true; };
-  }, [currentGolden?.id, cacheIdentity, reanchorDetailsLoaded]);
+  }, [currentGolden?.id, cacheIdentity, reanchorDetailsLoaded, showingFrozenPaper]);
   const historyVersions = [...snapshots, ...runs.filter(run => !snapshots.some(snapshot => snapshot.snapshot?.generation_run_id === run.id))];
   const versionNumbers = new Map([...historyVersions].reverse().sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0)).map((version, index) => [version.id, index + 1]));
   const historyVersion = historyVersions.find(version => version.id === historyId) || historyVersions.find(version => (version.snapshot?.generation_run_id || version.id) === workRun?.id) || currentGolden || historyVersions[0];
@@ -111,12 +117,12 @@ export function GovernancePage({ data }: { data: any }) {
   const savedTopicCount = workRun?.artifacts?.hard_validation?.frozen_plan?.clusters?.length;
   const [coverage, setCoverage] = useState<Candidate | null | undefined>(null);
   useEffect(() => {
-    if (!workRun || savedTopicCount != null) return;
+    if (showingFrozenPaper || !workRun || savedTopicCount != null) return;
     let cancelled = false;
     setCoverage(null);
     void getJson<Candidate>("/api/pipeline").then(result => { if (!cancelled) setCoverage(result.knowledge?.coverage); }).catch(() => { if (!cancelled) setCoverage(undefined); });
     return () => { cancelled = true; };
-  }, [cacheIdentity, workRun?.id, savedTopicCount]);
+  }, [cacheIdentity, workRun?.id, savedTopicCount, showingFrozenPaper]);
   const topicCount = savedTopicCount ?? coverage?.clusters?.length ?? coverage?.final_k;
   const frozen = !!gate1Snapshot;
   const frozenDate = localShortTime(gate1Snapshot?.snapshot?.gate1?.confirmed_at || gate1Snapshot?.created_at);
@@ -280,8 +286,15 @@ export function GovernancePage({ data }: { data: any }) {
 
   };
   const loadingWorkspace = !metadataLoaded || checkingSnapshot || !reanchorDetailsLoaded || !!workRun && !current.length && listing;
-  return <PageShell className={`page governance-page governance-${tab} ${!workRun && tab === "run" ? "is-empty" : ""}`} page="governance" tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
+  const exportRunId = frozenPaper.view?.paper.generation_run_id;
+  return <PageShell className={`page governance-page governance-${tab} ${!workRun && !showingFrozenPaper && tab === "run" ? "is-empty" : ""}`} page="governance"
+    actions={showingFrozenPaper && tab === "run" && exportRunId && <a className="secondary" href={apiUrl(`/api/governance/generation-runs/${encodeURIComponent(exportRunId)}/export?format=csv`)} download>导出考卷</a>}
+    tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
 
+    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} workspace={data.workspace} />}
+    {frozenPaper.error && <p className="error-notice" role="alert">{frozenPaper.error} <button className="text-button" onClick={frozenPaper.retry}>重试</button></p>}
+
+    {!showingFrozenPaper && <>
 {!loadingWorkspace && tab === "run" && <div className="header-actions page-data-actions">{!frozen && workRun?.status === "needs_regeneration" && <button className="primary" disabled={busy} onClick={() => setRegenerateConfirm(true)}>补齐失败题（{expectedCount - current.length}）</button>}</div>}
 {!loadingWorkspace && !frozen && tab === "run" && workRun?.status !== "needs_regeneration" && <div className="golden-new-run-actions"><label className="profile-selector"><CustomSelect ariaLabel="测试集 Profile" value={profile} onChange={value => setProfile(value as typeof profile)} options={profileOptions} /></label><button className="secondary" disabled={busy || running || qualityRunning} onClick={() => setNewRunConfirm(true)}>新建测试集</button></div>}
     {error && <p className="error-notice" role="alert">{error}</p>}
@@ -311,6 +324,7 @@ export function GovernancePage({ data }: { data: any }) {
     <ConfirmDialog open={newRunConfirm} onOpenChange={setNewRunConfirm} title="新建测试集" busy={busy} onConfirm={() => { setNewRunConfirm(false); void createMini(); }}><p>新测试集：{profileOptions.find(option => option.value === profile)?.label}</p><p>{frozen ? "当前题卷已冻结。" : "当前工作集尚未完成最终确认。"}新建测试集将调用模型并产生费用，是否继续？</p></ConfirmDialog>
 
     {!loadingWorkspace && <div className="golden-pool" hidden={tab !== "import"}><BusinessImportPanel refreshVersion={poolVersion} readOnly={frozen} profiles={profiles} items={items} onCreated={refreshAfterMutation} onDetail={row => void openPoolDetail(row)} initialProfile={profile} currentQuestionIds={currentIds} coveragePlan={workRun?.artifacts?.hard_validation?.frozen_plan} corpusFingerprint={data.workspace?.current_corpus_fingerprint} /></div>}
+    </>}
 
     <DrawerShell open={historyOpen} onOpenChange={setHistoryOpen} title="Golden 历史版本"><div className="drawer-body snapshot-history">
       <Section title="Golden 版本"><div className="run-list">{historyVersions.map(version => <div key={version.id} className="snapshot-version-row" aria-current={version.id === historyVersion?.id ? "true" : undefined}>

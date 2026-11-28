@@ -783,6 +783,16 @@ def governance_snapshots(light: bool = False):
     return store.dataset_snapshots(light=light)
 
 
+@app.get("/api/governance/frozen-paper/{snapshot_id}")
+@read_view()
+def governance_frozen_paper(snapshot_id: str):
+    from .golden_read import frozen_paper_view
+    view = frozen_paper_view(store, snapshot_id)
+    if view is None:
+        raise HTTPException(status_code=404, detail="冻结题卷不存在")
+    return view
+
+
 @app.post("/api/governance/aliases", status_code=201, dependencies=[Depends(require_trusted_origin)])
 def approve_alias(payload: AliasRequest):
     try:
