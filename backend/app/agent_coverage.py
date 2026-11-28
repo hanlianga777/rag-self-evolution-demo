@@ -106,8 +106,15 @@ def _proposal(label,direction,diff,rows,views):
                       'source_question_ids':list(roots),'evidence_observation':observation}}
 
 
-def coverage_inputs(store,experiment_id):
-    experiment=store.experiment(experiment_id)
+def coverage_inputs(store,experiment_id,*,display_only=False):
+    light = False
+    if display_only:
+        with store.connection() as connection:
+            row = connection.execute("SELECT json_extract(result_json,'$.decision_contract_version') FROM experiments WHERE id=?",
+                                     (experiment_id,)).fetchone()
+        light = bool(row and row[0] in agent126c.VERSIONS)
+    # The round strategy contract has no legacy coverage binding to hash.
+    experiment=store.experiment(experiment_id,light=light)
     if not experiment:raise ValueError('Experiment不存在')
     baseline=store.evaluation_run(experiment['baseline_run_id'])
     rows=baseline_bad_case_rows(store,baseline)

@@ -212,11 +212,15 @@ def import_batch(store, candidates, source_sha256, source, review_note, *, machi
 
 
 def validate_item(store, item, *, require_approval=False, chunks=None):
+    from .read_view import read_once
+
     raw = item['raw']
-    run = store.generation_run(raw.get('generation_run_id'), qualification=False)
+    run_id = raw.get('generation_run_id')
+    key_prefix = ('reviewed_import', store.database_path, run_id)
+    run = read_once((*key_prefix, 'run'), lambda: store.generation_run(run_id, qualification=False))
     state = (run or {}).get('artifacts', {}).get('hard_validation', {})
     key = state.get('reviewed_csv_receipt')
-    receipt = store.business_import_receipt(key) if key else None
+    receipt = read_once((*key_prefix, 'receipt', key), lambda: store.business_import_receipt(key)) if key else None
     if (raw.get('source') != 'reviewed_csv' or item.get('stage') not in {'candidate','golden'} or not receipt or receipt.get('kind') != CONTRACT
         or receipt.get('generation_run_id') != run['id'] or run['status'] != 'completed'
         or run['profile'] != {'name':'medium', 'positive_count':20, 'ablation_count':10, 'negative_count':20, 'expected_count':50}
@@ -224,15 +228,16 @@ def validate_item(store, item, *, require_approval=False, chunks=None):
         or receipt.get('source_sha256') != raw.get('import_audit', {}).get('source_sha256')
         or key != receipt_key(receipt['source_sha256']) or state.get('content_hashes') != receipt.get('content_hashes')
         or receipt.get('content_hashes', {}).get(item['id']) != store._quality_content(item)
-        or receipt.get('corpus_fingerprint') != manifest_identity(current_manifest())
+        or receipt.get('corpus_fingerprint') != (fingerprint := manifest_identity(current_manifest()))
         or state.get('corpus_fingerprint') != receipt.get('corpus_fingerprint')):
         raise ValueError('人工审定导入凭据、题卷成员、内容或当前知识库已变化')
-    if any(item['id'] in revision.get('question_ids', []) for revision in store.revision_runs(run['id'])
+    revisions = read_once((*key_prefix, 'revisions'), lambda: store.revision_runs(run_id))
+    if any(item['id'] in revision.get('question_ids', []) for revision in revisions
            if revision['status'] in {'queued','generating','validating','preview_ready','probing','qc','interrupted'}):
         raise ValueError('局部修订未完成，不能确认或冻结人工审定导入')
-    validate_content({**raw, **item}, CorpusStore().chunks() if chunks is None else chunks)
+    validate_content({**raw, **item}, read_once((*key_prefix, 'chunks'), lambda: CorpusStore().chunks()) if chunks is None else chunks)
     with store.connection() as connection:
-        identity = store._quality_identity(item, connection)
+        identity = store._quality_identity(item, connection, corpus_fingerprint=fingerprint)
     event = next((e for e in store.review_history(item['id']) if e.get('gate') == 'dataset'), {})
     approved = (item['stage'] == 'golden' and item['review_status'] == 'approved'
                 and event.get('decision') == 'dataset_confirmed' and event.get('qualification_source') == 'human_reviewed_csv'

@@ -23,27 +23,42 @@ const stageName: Record<string, string> = { queued: "排队", validate: "校验�
 export function KnowledgePage({ data, openedDocument, onOpenedDocument, onChanged }: { data: any; openedDocument?: { name?: string; citation?: Citation }; onOpenedDocument?: () => void; onChanged?: () => void }) {
   const knowledgeScope = JSON.stringify([data.workspace?.current_corpus_fingerprint, data.documents]);
   const retainedPipeline = goldenCached<any>(knowledgeScope, "/api/pipeline");
-  const [pipelineReady, setPipelineReady] = useState(!!retainedPipeline);
+  const firstKnowledge = data.overview?.knowledge;
+  const [pipelineReady, setPipelineReady] = useState(!!retainedPipeline || !!firstKnowledge);
   const [selected, setSelected] = useState<any>();
   const [browserOpen, setBrowserOpen] = useState(false);
-  const [knowledge, setKnowledge] = useState<any>(retainedPipeline?.knowledge || data.overview?.knowledge || {});
+  const [knowledge, setKnowledge] = useState<any>(retainedPipeline?.knowledge || firstKnowledge || {});
   const [child, setChild] = useState<any>();
   useEffect(() => { setChild(undefined); setDetail(undefined); }, [knowledge.identity?.corpus_snapshot_id]);
   const documentVersion = JSON.stringify(data.documents || []), previousDocuments = useRef(documentVersion);
   useEffect(() => {
     // A changed document set must not join an older in-flight Pipeline read.
     if (previousDocuments.current !== documentVersion) { invalidateReads(); previousDocuments.current = documentVersion; }
-    let cancelled = false; setPipelineReady(!!goldenCached(knowledgeScope, "/api/pipeline")); void goldenFetch<any>(knowledgeScope, "/api/pipeline").then(value => { if (!cancelled) { setPipelineReady(true); setKnowledge(value.knowledge || {}); if (isCorpusActive(value.knowledge?.operation?.status)) { setOperation(value.knowledge.operation); setBusy(true); } } }).catch(reason => { if (!cancelled) { setPipelineReady(true); setError(String(reason)); } }); return () => { cancelled = true; };
-  }, [documentVersion]);
+    const accept = (value: any) => {
+      setPipelineReady(true);
+      setKnowledge(value || {});
+      if (isCorpusActive(value?.operation?.status)) { setOperation(value.operation); setBusy(true); }
+    };
+    if (firstKnowledge) { accept(firstKnowledge); return; }
+    let cancelled = false;
+    setPipelineReady(!!goldenCached(knowledgeScope, "/api/pipeline"));
+    void goldenFetch<any>(knowledgeScope, "/api/pipeline").then(value => { if (!cancelled) accept(value.knowledge); }).catch(reason => {
+      if (!cancelled) { setPipelineReady(true); setError(String(reason)); }
+    });
+    return () => { cancelled = true; };
+  }, [documentVersion, firstKnowledge]);
   const [documentDetail, setDetail] = useState<any>();
   const detail = documentDetail || (selected ? cachedJson<any>(`/api/documents/${selected.id}`) : undefined);
   const selectedParent = detail?.parents?.find((parent: any) => parent.chunk_id === child?.parent_chunk_id);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("pdf");
   const [page, setPage] = useState(1);
-  const [operation, setOperation] = useState<CorpusOperation>();
+  const [operation, setOperation] = useState<CorpusOperation | undefined>(() => {
+    const current = (retainedPipeline?.knowledge || firstKnowledge)?.operation;
+    return isCorpusActive(current?.status) ? current : undefined;
+  });
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(!!operation);
   const [modelAction, setModelAction] = useState<{ title: string; url: string; method: string; file?: File } | null>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const documents = (data.documents || []).filter((item: any) => item.name.toLowerCase().includes(query.toLowerCase()));

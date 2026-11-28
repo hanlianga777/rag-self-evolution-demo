@@ -7,6 +7,19 @@ from unittest.mock import patch
 from app.governance import GovernanceStore
 
 class PagePerformanceTests(unittest.TestCase):
+    def test_final_verdict_list_reads_flags_without_loading_saved_samples(self):
+        from app import verdict
+        with tempfile.TemporaryDirectory() as temp:
+            store = GovernanceStore(Path(temp) / 'test.db')
+            store.save_job_checkpoint('run', verdict.RECORDS_KEY, {
+                'Q01': {'final_passed': True, 'samples': [{'answer': 'large' * 10000}]},
+                'Q02': {'final_passed': False, 'samples': [{'answer': 'another'}]},
+            })
+            with patch.object(verdict, 'records', side_effect=AssertionError('full saved samples are not needed')):
+                decisions = verdict.final_verdicts('run', store=store)
+            self.assertIs(decisions['Q01'], True)
+            self.assertIs(decisions['Q02'], False)
+
     def test_experiment_reuses_loaded_peers_for_round_completion(self):
         with tempfile.TemporaryDirectory() as temp:
             store = GovernanceStore(Path(temp) / 'test.db')
@@ -67,6 +80,7 @@ class PagePerformanceTests(unittest.TestCase):
         store.current_baseline_identity.return_value={'current_experiment_id':'exp'}
         store.recommendation.return_value={'result_json':'duplicate','result':{'status':'Not Recommended','comparison':{'trace':'large'}}}
         experiment={'id':'exp','result':{'all_bad_case_audit':['full']},'candidates':[{'id':'A','result':{'completed':50,'checkpoints':{'full':'trace'}},'reasoning':{'target_diagnosis':{'full':'trace'}}}]}
+        store.with_agent_trace_strategies.side_effect=lambda value:value
         row={'id':'bad','result_json':'duplicate','result':{'passed':False,'programmatic_metrics':{'retrieval_trace':{'large':'trace'}},'judge_result':{'raw_provider_response':'large','correctness':3}},'diagnostic_view':{'status':'saved'}}
         original=json.dumps(experiment,sort_keys=True)
         with patch.object(main,'store',store), patch('app.agent_coverage.coverage_inputs',return_value=(experiment,{},[row],{}, {'status':'complete'})), patch.object(main,'experiment_resume_view',side_effect=lambda value:value), patch.object(main,'diagnostic_view',side_effect=AssertionError('must reuse computed diagnosis')):

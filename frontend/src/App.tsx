@@ -52,7 +52,12 @@ export default function App() {
     foreground.current = read;
     return read;
   }, [page]);
-  useEffect(() => { let cancelled=false; void Promise.resolve().then(()=>{if(!cancelled)void refresh();}); return()=>{cancelled=true;}; }, [refresh]);
+  useEffect(() => {
+    let cancelled = false;
+    if (page !== "overview") void pageModules[page]().catch(() => {});
+    void Promise.resolve().then(() => { if (!cancelled) void refresh(); });
+    return () => { cancelled = true; };
+  }, [page, refresh]);
   useEffect(() => { if (operation.operations.some(item => item.status !== "running" && !completed.current.has(item.id) && (completed.current.add(item.id), true))) void refresh(); }, [operation.operations, refresh]);
   useEffect(() => () => { requests.current++; }, []);
   useEffect(() => { window.addEventListener("focus", refresh); return () => window.removeEventListener("focus", refresh); }, [refresh]);
@@ -79,20 +84,27 @@ export default function App() {
     if (!workspaceIdentity) return;
     setPagesWarming(true);
     let cancelled = false;
-    const cancelIdle = onIdle(async () => {
-      await foreground.current;
-      if (cancelled) return;
-      const warmed = await Promise.all(warmupRoute.map(target => prefetch(target)));
-      if (!cancelled) setPagesWarming(false);
-      const verification = warmed[warmupRoute.indexOf("verification")];
-      if (!cancelled && verification) {
-        // All page content gets priority over the full saved-answer detail reads.
-        const { preloadComparison } = await import("./components/SavedAnswerComparison");
-        if (!cancelled) void preloadComparison(verification).catch(() => {});
-      }
-    });
-    return () => { cancelled = true; cancelIdle(); };
-  }, [workspaceIdentity, prefetch]);
+    let cancelIdle = () => {};
+    const timer = window.setTimeout(() => {
+      cancelIdle = onIdle(async () => {
+        let verification: AppData | undefined;
+        for (const target of warmupRoute) {
+          await foreground.current;
+          if (cancelled) return;
+          if (target === page) continue;
+          const warmed = await prefetch(target);
+          if (target === "verification") verification = warmed;
+        }
+        if (cancelled) return;
+        setPagesWarming(false);
+        if (verification) {
+          const { preloadComparison } = await import("./components/SavedAnswerComparison");
+          if (!cancelled) void preloadComparison(verification).catch(() => {});
+        }
+      });
+    }, 1500);
+    return () => { cancelled = true; window.clearTimeout(timer); cancelIdle(); };
+  }, [page, workspaceIdentity, prefetch]);
   const navigate = (next: Page) => {
     void prefetch(next);
     if (location.hash !== `#${next}`) {

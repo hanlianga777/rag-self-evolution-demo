@@ -2,8 +2,7 @@ import { currentQualification } from '../candidateQualification';
 import { usePageTab } from "../usePageTab";
 import {completeResult, remainingQuestionIds, recommendationOf, schemeName} from "../components/EvolutionStory";
 import { PageShell } from "../components/PageShell";
-import { useContext, useEffect, useState } from "react";
-import { PageWarmupContext } from "../preload";
+import { useEffect, useState } from "react";
 import { KnowledgeDiagrams } from "../components/KnowledgeDiagrams";
 import { OverviewSummary } from "../ui/overview/OverviewSummary";
 import { displayText, productionName, gateNames } from "../display";
@@ -14,7 +13,6 @@ import { configChanges } from "../components/comparisonData";
 import type { Page } from "../types";
 
 export function OverviewPage({ data, navigate }: { data: any; navigate: (page: Page) => void }) {
-  const pagesWarming = useContext(PageWarmupContext);
   const [tab, setTab] = usePageTab("overview", ["project", "business", "technical"] as const, "project");
   const item = data.overview || {};
   const knowledge = item.knowledge;
@@ -75,7 +73,6 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
   const comparisonBinding = JSON.stringify([run?.id, finalCandidate?.id, finalCandidate?.result?.evaluation_run_id, fixedIds]);
   const [fixedRecord, setFixedRecord] = useState<{binding: string; items: FixedItem[]}>({binding: "", items: []});
   useEffect(() => {
-    if (pagesWarming) return;
     let cancelled = false;
     const baselineId = run?.id, afterId = finalCandidate?.result?.evaluation_run_id;
     if (!baselineId || !afterId || !fixedIds.length || !completeResult(finalCandidate)) return;
@@ -86,7 +83,7 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
       setFixedRecord({binding: comparisonBinding, items});
     }).catch(() => { if (!cancelled) setFixedRecord({binding: comparisonBinding, items: fixedIds.map(id => ({id: shortId(id), question: formal?.questions?.find((row: any) => shortId(row.id) === shortId(id))?.question}))}); });
     return () => { cancelled = true; };
-  }, [comparisonBinding, pagesWarming]);
+  }, [comparisonBinding]);
   const fixed: FixedItem[] = fixedRecord.binding === comparisonBinding ? fixedRecord.items : fixedIds.map(id => ({id: shortId(id), question: formal?.questions?.find((row: any) => shortId(row.id) === shortId(id))?.question, questionLoading: !!run?.id && !!finalCandidate?.result?.evaluation_run_id}));
   const fixedParameters = run?.config && finalCandidate?.config ? configChanges(run.config, finalCandidate.config) : [];
   const storyBaseline=metrics ? run : undefined;

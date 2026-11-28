@@ -109,17 +109,34 @@ def record(run_id, question_id, samples, reason=None):
     return result
 
 
+def _checkpoint_table(connection):
+    return connection.execute("SELECT 1 FROM sqlite_master WHERE name='job_checkpoints'").fetchone()
+
+
 def records(store, run_id, *, connection=None):
     if not run_id:
         return {}
     if connection is None:
         with store.connection() as db:
             return records(store, run_id, connection=db)
-    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='job_checkpoints'").fetchone():
+    if not _checkpoint_table(connection):
         return {}
     row = connection.execute('SELECT checkpoint_json FROM job_checkpoints WHERE run_id=? AND question_id=?',
                              (run_id, RECORDS_KEY)).fetchone()
     return json.loads(row[0]) if row else {}
+
+
+def case_record(store, run_id, question_id):
+    """Read only the requested question's samples for the comparison detail."""
+    with store.connection() as db:
+        if not _checkpoint_table(db):
+            return None
+        row = db.execute(
+            """SELECT item.value FROM job_checkpoints, json_each(checkpoint_json) item
+               WHERE run_id=? AND question_id=? AND item.key=?""",
+            (run_id, RECORDS_KEY, question_id),
+        ).fetchone()
+    return json.loads(row[0]) if row else None
 
 
 def save_records(store, run_id, values):
@@ -138,16 +155,29 @@ def final_verdicts(run_id, *, store=None, connection=None, cases=None, use_final
         import os
         from .governance import GovernanceStore
         store = GovernanceStore(os.getenv('RAG_DEMO_DB_PATH') or None, read_only=True)
-    if use_final and saved is None:
-        saved = records(store, run_id, connection=connection)
     if use_final and saved:
         return {key: row['final_passed'] for key, row in saved.items()}
+    if use_final and saved is None:
+        if connection is None:
+            with store.connection() as db:
+                return final_verdicts(run_id, connection=db, cases=cases)
+        if _checkpoint_table(connection):
+            decisions = connection.execute(
+                """SELECT item.key, item.value -> '$.final_passed'
+                   FROM job_checkpoints, json_each(checkpoint_json) item
+                   WHERE run_id=? AND question_id=?""",
+                (run_id, RECORDS_KEY),
+            ).fetchall()
+            if decisions:
+                return {key: json.loads(passed) for key, passed in decisions}
     if cases is None:
         if connection is None:
             cases = store.evaluation_case_results(run_id)
         else:
-            cases = [{'question_id': row[0], **json.loads(row[1])} for row in connection.execute(
-                'SELECT question_id,result_json FROM evaluation_case_results WHERE run_id=?', (run_id,))]
+            rows = connection.execute(
+                """SELECT question_id, result_json -> '$.passed' FROM evaluation_case_results
+                   WHERE run_id=? ORDER BY id""", (run_id,))
+            return {key: passed == 'true' for key, passed in rows if passed in ('true', 'false')}
     return {case['question_id']: case['passed'] for case in cases if type(case.get('passed')) is bool}
 
 

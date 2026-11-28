@@ -102,8 +102,6 @@ function EvolutionWorkspace({ data }: { data: any }) {
   ]);
   const abc = candidates.filter(candidate => ["A", "B", "C"].includes(candidate.reasoning?.candidate_label)).sort((a, b) => (a.reasoning?.round || 1) - (b.reasoning?.round || 1) || String(a.reasoning?.candidate_label).localeCompare(String(b.reasoning?.candidate_label)));
   const d = candidates.find(candidate => candidate.reasoning?.candidate_label === "D");
-  const dReportId = d?.status === "evaluated" && d.result?.evaluation_complete !== false ? d.result?.evaluation_run_id : undefined;
-  useEffect(() => { if (dReportId) void detailJson(`/api/evaluations/${encodeURIComponent(dReportId)}`).catch(() => {}); }, [dReportId]);
   const roundNumber = Math.max(1, ...(experiment?.rounds || []).map((item: any) => item.round), ...abc.map(item => item.reasoning?.round || 1));
   const currentRound = abc.filter(item => (item.reasoning?.round || 1) === roundNumber);
   const [roundSelection,setRoundSelection]=useState<number|null>(null);

@@ -5,7 +5,7 @@ import { pipelineFetch, pipelineIdentity } from './pipelineCache';
 
 // Warm the same versioned caches that the visible pages consume; every loader is read-only.
 export async function warmPageData(page: Page, data: AppData) {
-  if (page === 'knowledge')
+  if (page === 'knowledge' && !data.overview?.knowledge)
     await goldenFetch(JSON.stringify([data.workspace?.current_corpus_fingerprint, data.documents]), '/api/pipeline');
   if (page === 'settings') await pipelineFetch(pipelineIdentity(data));
   if (page === 'evolution') {

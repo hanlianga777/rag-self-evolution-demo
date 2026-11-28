@@ -16,22 +16,41 @@ export function TagRow({ tags, className = "" }: { tags: string[]; className?: s
     const element = row.current;
     if (!element) return;
     const fit = () => {
+      if (!element.clientWidth) return;
       const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0;
       let remaining = element.clientWidth;
       let clipped = false;
-      for (const child of element.querySelectorAll<HTMLElement>(".ui-tag")) {
-        child.toggleAttribute("data-overflow", clipped);
-        const text = child.firstElementChild;
-        if (clipped || !text) {
-          child.removeAttribute("data-last");
+      const labels = element.querySelectorAll<HTMLElement>(".ui-tag");
+      for (const child of labels) {
+        child.removeAttribute("data-overflow");
+        child.removeAttribute("data-last");
+      }
+      for (const child of labels) {
+        if (clipped) {
+          child.setAttribute("data-overflow", "");
           continue;
         }
+        const text = child.firstElementChild!;
         const style = getComputedStyle(child);
-        const width = text.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-        child.toggleAttribute("data-last", width > remaining || !!child.nextElementSibling && remaining - width - gap < 24);
-        if (child.hasAttribute("data-last") && child.nextElementSibling) child.title = tags.join(" · ");
-        else child.title = text.textContent || "";
-        clipped = child.hasAttribute("data-last");
+        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const width = text.getBoundingClientRect().width + padding;
+        if (width > remaining) {
+          clipped = true;
+          const value = text.textContent || "";
+          const sixth = Array.from(value.matchAll(/\S/gu))[5];
+          if (!sixth || !text.firstChild) {
+            child.setAttribute("data-overflow", "");
+            continue;
+          }
+          const prefix = document.createRange();
+          prefix.setStart(text.firstChild, 0);
+          prefix.setEnd(text.firstChild, sixth.index + sixth[0].length);
+          const canvas = document.createElement("canvas").getContext("2d");
+          if (canvas) canvas.font = style.font;
+          const ellipsis = canvas?.measureText("…").width ?? parseFloat(style.fontSize);
+          const fits = prefix.getBoundingClientRect().width + padding + ellipsis <= remaining;
+          child.setAttribute(fits ? "data-last" : "data-overflow", "");
+        }
         remaining -= width + gap;
       }
     };

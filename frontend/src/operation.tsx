@@ -195,7 +195,7 @@ export function OperationProvider({ children, restore = true }: { children: Reac
       if (cancelled) return;
       for (const item of revisions.filter(item => ["queued", "generating", "validating", "probing", "qc"].includes(item.status))) start("局部修订", { id: item.id, kind: "revision", restored: true, startedAt: item.created_at ? Date.parse(item.created_at) : undefined });
     }).catch(() => {});
-    getJson<any>("/api/optimization?light=true").then(saved => {
+    getJson<any>("/api/optimization?light=true&active_only=true").then(saved => {
       if (cancelled || !cycleActive(saved.result?.optimization_cycle)) return;
       start("A/B/C · Sandbox 自动循环", { id: `cycle:${saved.id}`, experimentId: saved.id, kind: "cycle", restored: true, ...cycleProgress(saved) });
     }).catch(() => {});

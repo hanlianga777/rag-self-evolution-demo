@@ -12,6 +12,8 @@ describe("getJson", () => {
       fetcher.mockClear();
       await loadAppData(true,'evolution');
       expect(fetcher.mock.calls.map(call=>call[0])).toContain(apiUrl('/api/optimization?light=true&planning=true'));
+      expect(fetcher.mock.calls.map(call=>call[0])).toContain(apiUrl('/api/evaluation?light=true'));
+      expect(fetcher.mock.calls.map(call=>call[0])).not.toContain(apiUrl('/api/evaluation'));
       expect(fetcher.mock.calls.map(call=>call[0])).not.toContain(apiUrl('/api/bad-cases'));
       expect(fetcher.mock.calls.map(call=>call[0])).not.toContain(apiUrl('/api/dataset?light=true'));
       fetcher.mockClear();

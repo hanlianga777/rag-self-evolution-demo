@@ -27,10 +27,10 @@ it.each(['overview','knowledge','evolution','verification'])('warms page content
   await act(async()=>root.render(<App/>));
   await act(async()=>new Promise(r=>setTimeout(r,1800)));
   expect(reads).toContain('/api/pipeline');
-  expect(reads).toContain('/api/evaluations/after');
   expect(reads.some(path=>path.endsWith('/comparison-cases'))).toBe(start==='verification');
   releasePipeline();
   await act(async()=>new Promise(r=>setTimeout(r,1800)));
+  if (start !== 'evolution') expect(reads).toContain('/api/evaluations/after');
   expect(reads).toContain('/api/evaluations/base/cases/Q04');expect(reads).toContain('/api/evaluations/after/cases/Q04');
   expect(reads).toContain('/api/governance/candidates?run_id=run&status=all&group=all&limit=100&offset=0');expect(writes).toEqual([]);
   expect(reads).toContain('/api/optimization?light=true&planning=true');expect(reads).toContain('/api/evaluation');expect(reads).toContain('/api/bad-cases?light=true');
@@ -57,7 +57,7 @@ it('loads a clicked destination immediately while a background read is pending a
  }));
  const node=document.body.appendChild(document.createElement('div')),root=createRoot(node);let mounted=true;
  try {
-  await act(async()=>root.render(<App/>));await act(async()=>new Promise(r=>setTimeout(r,100)));
+  await act(async()=>root.render(<App/>));await act(async()=>new Promise(r=>setTimeout(r,1750)));
   expect(reads).toContain('/api/pipeline');
   await act(async()=>node.querySelector<HTMLAnchorElement>('a[href="#governance"]')!.click());
   expect(node.querySelector('.page-title h1')?.textContent).toContain('Golden Dataset');expect(node.querySelector('.page-loading')).toBeNull();

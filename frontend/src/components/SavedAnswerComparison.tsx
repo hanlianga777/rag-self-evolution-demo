@@ -14,7 +14,7 @@ import {ComparisonAnswer} from './ComparisonAnswer';
 import {categoryName, comparisonPoints, configChanges, explanation, isRubric, metricRows, verdict} from './comparisonData';
 import type {Citation} from '../types';
 
-const cachePath = '/comparison-preloaded';
+const cachePath = '/comparison-list';
 function comparisonSource(data:any) {
   const experiment=data.optimization,baseline=data.evaluation,recommendation=recommendationOf(experiment);
   const candidate=experiment?.candidates?.find((c:any)=>c.id===recommendation.recommended_candidate);
@@ -30,37 +30,38 @@ function comparisonSource(data:any) {
   return {candidate,baselineId,runId,baselineBlocked,paths,binding,readRuns};
 }
 
-export function preloadComparison(data:any) {
-  const {candidate,baselineId,runId,baselineBlocked,paths,binding,readRuns}=comparisonSource(data);
-  if(baselineBlocked || !runId || !completeResult(candidate))return Promise.resolve(undefined);
-  return goldenFetch<any>(binding,cachePath,async()=>{
-    const next=readRuns(await Promise.all(paths.map(path=>detailJson<any>(path))));
-    const allDetails:Record<string,any>={},errors:Record<string,string>={};
-    for(let offset=0;offset<next.rows.length;offset+=4) await Promise.all(next.rows.slice(offset,offset+4).map(async(row:any)=>{
-      const key=JSON.stringify([binding,row.question_id]);
-      try { allDetails[key]=await Promise.all([baselineId,runId].map(run=>detailJson<any>(`/api/evaluations/${encodeURIComponent(run)}/cases/${encodeURIComponent(row.question_id)}`))); }
-      catch(reason) { errors[key]=errorMessage(reason); }
-    }));
-    return {runs:next,details:allDetails,errors};
-  });
+function comparisonDetailPaths(baselineId: string, runId: string, questionId: string) {
+  return [baselineId, runId].map(run => `/api/evaluations/${encodeURIComponent(run)}/cases/${encodeURIComponent(questionId)}`);
+}
+
+function readComparisonList({ binding, paths, readRuns }: ReturnType<typeof comparisonSource>) {
+  return goldenFetch(binding,cachePath,async()=>readRuns(await Promise.all(paths.map(path=>detailJson<any>(path)))));
+}
+
+export async function preloadComparison(data: any) {
+  const source = comparisonSource(data);
+  if (source.baselineBlocked || !source.runId || !completeResult(source.candidate)) return;
+  const saved = goldenCached<Awaited<ReturnType<typeof readComparisonList>>>(source.binding, cachePath) || await readComparisonList(source);
+  const firstFixed = saved.rows.find((row: any) => row.passed === false && row.after?.passed === true);
+  if (firstFixed) await Promise.all(comparisonDetailPaths(source.baselineId, source.runId, firstFixed.question_id).map(path => detailJson(path)));
 }
 
 export function SavedAnswerComparison({data,onOpenCitation,questionId}:{data:any;questionId?:string;onOpenCitation:(citation:Citation)=>void}) {
-  const {candidate,baselineId,runId,baselineBlocked,binding,readRuns}=comparisonSource(data);
-  const [runs,setRuns]=useState<any>(()=>goldenCached<any>(binding,cachePath)?.runs || null),[selected,setSelected]=useState(''),[filter,setFilter]=useState('fixed'),[search,setSearch]=useState(''),[error,setError]=useState(''),[details,setDetails]=useState<any>(()=>goldenCached<any>(binding,cachePath)?.details || {}),[detailErrors,setDetailErrors]=useState<Record<string,string>>({});
+  const source = comparisonSource(data);
+  const {candidate,baselineId,runId,baselineBlocked,binding}=source;
+  const [runs,setRuns]=useState<any>(()=>goldenCached<any>(binding,cachePath) || null),[selected,setSelected]=useState(''),[filter,setFilter]=useState('fixed'),[search,setSearch]=useState(''),[error,setError]=useState('');
+  const [detail,setDetail]=useState<{key:string; value?:any[]; error?:string}>();
   useEffect(()=>{
-    let cancelled=false;const retained=goldenCached<any>(binding,cachePath);setRuns(retained?.runs || null);setSelected('');setError('');setDetails(retained?.details || {});setDetailErrors(retained?.errors || {});setFilter('fixed');setSearch('');
+    let cancelled=false;const retained=goldenCached<any>(binding,cachePath);setRuns(retained || null);setSelected('');setError('');setFilter('fixed');setSearch('');
     if(baselineBlocked || !runId || !completeResult(candidate))return;
-    const accept=(value:any)=>{
-      const {before,after}=value.runs;
+    const accept=(next:any)=>{
       if(cancelled)return;
-      const next=readRuns([before,after]);
       const requested = next.rows.find((row:any)=>questionId && shortQuestionId(row.question_id)===shortQuestionId(questionId));
       if(requested) setFilter('all');
-      setDetails(value.details);setDetailErrors(value.errors || {});setRuns(next);setSelected(previous=>previous || requested?.question_id || next.rows.find((row:any)=>row.passed===false && row.after?.passed===true)?.question_id || '');
+      setRuns(next);setSelected(previous=>previous || requested?.question_id || next.rows.find((row:any)=>row.passed===false && row.after?.passed===true)?.question_id || '');
     };
     if(retained) accept(retained);
-    void preloadComparison(data).then(accept).catch(reason=>{if(!cancelled)setError(errorMessage(reason));});
+    else void readComparisonList(source).then(accept).catch(reason=>{if(!cancelled)setError(errorMessage(reason));});
     return ()=>{cancelled=true;};
   },[binding,questionId]);
   const current=runs?.binding===binding ? runs : null;
@@ -69,18 +70,22 @@ export function SavedAnswerComparison({data,onOpenCitation,questionId}:{data:any
   const requestedId=questionId ? rows.find(row=>shortQuestionId(row.question_id)===shortQuestionId(questionId))?.question_id : undefined;
   const pagination=useLocalPage<any>(filtered,JSON.stringify([binding,filter,search]),requestedId);
   const active=pagination.rows.find(row=>row.question_id===selected) || pagination.rows[0],id=active?.question_id;
-  const detailPaths=[baselineId,runId].map(run=>`/api/evaluations/${encodeURIComponent(run)}/cases/${encodeURIComponent(id)}`);
+  const detailPaths=id ? comparisonDetailPaths(baselineId,runId,id) : [];
   const hover=useHoverPrefetch();
   const detailKey=JSON.stringify([binding,id]);
-  const savedDetail=details[detailKey] || detailPaths.map(path=>cachedJson<any>(path));
-  const ready=savedDetail?.every(Boolean),before=ready?savedDetail[0].case:null,after=ready?savedDetail[1].case:null;
-  const retryDetail=async()=>{
-    try {
-      const value=await Promise.all(detailPaths.map(path=>detailJson<any>(path)));
-      setDetails((previous:any)=>({...previous,[detailKey]:value}));
-      setDetailErrors(previous=>{const next={...previous};delete next[detailKey];return next;});
-    } catch(reason) {setDetailErrors(previous=>({...previous,[detailKey]:errorMessage(reason)}));}
-  };
+  const savedDetail=(detail?.key===detailKey ? detail.value : undefined) || detailPaths.map(path=>cachedJson<any>(path));
+  const ready=!!id && savedDetail.every(Boolean),before=ready?savedDetail[0].case:null,after=ready?savedDetail[1].case:null;
+  const detailError=detail?.key===detailKey ? detail.error : undefined;
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    if(!id || ready)return;
+    let cancelled=false;
+    setDetail({key:detailKey});
+    void Promise.all(detailPaths.map(path=>detailJson<any>(path))).then(value=>{
+      if(!cancelled)setDetail({key:detailKey,value});
+    }).catch(reason=>{if(!cancelled)setDetail({key:detailKey,error:errorMessage(reason)});});
+    return ()=>{cancelled=true;};
+  },[detailKey,retry]);
   const points=before && after?comparisonPoints(before,after,savedDetail[1].question):[],why=explanation(before,after,current?.before.config,current?.after.config,points);
   const missing=points.filter(point=>!point.after).map(point=>String.fromCodePoint(0x2460+point.number-1)).join('、');
   const headline=after?.passed===false ? `仍未修好：${missing ? `缺少要点 ${missing}` : '—'}` : why.headline;
@@ -88,7 +93,7 @@ export function SavedAnswerComparison({data,onOpenCitation,questionId}:{data:any
   return <section className="saved-answer-comparison" aria-label="已保存回答对比">{unavailable?<p>{unavailable}</p>:!current?error?<p role="alert">{error}</p>:<div className="case-detail-skeleton" role="status" aria-label="正在读取题目列表"><span/><span/><span/></div>:<div className="comparison-workspace">
     <div className="comparison-side"><aside className="comparison-rail" aria-label="选择题目"><div className="comparison-seg">{[['fixed','修好的',fixed.length],['remaining','仍未修好',remaining.length],['all','全部',rows.length]].map(([value,label,count])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(String(value));setSelected('');}}>{label}<b>{count}</b></button>)}</div><input className="comparison-search" aria-label="搜索题目内容" placeholder="搜索题目内容" value={search} onChange={event=>setSearch(event.target.value)}/><LocalPagination {...pagination}/><ul className="comparison-qlist">{pagination.rows.map(row=><li key={row.question_id}><button {...hover([baselineId,runId].map(run=>`/api/evaluations/${encodeURIComponent(run)}/cases/${encodeURIComponent(row.question_id)}`))} className={id===row.question_id?'on':''} aria-pressed={id===row.question_id} onClick={()=>setSelected(row.question_id)}><span className="comparison-qid">{shortQuestionId(row.question_id)}</span><ClampText hoverOnly className="comparison-qtext" text={presentationText(row.question || "—")} lines={2} /><span className="comparison-qmeta"><span className="comparison-flip" aria-label={`Before${verdict(row)}，After${verdict(row.after)}`}><i className={`comparison-dot ${verdict(row)}`}/><i>›</i><i className={`comparison-dot ${verdict(row.after)}`}/></span>{categoryName(row.test_category)}</span></button></li>)}</ul>{!filtered.length && <p className="comparison-empty">没有符合条件的题目。</p>}</aside></div>
     <div className="comparison-detail">{active && <header className="comparison-qhead"><div><h2><ClampText hoverOnly lines={1} text={`${shortQuestionId(id)}　${presentationText(active.question || "")}`} /></h2></div><div className="comparison-verdict"><span className={`comparison-badge ${verdict(active)}`}>Before {verdict(active)}</span><span>›</span><span className={`comparison-badge ${verdict(active.after)}`}>After {verdict(active.after)}</span></div></header>}
-    {error && <p role="alert">{error}</p>}{detailErrors[detailKey] && <p role="alert">{detailErrors[detailKey]} <button className="text-button" onClick={()=>void retryDetail()}>重试本题</button></p>}{id && !ready && !detailErrors[detailKey]?<div className="case-detail-skeleton" role="status" aria-label="正在读取保存的单题详情"><span/><span/><span/></div>:before && after?<>
+    {error && <p role="alert">{error}</p>}{detailError && <p role="alert">{detailError} <button className="text-button" onClick={()=>setRetry(value=>value+1)}>重试本题</button></p>}{id && !ready && !detailError?<div className="case-detail-skeleton" role="status" aria-label="正在读取保存的单题详情"><span/><span/><span/></div>:before && after?<>
       <section className="comparison-why"><div className="comparison-chain"><h3>{active.test_category==='negative'?'这道题的拒答变化':before.passed===false && after.passed===true?'这道题为什么变好':'这道题的前后变化'}</h3><ol className="comparison-steps">{[["配置变化","配置变化"],["证据位置变化","关键证据位置"],["结果变化","回答结果"]].map(([label,key])=>{const step=why.steps.find(row=>row.label===key);return {label,text:step?.text || (key==='关键证据位置' && active.test_category==='negative'?'本题按预期行为核验，不定位标准证据。':'保存记录不足'),key:step?.key};}).map(step=><li className={`comparison-step ${step.key?'key':''}`} key={step.label}><span className="comparison-t">{step.label}</span><span className={`comparison-v ${step.key?'':'ui-body-muted'}`}>{step.text}</span></li>)}</ol>{!why.steps.length && <p>保存记录未提供变化依据。</p>}</div><div className="comparison-points"><h3>{isRubric(before) || isRubric(after)?'达标维度对照':'必答要点对照'}</h3><table className="comparison-ptable"><thead><tr><th>{isRubric(before) || isRubric(after)?'维度':'要点'}</th><th className="num">Before</th><th className="num">After</th></tr></thead><tbody>{points.map(point=><tr key={point.number} className={point.fresh?'new':''}><td><span><span className="comparison-pn">{point.number}</span>{point.text}{point.fresh && <span className="comparison-newtag">新满足</span>}</span></td><td className="num"><TableVerdict value={point.before}/></td><td className="num"><TableVerdict value={point.after}/></td></tr>)}</tbody></table>{!points.length && <p>{isRubric(before) || isRubric(after)?'—':'—'}</p>}</div></section>
       <div className="comparison-answers">{[['before',before,'Baseline'],['after',after,`Candidate ${candidate.reasoning?.candidate_label || '—'}`]].map(([side,row,name]:any)=>{
         return <article className="comparison-ans" key={`${id}-${side}`}><header className="comparison-ans-h"><div className="comparison-name">{side==='before'?'Before':'After'} · {name}</div></header><ComparisonAnswer row={row} points={points} side={side} onOpenCitation={onOpenCitation}/><AnswerEvidence row={row} question={savedDetail[1].question}/></article>;

@@ -1185,19 +1185,20 @@ class GovernanceStore:
             connection.execute("INSERT INTO golden_generation_artifacts (generation_run_id, coverage_plan_json, question_plan_json, hard_validation_json) VALUES (?, ?, ?, ?)", (run_id, _json(coverage_plan), _json([]), _json(self._separate_generation_audit(connection, run_id, validation))))
         return next(item for item in self.generation_runs(qualification=False) if item["id"] == run_id)
 
-    def generation_artifacts(self, generation_run_id: str):
+    def generation_artifacts(self, generation_run_id: str, *, include_checkpoints=True):
         with self.connection() as connection:
             row = connection.execute("SELECT * FROM golden_generation_artifacts WHERE generation_run_id = ?", (generation_run_id,)).fetchone()
         if row is None:
             return None
         validation = _load(row["hard_validation_json"], {})
-        with self.connection() as connection:
-            if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job_checkpoints'").fetchone():
-                checkpoints=self.job_checkpoints(generation_run_id)
-                for key,value in checkpoints.items():
-                    if key.startswith('generation:'):validation.setdefault('generation_checkpoints',{})[key.removeprefix('generation:')]=value
-                    elif key.startswith('slot_audit:'):validation.setdefault('slot_audit',{})[key.removeprefix('slot_audit:')]=value
-                    elif key.startswith('quality:'):validation.setdefault('quality_rerun',{}).setdefault('checkpoints',{})[key.removeprefix('quality:')]=value
+        if include_checkpoints:
+            with self.connection() as connection:
+                if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='job_checkpoints'").fetchone():
+                    checkpoints=self.job_checkpoints(generation_run_id)
+                    for key,value in checkpoints.items():
+                        if key.startswith('generation:'):validation.setdefault('generation_checkpoints',{})[key.removeprefix('generation:')]=value
+                        elif key.startswith('slot_audit:'):validation.setdefault('slot_audit',{})[key.removeprefix('slot_audit:')]=value
+                        elif key.startswith('quality:'):validation.setdefault('quality_rerun',{}).setdefault('checkpoints',{})[key.removeprefix('quality:')]=value
         return {**dict(row), "coverage_plan": _load(row["coverage_plan_json"], []), "question_plan": _load(row["question_plan_json"], []), "hard_validation": validation, "slot_audit": validation.get("slot_audit", {}), "failed_slots": validation.get("failed_slots", [])}
 
     def generation_runs(self, *, qualification=True):
@@ -1205,12 +1206,12 @@ class GovernanceStore:
             rows = connection.execute("SELECT * FROM golden_generation_runs ORDER BY created_at DESC").fetchall()
         return [self.generation_run(row["id"], qualification=qualification) for row in rows]
 
-    def generation_run(self, run_id: str, *, qualification=True):
+    def generation_run(self, run_id: str, *, qualification=True, include_checkpoints=True):
         with self.connection() as connection:
             row = connection.execute("SELECT * FROM golden_generation_runs WHERE id = ?", (run_id,)).fetchone()
         if not row:
             return None
-        run = {**dict(row), "profile": _load(row["profile_json"], {}), "question_ids": _load(row["question_ids_json"], []), "artifacts": self.generation_artifacts(run_id)}
+        run = {**dict(row), "profile": _load(row["profile_json"], {}), "question_ids": _load(row["question_ids_json"], []), "artifacts": self.generation_artifacts(run_id, include_checkpoints=include_checkpoints)}
         audit = run["artifacts"]["hard_validation"]
         ids = run['question_ids']
         with self.connection() as connection:
@@ -3417,8 +3418,10 @@ class GovernanceStore:
             return {item['question_id']: {'passed': item['passed'], 'severity': item['severity'], 'negative_subtype': item['negative_subtype']}
                     for item in connection.execute("SELECT question_id, json_extract(result_json,'$.passed') AS passed, json_extract(result_json,'$.severity') AS severity, json_extract(result_json,'$.negative_subtype') AS negative_subtype FROM evaluation_case_results WHERE run_id=?", (run_id,))}
         if verdict.uses_final(result):
-            before = {q: {'passed': int(value)} for q, value in verdict.final_verdicts(
-                result.get('baseline_run_id'), connection=connection).items()}
+            before = read_once((*baseline_key, 'final_verdicts'), lambda: {
+                q: {'passed': int(value)} for q, value in verdict.final_verdicts(
+                    result.get('baseline_run_id'), connection=connection).items()
+            })
             after = {q: {'passed': int(value)} for q, value in verdict.final_verdicts(
                 result.get('evaluation_run_id'), connection=connection).items()}
         else:

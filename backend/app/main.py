@@ -328,6 +328,7 @@ def light_value(value):
 
 @app.get("/api/overview")
 @evaluation_display
+@read_view()
 def overview(light: bool = False):
     summary = store.dataset_summary()
     production = store.active_production()
@@ -652,8 +653,9 @@ def naturalness_audit(run_id: str):
 
 
 @app.get("/api/governance/candidates")
+@read_view()
 def candidate_list(run_id: str | None = None, offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100), source: str = "all", group: str = "all", construction: str = "all", search: str = "", status: str = "all"):
-    run = store.generation_run(run_id, qualification=False) if run_id else None
+    run = store.generation_run(run_id, qualification=False, include_checkpoints=False) if run_id else None
     if run_id and run is None:
         raise HTTPException(status_code=404, detail="Generation run not found")
     rows = store.candidate_rows(run['question_ids']) if run else store.working_pool_rows()
@@ -1805,13 +1807,17 @@ def experiment_resume_view(experiment):
 @app.get("/api/optimization")
 @evaluation_display
 @read_view()
-def optimization(light: bool = False, planning: bool = False):
+def optimization(light: bool = False, planning: bool = False, active_only: bool = False):
     identity = store.current_baseline_identity()
+    if active_only:
+        experiment_id = identity['current_experiment_id']
+        if not experiment_id or store.optimization_cycle_state(experiment_id).get('status') not in {'queued', 'running', 'recovering'}:
+            return {}
     experiment, coverage, rows = None, None, []
     if identity['current_experiment_id']:
         if planning or not light:
             from .agent_coverage import coverage_inputs
-            experiment, _, rows, _, coverage = coverage_inputs(store, identity['current_experiment_id'])
+            experiment, _, rows, _, coverage = coverage_inputs(store, identity['current_experiment_id'], display_only=light)
         else:
             experiment = store.experiment(identity['current_experiment_id'],light=True)
     if experiment is None:
@@ -2335,7 +2341,7 @@ def comparison_case(run_id: str, question_id: str):
         run = connection.execute('SELECT status,dataset_version_id,dataset_snapshot_json,config_json FROM evaluation_runs WHERE id=?', (run_id,)).fetchone()
     case = store.evaluation_case_result(run_id, question_id) if run else None
     if case is None:raise HTTPException(404, 'Saved case not found')
-    stored_verdict = verdict.records(store, run_id).get(question_id)
+    stored_verdict = verdict.case_record(store, run_id, question_id)
     if stored_verdict:
         case = verdict.decision_case(case, stored_verdict, stored_verdict['final_passed'])
     snapshot = json.loads(run['dataset_snapshot_json'])

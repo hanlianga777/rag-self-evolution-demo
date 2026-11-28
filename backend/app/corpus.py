@@ -222,6 +222,11 @@ def source_fingerprint(document: dict) -> str | None:
 
 
 def current_manifest(documents: list[dict] | None = None) -> dict:
+    from .read_view import read_once
+
+    if documents is None:
+        return read_once(('current_manifest', INDEX_DIR, DOCUMENTS_DIR, UPLOADS_DIR),
+                         lambda: current_manifest(discover_documents()))
     active = _read_json(INDEX_DIR / "manifest.json", {})
     return {
         **({"knowledge_identity": active["knowledge_identity"]} if active.get("knowledge_identity") else {}),
@@ -231,7 +236,7 @@ def current_manifest(documents: list[dict] | None = None) -> dict:
         "chunking_strategy_version": "section-aware-v2",
         "target_tokens": TARGET_TOKENS,
         "overlap_tokens": OVERLAP_TOKENS,
-        "sources": {entry["id"]: source_fingerprint(entry) for entry in (documents if documents is not None else discover_documents())},
+        "sources": {entry["id"]: source_fingerprint(entry) for entry in documents},
     }
 
 
