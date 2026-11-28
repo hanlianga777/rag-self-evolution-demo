@@ -1,40 +1,114 @@
 import { ClampText } from "../ClampText";
-import { Icon, IconLabel } from "../icons";
-import { QuestionBadge, TagRow } from "../Primitives";
+import { Icon } from "../icons";
+import { Card, TagRow } from "../Primitives";
+import { configChanges } from "../../components/comparisonData";
 
-/**
- * 概览首屏下方的"讲解区"，填补流程条下面的空白，但只放面试讲解真正会用到的两件事：
- * 左：优化过程的几个转折（每轮一句话，来自进化路线同一份数据，不另写结论）；
- * 右：修好的题（题号 + 题目一行 + 本题关键变化），点击直接去问答验证的 Before/After。
- */
-export type StoryTurn = { label: string; text: string; key?: boolean; onClick?: () => void };
-export type FixedItem = { id: string; question?: string; parameters?: { key: string; label: string; before: string; after: string }[]; questionLoading?: boolean };
+export type LedgerEntry = {
+  id: string;
+  round: number;
+  parent_id?: string;
+  passed: string[];
+  config?: Record<string, unknown>;
+  changes?: Record<string, unknown>;
+  labels?: { qualified?: boolean; promoted?: boolean; vs_parent?: { fixed?: string[] }; vs_baseline?: { fixed?: string[] } };
+};
+export type FixedItem = { id: string; question?: string; change?: string; questionLoading?: boolean };
 
-export function OverviewStory({ turns, fixed, remaining, onOpenFixed }: { turns: StoryTurn[]; fixed: FixedItem[]; remaining?: string[] | null; onOpenFixed?: (id: string) => void }) {
+export function firstRepairChanges(ledger: LedgerEntry[], baselineId?: string, baselineConfig?: Record<string, unknown>) {
+  const repairs = new Map<string, string | undefined>();
+  const configs = new Map(ledger.map(row => [row.id, row.config]));
+  for (const row of ledger) {
+    const fixed = row.labels?.vs_parent?.fixed ?? row.labels?.vs_baseline?.fixed;
+    if (!Array.isArray(fixed)) continue;
+    const parent = !row.parent_id || row.parent_id === baselineId ? baselineConfig : configs.get(row.parent_id);
+    const changes = configChanges(parent, { ...parent, ...row.changes })
+      .sort((left, right) => Number(right.key === "query_rewrite") - Number(left.key === "query_rewrite"));
+    const tag = changes.map(({ key, label, before, after }) => {
+      const value = row.changes?.[key];
+      return value === true || (key === "multi_query" && typeof value === "number" && value > 1) ? label : `${label} ${before}→${after}`;
+    }).join(" + ");
+    for (const id of fixed) {
+      if (!repairs.has(id)) repairs.set(id, tag || undefined);
+    }
+  }
+  return repairs;
+}
+
+const candidateLetter = (row: LedgerEntry) => row.id.split("-").at(-1) || row.id;
+
+function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger: LedgerEntry[] }) {
+  const entries = ledger.filter(row => typeof row.id === "string" && Number.isInteger(row.round) && Array.isArray(row.passed) && typeof row.labels?.qualified === "boolean");
+  if (baseline == null || !entries.length) return <Card variant="secondary" className="ui-ovs-empty">暂无可对照的实验轮次记录。</Card>;
+  const rounds = [...new Set(entries.filter(row => candidateLetter(row) !== "D").map(row => row.round))].sort((a, b) => a - b);
+  const columns = ["Baseline", ...rounds.map(round => `第 ${round} 轮`)];
+  if (entries.some(row => candidateLetter(row) === "D")) columns.push("Candidate D");
+  const lane = (column: number) => 100 * (column + 0.5) / columns.length;
+  const points = [
+    { id: "baseline", column: 0, value: baseline, qualified: undefined, adopted: true, label: "Baseline", dot: "baseline" },
+    ...entries.map(row => {
+      const letter = candidateLetter(row);
+      const d = letter === "D";
+      return { id: row.id, column: d ? columns.length - 1 : rounds.indexOf(row.round) + 1, value: row.passed.length,
+        qualified: row.labels?.qualified, adopted: row.labels?.promoted === true, label: letter, dot: d ? "d" : "" };
+    }),
+  ];
+  const min = Math.min(...points.map(point => point.value));
+  const max = Math.max(...points.map(point => point.value));
+  const step = Math.max(1, Math.ceil((max - min) / 3));
+  const low = Math.floor(min / step) * step;
+  const high = Math.max(low + 2 * step, Math.ceil(max / step) * step);
+  const ticks = Array.from({ length: 1 + (high - low) / step }, (_, i) => low + i * step);
+  const y = (value: number) => 100 * (high + step / 2 - value) / (high - low + step);
+  const positioned = points.map(point => {
+    const peers = points.filter(peer => peer.column === point.column && peer.value === point.value);
+    const offset = (peers.indexOf(point) - (peers.length - 1) / 2) * Math.min(5, 60 / columns.length / peers.length);
+    return { ...point, x: lane(point.column) + offset, y: y(point.value) };
+  });
+  const adopted = positioned.filter(point => point.adopted).map(point => `${point.x},${point.y}`).join(" ");
+  return <figure className="ui-ovs-chart" aria-label="Candidate 答对题数">
+    <div className="ui-ovs-chart-scroll">
+      <div className="ui-ovs-axes" style={{ minWidth: columns.length * 67 }}>
+        <div className="ui-ovs-y">{ticks.map(tick => <span key={tick} style={{ top: `${y(tick)}%` }}>{tick}</span>)}</div>
+        <div className="ui-ovs-plot">
+          {ticks.map(tick => <i key={tick} className="ui-ovs-gridline" style={{ top: `${y(tick)}%` }} />)}
+          {adopted.includes(" ") && <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={adopted} fill="none" vectorEffect="non-scaling-stroke" /></svg>}
+          {positioned.map(point => {
+            const label = point.dot ? columns[point.column] : `${columns[point.column]} ${point.label}`;
+            const qualification = point.qualified == null ? "" : point.qualified ? " · 合格" : " · 不合格";
+            const description = `${label} · ${point.value} 题${qualification}${point.column && point.adopted ? " · 已采用" : ""}`;
+            return <span key={point.id} role="img" aria-label={description} title={description}
+              className={`ui-ovs-point ${point.dot} ${point.qualified ? "qualified" : ""}`}
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}><i />{point.column ? point.label : ""}</span>;
+          })}
+        </div>
+        <div className="ui-ovs-x">{columns.map((label, index) => <span key={label} style={{ left: `${lane(index)}%` }}>{label}</span>)}</div>
+      </div>
+    </div>
+    <figcaption><span><i className="line" />采用的方案</span><span><i className="filled" />合格</span><span><i />不合格</span></figcaption>
+  </figure>;
+}
+
+export function OverviewStory({ baseline, ledger, fixed, remaining, onOpenFixed, onOpenRoute }: {
+  baseline: number | null; ledger: LedgerEntry[]; fixed: FixedItem[]; remaining?: string[] | null;
+  onOpenFixed: (id: string) => void; onOpenRoute: () => void;
+}) {
   return <div className="ui-ovs">
-    <section className="ui-ovs-card" aria-label="优化过程">
-      <h3><IconLabel name="rounds">优化过程</IconLabel></h3>
-      <ol className="ui-ovs-turns">
-        {turns.map(turn => {
-          const body = <><span className="ui-ovs-turn-k">{turn.label}</span><span className="ui-ovs-turn-t" title={turn.text}>{turn.text}</span></>;
-          return <li key={turn.label} className={turn.key ? "key" : ""}>
-            {turn.onClick ? <button type="button" onClick={turn.onClick}>{body}</button> : <div>{body}</div>}
-          </li>;
-        })}
-      </ol>
-    </section>
-    <section className="ui-ovs-card" aria-label="修好的题目">
-      <h3><IconLabel name="fixed">修好的题目</IconLabel>{remaining != null && <span className="ui-ovs-remaining">仍未修好：{remaining.length ? remaining.map((id,index)=><span key={id}>{index>0 && "、"}<button className="text-button" onClick={()=>onOpenFixed?.(id)} disabled={!onOpenFixed}>{id}</button></span>) : "无"}</span>}</h3>
-      <ul className="ui-ovs-fixed">
-        {fixed.map(item => <li key={item.id}>
-          <button type="button" onClick={onOpenFixed ? () => onOpenFixed(item.id) : undefined} disabled={!onOpenFixed} aria-label={`查看 ${item.id} 的 Before/After`}>
-            <QuestionBadge id={item.id} tone="fixed" />
-            {item.questionLoading ? <span className="loading-line" role="status" aria-label="正在读取题目" /> : item.question && <ClampText className="ui-ovs-fixed-q" text={item.question} lines={1} hoverOnly />}
-            {onOpenFixed && <Icon name="go" size={15} className="ui-ovs-go" />}
-          </button>
-          {!!item.parameters?.length && <TagRow className="ui-ovs-fixed-params" tags={item.parameters.map(change => [change.label, change.before, "→", change.after].join(" "))} />}
-        </li>)}
-      </ul>
-    </section>
+    <Card className="ui-ovs-card" aria-label="每一轮试了什么、采用了什么">
+      <header><h3>每一轮试了什么、采用了什么</h3><button type="button" className="text-button" onClick={onOpenRoute}>查看进化路线</button></header>
+      <CandidateChart baseline={baseline} ledger={ledger} />
+    </Card>
+    <Card className="ui-ovs-card" aria-label="修好的题目">
+      <header><h3>修好的题目</h3>{remaining != null && <span className="ui-ovs-remaining">仍未修好{remaining.length ? remaining.map(id =>
+        <button type="button" className="ui-tag" key={id} onClick={() => onOpenFixed(id)}>{id}</button>) : " · 无"}</span>}</header>
+      {fixed.length ? <ul className="ui-ovs-fixed">{fixed.map(item => <li key={item.id}>
+        <button type="button" onClick={() => onOpenFixed(item.id)} aria-label={`查看 ${item.id} 的 Before/After`}>
+          <strong>{item.id}</strong>
+          {item.questionLoading ? <span className="loading-line" role="status" aria-label="正在读取题目" /> :
+            <ClampText className="ui-ovs-fixed-q" text={item.question || "题干未记录"} lines={1} hoverOnly />}
+          <TagRow tags={[item.change || "改动未记录"]} className="ui-ovs-fixed-change" />
+          <Icon name="go" size={14} className="ui-ovs-go" />
+        </button>
+      </li>)}</ul> : <Card variant="secondary" className="ui-ovs-empty">暂无已修好的题目记录。</Card>}
+    </Card>
   </div>;
 }

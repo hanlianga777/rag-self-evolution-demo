@@ -73,7 +73,7 @@ it.each([false, true])('reads saved question lists without per-case attribution 
   const fixed = () => document.querySelector('.ui-ovs-fixed')!;
   expect(fixed().querySelectorAll('[role=status]')).toHaveLength(1);
   await act(async () => Object.entries(pending).forEach(([url, resolve]) => resolve(fail ? new Response('failed', { status: 500 }) : response({ id: url.includes('before') ? 'before' : 'after', status: 'completed', dataset_version_id: 'same', judge: { evaluation_identity: 'same' }, cases: [{ question_id: 'Q01', question: '已读到的问题' }] }))));
-  expect(fixed().querySelector('.ui-ovs-fixed-q')?.textContent).toBe(fail ? undefined : '已读到的问题');
+  expect(fixed().querySelector('.ui-ovs-fixed-q')?.textContent).toBe(fail ? '题干未记录' : '已读到的问题');
   expect(fixed().querySelector('[role=status]')).toBeNull();
   expect(fixed().textContent).not.toContain('—');
   expect(fetch.mock.calls).toHaveLength(2);

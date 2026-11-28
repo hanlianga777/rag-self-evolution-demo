@@ -19,7 +19,7 @@ it('keeps the one-line page purpose through architecture tab switches',async()=>
   await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='业务架构')!.click());
   expect(document.querySelector('.page-title .ui-kicker')?.textContent).toBe('从 Baseline 到当前线上版本，这里汇总了答对题数、上线门槛和回答耗时的变化，以及 Agent 每一轮做了什么、最终发布了哪个方案。');
   expect(document.querySelector('.ui-problems')).toBeNull();
-  expect(document.querySelector('[role="img"][aria-label^="业务架构"]')).not.toBeNull();
+  expect(document.querySelector('[aria-label="五段闭环"]')).not.toBeNull();
   expect(fetch).not.toHaveBeenCalled();
  }finally{await act(async()=>root.unmount());}
 });
@@ -33,7 +33,7 @@ it('translates result and runtime codes while retaining professional names',()=>
 it('keeps the component architecture views after removing the duplicate knowledge diagram',()=>{
  for(const kind of ['business','technical'] as const){
   const html=renderToStaticMarkup(<KnowledgeDiagrams kind={kind}/>);
-  expect(html).toContain(`architecture-${kind}`);expect(html).toContain('<svg');
+  expect(html).toContain(`architecture-${kind}`);expect(html).toContain(kind === "business" ? "五段闭环" : "在线问答链路");
   expect(html).not.toContain('知识视角：说明书解析');
  }
 });

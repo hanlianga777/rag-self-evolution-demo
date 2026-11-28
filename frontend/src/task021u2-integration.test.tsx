@@ -29,13 +29,12 @@ const candidate=(id:string,label:string,fixed:string[])=>({id,status:'evaluated'
 const data={evaluation:{id:'base',status:'completed',config:{top_k:4},result:{total:2,bad_case_count:1}},optimization:{id:'exp',baseline_run_id:'base',candidates:[candidate('winner','C',[]),candidate('D','D',['Q04'])],recommendation:{status:'Recommended',recommended_candidate:'D'}},overview:{dataset:{total:2,approved:2}},workspace:{current_baseline_id:'base'}};
 const run=(id:string)=>({id,status:'completed',dataset_version_id:'golden',judge:{evaluation_identity:'judge'},config:{top_k:id==='base'?4:6},cases:[id==='base'?before:after,{question_id:'Q06',question:'另一道题',passed:false}]});
 const fetchSaved=async(input:string)=>new Response(JSON.stringify(input.endsWith('/comparison-cases')?run(input.includes('/base/')?'base':'after'):{case:input.includes('/base/')?before:after}));
-it('builds story from saved rounds, original question and the same critical parameter as comparison',async()=>{
+it('uses the saved question and keeps navigation when the old experiment has no ledger',async()=>{
  vi.stubGlobal('fetch',vi.fn(fetchSaved));await mount(<OverviewPage data={data} navigate={()=>{}}/>);
- expect(document.querySelector('.ui-ovs-turns')?.textContent).toContain('Round 1');
- expect(document.querySelector('.ui-ovs-turns')?.textContent).toContain('多修好 Q04');
+ expect(document.querySelector('[aria-label="每一轮试了什么、采用了什么"]')?.textContent).toContain('暂无可对照的实验轮次记录');
  expect(document.querySelector('.ui-ovs-fixed')?.textContent).toContain('保存的原题');
- expect(document.querySelector('.ui-ovs-fixed-params .ui-tag')?.textContent).toBe('Top-K 4 → 6');
- await act(async()=>document.querySelector<HTMLButtonElement>('.ui-ovs-turns button')!.click());expect(location.hash).toBe('#evolution?tab=route');
+ expect(document.querySelector('.ui-ovs-fixed .ui-tag')?.textContent).toBe('改动未记录');
+ await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="每一轮试了什么、采用了什么"] button')!.click());expect(location.hash).toBe('#evolution?tab=route');
  await act(async()=>document.querySelector<HTMLButtonElement>('.ui-ovs-fixed button')!.click());expect(location.hash).toBe('#verification?tab=compare&q=Q04');
 });
 it('opens comparison from a question deep link without changing ordinary navigation defaults',async()=>{

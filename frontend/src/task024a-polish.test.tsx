@@ -7,14 +7,13 @@ import {EvolutionPage} from './pages/EvolutionPage';
 import {AssistantPage} from './pages/AssistantPage';
 import {VerificationPage} from './pages/VerificationPage';
 import {sampleExperiment,sampleBaselineConfig} from './evolution-test-fixture';
-import {buildEvolutionModel} from './ui/evolution/model';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 let root:ReturnType<typeof createRoot>;
 beforeEach(()=>{sessionStorage.clear();localStorage.clear();history.replaceState(null,'','#overview');vi.stubGlobal('fetch',vi.fn(async()=>new Response('{}')));});
 afterEach(()=>{act(()=>root?.unmount());document.body.innerHTML='';vi.unstubAllGlobals();});
 async function mount(node:React.ReactNode){root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(node));}
 async function click(label:string){await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===label)!.click());}
-it('shows saved results in the summary and reuses route lessons without inventing missing results',async()=>{
+it('shows saved results in the summary and leaves the ledger chart empty for older experiments',async()=>{
  const exp:any={...structuredClone(sampleExperiment),id:'exp',baseline_run_id:'base'};
  const d=exp.candidates.find((c:any)=>c.reasoning.candidate_label==='D')!;
  exp.recommendation={...exp.recommendation,recommended_candidate:d.id};
@@ -22,8 +21,7 @@ it('shows saved results in the summary and reuses route lessons without inventin
  const data={evaluation:{id:'base',status:'completed',config:sampleBaselineConfig,result:{total:50,bad_case_count:6,metrics:{latency_p50_seconds:16,safe_rejection_rate:95}}},optimization:exp,workspace:{},overview:{dataset:{total:50,approved:50}}};
  await mount(<OverviewPage data={data} navigate={()=>{}}/>);
  const summary=document.querySelector('.ui-ov-hero')!;expect(document.querySelector('.ui-ov-big')?.textContent).toMatch(/44.*48/);expect(summary.textContent).toMatch(/P50.*16\.0.*8\.0/);expect(summary.textContent).toContain('Hard Gate 11 / 11');
- const model=buildEvolutionModel(exp,sampleBaselineConfig,key=>key,item=>item.id);
- for(const round of model.rounds.filter(r=>r.round<=2 && r.lesson))expect(document.querySelector('[aria-label="优化过程"]')!.textContent).toContain(round.lesson!.text);
+ expect(document.querySelector('[aria-label="每一轮试了什么、采用了什么"]')?.textContent).toContain("暂无可对照的实验轮次记录");
  await act(async()=>root.render(<OverviewPage data={{}} navigate={()=>{}}/>));
  expect(document.querySelector('.ui-ov-hero')!.textContent).toContain('—');expect(document.querySelector('.ui-ov-big')!.textContent).not.toMatch(/44.*48/);
 });

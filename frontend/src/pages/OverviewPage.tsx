@@ -1,15 +1,14 @@
 import { currentQualification } from '../candidateQualification';
 import { usePageTab } from "../usePageTab";
-import {completeResult, remainingQuestionIds, recommendationOf, schemeName} from "../components/EvolutionStory";
+import {completeResult, recommendationOf, schemeName} from "../components/EvolutionStory";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useState } from "react";
 import { KnowledgeDiagrams } from "../components/KnowledgeDiagrams";
 import { OverviewSummary } from "../ui/overview/OverviewSummary";
-import { displayText, productionName, gateNames } from "../display";
-import { OverviewStory, type FixedItem } from "../ui/overview/OverviewStory";
-import { buildEvolutionModel, shortId } from "../ui/evolution/model";
+import { displayText, productionName } from "../display";
+import { OverviewStory, firstRepairChanges, type FixedItem, type LedgerEntry } from "../ui/overview/OverviewStory";
+import { shortId } from "../ui/evolution/model";
 import { getJson } from "../api";
-import { configChanges } from "../components/comparisonData";
 import type { Page } from "../types";
 
 export function OverviewPage({ data, navigate }: { data: any; navigate: (page: Page) => void }) {
@@ -60,32 +59,33 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
     [displayText("Release"), currentReleased ? "当前推荐已发布" : finalCandidate ? "当前推荐待发布" : "尚无可发布 Candidate", "versions"],
   ];
   const metrics = run?.status === "completed" && !run.requires_policy_upgrade && !data.workspace?.requires_policy_upgrade && !data.workspace?.requires_new_golden && !data.workspace?.requires_new_baseline && !data.workspace?.baseline_unavailable_reason && (data.workspace?.current_baseline_id === undefined || data.workspace.current_baseline_id === run.id) ? run.result : null;
-  const evolution = buildEvolutionModel(experiment, run?.config, key => gateNames[key] || key, schemeName);
-  const openRoute = () => { location.hash = "evolution?tab=route"; };
-  const turns = evolution.rounds.map(round => ({label: `Round ${round.round}`, text: round.round <= 2 && round.lesson ? round.lesson.text : round.summary, key: round.candidates.some(candidate => candidate.winner), onClick: openRoute}));
-  if (evolution.d) {
-    const winner = evolution.rounds.flatMap(round => round.candidates).find(candidate => candidate.id === evolution.winnerId);
-    const extra = winner && evolution.d.complete && winner.complete ? evolution.d.fixed.filter(id => !winner.fixed.includes(id)) : null;
-    const dReleased = released && production?.snapshot?.candidate_id === evolution.d.id;
-    turns.push({label: "Candidate D", text: `在 Winner 上精修，${extra ? extra.length ? `多修好 ${extra.join("、")}` : "没有多修好的题" : "修复差异待核对"}；${dReleased ? "已发布" : "待发布"}`, key: true, onClick: openRoute});
-  }
+  const savedLedger = experiment.result?.strategy126c?.ledger;
+  const ledger: LedgerEntry[] = Array.isArray(savedLedger) ? savedLedger : [];
   const fixedIds: string[] = completeResult(finalCandidate)?.all_fixed_question_ids || [];
-  const comparisonBinding = JSON.stringify([run?.id, finalCandidate?.id, finalCandidate?.result?.evaluation_run_id, fixedIds]);
-  const [fixedRecord, setFixedRecord] = useState<{binding: string; items: FixedItem[]}>({binding: "", items: []});
+  const firstRepairs = firstRepairChanges(ledger, run?.id, run?.config);
+  const savedQuestions = new Map<string, string>(formal?.questions?.map((row: any) => [row.id, row.question]) ?? []);
+  const missingIds = fixedIds.filter(id => !savedQuestions.get(id));
+  const comparisonBinding = JSON.stringify([run?.id, finalCandidate?.id, finalCandidate?.result?.evaluation_run_id, missingIds]);
+  const [fixedRecord, setFixedRecord] = useState<{binding: string; questions: Map<string, string>}>({binding: "", questions: new Map()});
+  const canReadQuestions = Boolean(run?.id && finalCandidate?.result?.evaluation_run_id);
   useEffect(() => {
     let cancelled = false;
-    const baselineId = run?.id, afterId = finalCandidate?.result?.evaluation_run_id;
-    if (!baselineId || !afterId || !fixedIds.length || !completeResult(finalCandidate)) return;
+    if (!canReadQuestions || !missingIds.length) return;
+    const baselineId = run.id, afterId = finalCandidate.result.evaluation_run_id;
     void Promise.all([baselineId, afterId].map(id => getJson<any>(`/api/evaluations/${encodeURIComponent(id)}/comparison-cases`))).then(([before, after]) => {
       if (cancelled) return;
       if (before.id !== baselineId || after.id !== afterId || before.status !== "completed" || after.status !== "completed" || !before.judge?.evaluation_identity || before.judge.evaluation_identity !== after.judge?.evaluation_identity || !before.dataset_version_id || before.dataset_version_id !== after.dataset_version_id) throw new Error('保存的比较身份不一致');
-      const items: FixedItem[] = fixedIds.map(id => ({id: shortId(id), question: before.cases?.find((row: any) => shortId(row.question_id) === shortId(id))?.question}));
-      setFixedRecord({binding: comparisonBinding, items});
-    }).catch(() => { if (!cancelled) setFixedRecord({binding: comparisonBinding, items: fixedIds.map(id => ({id: shortId(id), question: formal?.questions?.find((row: any) => shortId(row.id) === shortId(id))?.question}))}); });
+      const questions = new Map<string, string>(before.cases?.map((row: any) => [row.question_id, row.question]));
+      setFixedRecord({binding: comparisonBinding, questions});
+    }).catch(() => { if (!cancelled) setFixedRecord({binding: comparisonBinding, questions: new Map()}); });
     return () => { cancelled = true; };
   }, [comparisonBinding]);
-  const fixed: FixedItem[] = fixedRecord.binding === comparisonBinding ? fixedRecord.items : fixedIds.map(id => ({id: shortId(id), question: formal?.questions?.find((row: any) => shortId(row.id) === shortId(id))?.question, questionLoading: !!run?.id && !!finalCandidate?.result?.evaluation_run_id}));
-  const fixedParameters = run?.config && finalCandidate?.config ? configChanges(run.config, finalCandidate.config) : [];
+  const fixed: FixedItem[] = fixedIds.map(id => ({
+    id: shortId(id),
+    question: savedQuestions.get(id) || (fixedRecord.binding === comparisonBinding ? fixedRecord.questions.get(id) : undefined),
+    change: firstRepairs.get(id),
+    questionLoading: !savedQuestions.get(id) && canReadQuestions && fixedRecord.binding !== comparisonBinding,
+  }));
   const storyBaseline=metrics ? run : undefined;
   const storyRounds=new Set(candidates.filter((c:any)=>["A","B","C"].includes(c.reasoning?.candidate_label)).map((c:any)=>c.reasoning?.round || 1)).size;
   const baseResult = completeResult(storyBaseline);
@@ -100,36 +100,46 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
   const candidateName = finalCandidate ? schemeName(finalCandidate).replace(/^Round \d+ · /, "") : "";
   const readyToRelease = recommendation.status === "Recommended" && !!finalCandidate && next[2] === "versions";
   const primaryLabel = currentReleased ? "去问答验证" : readyToRelease ? "去发布" : next[0];
-  const budget = experiment.evaluation_budget;
+  const budget = experiment.id ? experiment.evaluation_budget : undefined;
+  const remaining: string[] | undefined = finalResult?.continued_failure_question_ids;
+  const knowledgeConfig = knowledge?.index?.knowledge_config ?? knowledge?.target_config;
   const flow = [
-    {label: "知识库", fact: stages[0][1], tips: [knowledge?.identity ? "当前知识资产已建立" : "请先建立知识处理 Pipeline", stages[1][1]], page: "knowledge"},
+    {label: "知识库", fact: Number.isFinite(knowledge?.documents) ? `${knowledge.documents} 份文档${knowledge?.identity ? "已索引" : ""}` : stages[0][1], tips: [knowledge?.identity ? "当前知识资产已建立" : "请先建立知识处理 Pipeline", stages[1][1]], page: "knowledge"},
     {label: "Golden Dataset", fact: stages[2][1], tips: [frozen ? "正式题卷已人工确认" : "完成审核后冻结正式题卷", completeGroups ? "正向、消融、负向分类完整" : "题目分类需核对"], page: "governance"},
-    {label: "Baseline", fact: stages[3][1], tips: [run?.status === "completed" ? "指标来自保存的正式评测" : "等待正式评测完成", data.workspace?.baseline_unavailable_reason || "同题卷用于 Candidate 对照"], page: "evaluation"},
+    {label: "Baseline", fact: baseResult && pair("correct").from != null ? `${pair("correct").from}/${baseResult.total} · ${baseResult.bad_case_count} 个 Bad Case` : stages[3][1], tips: [run?.status === "completed" ? "指标来自保存的正式评测" : "等待正式评测完成", data.workspace?.baseline_unavailable_reason || "同题卷用于 Candidate 对照"], page: "evaluation"},
     {label: "Agent", fact: experiment.id ? `${storyRounds} 轮 · ${candidates.length} 个 Candidate` : stages[4][1], tips: [sandboxPaused ? "已暂停，进度已保存" : sandboxIncomplete ? "Candidate 评测尚未完成" : stages[4][1], "修复与副作用由 Sandbox 核对"], page: "evolution"},
-    {label: "发布", fact: stages[5][1], tips: ["发布需要人工确认", "线上身份以保存的版本为准"], page: "versions"},
+    {label: "发布", fact: currentReleased ? `${candidateName} 已上线` : stages[5][1], tips: ["发布需要人工确认", "线上身份以保存的版本为准"], page: "versions"},
     {label: "问答验证", fact: currentReleased ? "可验证线上回答" : "可查看线上配置", tips: ["逐题比较 Baseline 与线上回答", "反馈可作为再次进化的线索"], page: "verification"},
   ].map(step => ({...step, onClick: () => navigate(step.page as Page)}));
 
   return <PageShell className={`page overview-page ${tab !== "project" ? "architecture-view" : ""}`} page="overview" tabs={<div className="tabs" aria-label="概览内容"><button data-label="优化成果" className={tab === "project" ? "active" : ""} aria-pressed={tab === "project"} onClick={() => setTab("project")}>优化成果</button><button data-label="业务架构" className={tab === "business" ? "active" : ""} aria-pressed={tab === "business"} onClick={() => setTab("business")}>业务架构</button><button data-label="技术架构" className={tab === "technical" ? "active" : ""} aria-pressed={tab === "technical"} onClick={() => setTab("technical")}>技术架构</button></div>} resetKey={tab}>
 
 
-    {tab !== "project" ? <ArchitecturePanel slot={tab} active={newKnowledge} judgeSamples={item.judge_rules?.samples} /> : <>
+    {tab !== "project" ? <KnowledgeDiagrams kind={tab} counts={frozen ? summary : undefined} gateCount={baseResult?.gates?.total}
+      models={{
+        parser: [knowledgeConfig?.parser, knowledgeConfig?.parser_mode].filter(Boolean).join(" "),
+        embedding: knowledgeConfig?.embedding_model ?? knowledge?.index?.embedding_model,
+        dimension: knowledgeConfig?.dimension ?? knowledge?.index?.dimension,
+        rerank: knowledgeConfig?.rerank_model,
+        generation: production?.snapshot?.generation_model ?? run?.judge?.execution_snapshot?.generation_model,
+        judge: run?.judge?.model,
+        vectorIndex: knowledge?.index?.vector_index,
+      }} /> : <>
     <OverviewSummary correct={pair("correct")} total={baseResult?.total ?? expectedCount}
+      destination={candidateName && (currentReleased ? `线上 ${candidateName}` : candidateName)}
       fixedCount={Array.isArray(finalResult?.all_fixed_question_ids) ? finalResult.all_fixed_question_ids.length : null}
       newBadCount={Array.isArray(finalResult?.new_regression_question_ids) ? finalResult.new_regression_question_ids.length : null}
       gates={typeof finalResult?.gates?.passed_count === "number" && typeof finalResult?.gates?.total === "number" ? {passed: finalResult.gates.passed_count, total: finalResult.gates.total} : null}
       p99={pair("latency_p99_seconds")} p50={pair("latency_p50_seconds")} safeRefusal={pair("safe_rejection_rate")}
-      budget={Number.isFinite(budget?.used) && Number.isFinite(budget?.max) ? budget : null}
+      budget={Number.isFinite(budget?.used) ? budget : null}
       status={{kind: currentReleased ? "released" : readyToRelease ? "pending_release" : sandboxRunning ? "running" : undefined,
         candidate: currentReleased ? candidateName : readyToRelease ? candidateName : next[1],
         online: currentReleased ? undefined : released ? productionName(production) : "Baseline（初始配置）"}}
       primaryAction={{label: primaryLabel, onClick: () => { if(currentReleased) location.hash="verification?tab=compare"; else navigate(next[2]); }}} flow={flow} />
-    {turns.length > 0 && <OverviewStory turns={turns} fixed={fixed.map(item => ({...item, parameters: fixedParameters}))} remaining={remainingQuestionIds(experiment)?.map(shortId)} onOpenFixed={id => { location.hash = `verification?tab=compare&q=${encodeURIComponent(id)}`; }} />}
+    <OverviewStory baseline={pair("correct").from} ledger={ledger} fixed={fixed}
+      remaining={remaining?.map(shortId)} onOpenRoute={() => { location.hash = "evolution?tab=route"; }}
+      onOpenFixed={id => { location.hash = `verification?tab=compare&q=${encodeURIComponent(id)}`; }} />
     </>}
 
   </PageShell>;
-}
-
-function ArchitecturePanel({ slot, active, judgeSamples }: { slot: "business" | "technical"; active: boolean; judgeSamples?: number }) {
-  return <KnowledgeDiagrams kind={slot} active={active} judgeSamples={judgeSamples} />;
 }
