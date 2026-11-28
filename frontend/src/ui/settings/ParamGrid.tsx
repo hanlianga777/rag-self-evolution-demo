@@ -5,19 +5,18 @@ import { parameterValue } from "./parameters";
 export type ParamOption = { value: unknown; label: string; disabled?: boolean };
 export type ParamItem = {
   key: string; label: string; note?: string; options: ParamOption[];
-  value: unknown; baseline?: unknown; online?: unknown; disabled?: boolean; changed?: boolean;
+  value: unknown; baseline?: unknown; online?: unknown; disabled?: boolean; changed?: boolean; edited?: boolean;
 };
 export type ParamGroup = { name: string; items: ParamItem[] };
 
 export function ParamGrid({ groups, onChange, legend }: {
   groups: ParamGroup[]; onChange: (key: string, value: unknown) => void;
-  legend: { baseline?: string; online?: string; draft?: string };
+  legend: { baseline?: string; online?: string };
 }) {
   return <div className="ui-pg">
     <div className="ui-pg-legend" aria-hidden="true">
       {legend.online && <span><i className="ui-pg-key online" />{legend.online}</span>}
       {legend.baseline && <span><i className="dot base" />{legend.baseline}</span>}
-      {legend.draft && <span><i className="ui-pg-key draft" />{legend.draft}</span>}
     </div>
     <div className="ui-pg-groups">
       {groups.map(group => <section key={group.name} className="ui-pg-group" aria-label={group.name}>
@@ -33,7 +32,7 @@ export function ParamGrid({ groups, onChange, legend }: {
               const isBase = option.label === parameterValue(item.key, item.baseline);
               const isOnline = option.label === parameterValue(item.key, item.online);
               return <button key={JSON.stringify(option.value)} type="button" role="radio" aria-checked={selected}
-                className={[selected && "on", isOnline && "online"].filter(Boolean).join(" ")}
+                className={[selected && item.edited && !isOnline && "on", isOnline && "online"].filter(Boolean).join(" ")}
                 disabled={item.disabled || option.disabled}
                 aria-label={[option.label, isBase && "Baseline 使用此值", isOnline && "当前线上使用此值"].filter(Boolean).join("；")}
                 onClick={() => onChange(item.key, option.value)}>

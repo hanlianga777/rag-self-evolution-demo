@@ -109,11 +109,11 @@ export function ReleaseChecks({ version, rollback, name, review, action }: {
 }) {
   const evidence = approvalEvidence(version, rollback, review);
   const rows = [
-    { title: "推荐确认", owner: "Gate 2 · 人工", passed: evidence.confirmed,
+    { title: "推荐确认", owner: "人工", passed: evidence.confirmed,
       lines: [version?.snapshot?.candidate_id ? `Agent 推荐 ${name}` : "暂无已上线的推荐方案", evidence.confirmed ? "实验结论已复核" : "未记录实验结论复核"] },
-    { title: "发布资格", owner: "系统检查", passed: evidence.eligible,
+    { title: "发布资格", owner: "系统", passed: evidence.eligible,
       lines: [`Hard Gate ${evidence.gateScore}`, `Regression Check ${evidence.regression}${evidence.newErrors == null ? "" : `，新增错题 ${evidence.newErrors}`}`] },
-    { title: "发布批准", owner: "Gate 3 · 人工", passed: evidence.approved,
+    { title: "发布批准", owner: "人工", passed: evidence.approved,
       lines: [evidence.rehearsed ? "回滚演练通过" : "未记录回滚演练", evidence.approved ? "批准上线并保存快照" : "未记录发布批准"] },
   ];
   return <Section title="上线前的三道检查" action={action}>

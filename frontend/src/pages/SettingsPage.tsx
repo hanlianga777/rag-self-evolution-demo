@@ -19,8 +19,9 @@ export function SettingsPage({ data }: { data: any }) {
   const [record, setRecord] = useState<any>(() => ({ identity, value: pipelineCached(identity) }));
   const pipeline = record.identity === identity ? record.value : pipelineCached(identity);
   const [draft, setDraft] = useState<Record<string, any>>(() => startDraft(pipeline));
+  const [edited, setEdited] = useState<Set<string>>(() => new Set());
   const [spaceOpen, setSpaceOpen] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  useEffect(() => { let cancelled = false; const cached = pipelineCached(identity); setRecord({ identity, value: cached }); setDraft(startDraft(cached)); void pipelineFetch(identity).then(value => { if (!cancelled && (!cached || cached.data_version !== value.data_version)) { setRecord({ identity, value }); setDraft(startDraft(value)); } }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); }); return () => { cancelled = true; }; }, [identity]);
+  useEffect(() => { let cancelled = false; const cached = pipelineCached(identity); setRecord({ identity, value: cached }); setDraft(startDraft(cached)); setEdited(new Set()); void pipelineFetch(identity).then(value => { if (!cancelled && (!cached || cached.data_version !== value.data_version)) { setRecord({ identity, value }); setDraft(startDraft(value)); setEdited(new Set()); } }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); }); return () => { cancelled = true; }; }, [identity]);
   const baseline = pipeline?.baseline_config || {};
   const base = pipeline?.baseline_config || (pipeline?.baseline_defaults || pipeline?.config || {});
   const contract = pipeline?.search_space || {};
@@ -42,7 +43,7 @@ export function SettingsPage({ data }: { data: any }) {
           disabled: key === "top_k" && typeof draft.candidate_k === "number" && Number(value) > draft.candidate_k,
         })),
         value: draft[key], baseline: baseline[key], online: onlineConfig[key],
-        disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key),
+        disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key), edited: edited.has(key),
       };
     }),
   })).filter(group => group.items.length);
@@ -60,14 +61,21 @@ export function SettingsPage({ data }: { data: any }) {
     ["索引", index.vector_index?.startsWith("FAISS") ? "FAISS + BM25" : index.vector_index],
     ["Temperature", pipeline?.fixed_parameters?.temperature != null ? `${pipeline.fixed_parameters.temperature}，固定` : null],
   ];
-  const change = (key: string, value: any) => setDraft(previous => {
-    const next = { ...previous, [key]: value };
-    if (key === "hybrid_search") { if (!value) delete next.hybrid_alpha; else next.hybrid_alpha = base.hybrid_alpha ?? contract.hybrid_alpha?.allowed[0]; }
-    return next;
-  });
+  const change = (key: string, value: any) => {
+    setEdited(previous => {
+      const next = new Set(previous).add(key);
+      if (key === "hybrid_search") next.delete("hybrid_alpha");
+      return next;
+    });
+    setDraft(previous => {
+      const next = { ...previous, [key]: value };
+      if (key === "hybrid_search") { if (!value) delete next.hybrid_alpha; else next.hybrid_alpha = base.hybrid_alpha ?? contract.hybrid_alpha?.allowed[0]; }
+      return next;
+    });
+  };
   const save = async (discard = false) => {
     setBusy(true); setError("");
-    try { await postJson("/api/pipeline/draft", { config: discard ? null : draft, identity: pipeline.draft_identity }); invalidatePipeline(); const value = await pipelineFetch(identity); setRecord({ identity, value }); setDraft(startDraft(value)); }
+    try { await postJson("/api/pipeline/draft", { config: discard ? null : draft, identity: pipeline.draft_identity }); invalidatePipeline(); const value = await pipelineFetch(identity); setRecord({ identity, value }); setDraft(startDraft(value)); setEdited(new Set()); }
     catch (reason) { setError(errorMessage(reason)); } finally { setBusy(false); }
   };
   return <PageShell className="page settings-page" page="settings" actions={<button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button>}>
@@ -84,7 +92,6 @@ export function SettingsPage({ data }: { data: any }) {
       {groups.length ? <ParamGrid groups={groups} onChange={change} legend={{
         baseline: pipeline?.baseline_config ? "Baseline 起点" : undefined,
         online: active ? ["当前线上", onlineName].filter(Boolean).join(" · ") : undefined,
-        draft: "草稿取值",
       }} /> : <Card variant="secondary">暂无可调参数记录。</Card>}
       {(changed.length > 0 || pipeline?.config_draft) && <div className="pipeline-draft-actions">
         <span role="status">{changed.length} 项已修改{pipeline?.config_draft && !pipeline.draft_stale ? " · 配置草稿已保存" : ""}</span>

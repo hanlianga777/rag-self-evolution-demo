@@ -16,7 +16,7 @@
   color: var(--ui-accent);
   font-weight: 600;
 }
-.ui-pg-key.draft, .settings-page .ui-pg-seg button.on { box-shadow: inset 0 -2px var(--ui-muted); }
+.settings-page .ui-pg-seg button.on { box-shadow: inset 0 -2px var(--ui-muted); }
 .ui-pg-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .ui-pg-group h3 { margin: 0 0 4px; font-size: var(--ui-fs-body); font-weight: 600; }
 .ui-pg-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--ui-rule-2); }
@@ -41,21 +41,15 @@
 .settings-page .ui-pg-seg button:focus-visible { outline-offset: -2px; }
 .settings-page .ui-pg-seg button:disabled:not(.online) { opacity: .55; }
 .parameter-space-drawer .drawer-body { background: var(--ui-page); }
-.parameter-space-drawer .parameter-explainer { padding: 4px 12px; }
-.parameter-space-drawer .search-space-table :is(th,td) { text-align: left; }
+.parameter-space-drawer .parameter-explainer { padding: 4px 12px; overflow-x: auto; }
+.parameter-space-drawer .parameter-explainer .search-space-table { table-layout: auto; }
+.parameter-space-drawer .search-space-table :is(th,td) { padding-inline: 7px; text-align: left; white-space: nowrap; }
 .parameter-space-drawer .search-space-table td { padding: 8px 7px; }
-.parameter-space-drawer .search-space-table :is(th,td) { padding-inline: 7px; }
-.parameter-space-drawer .search-space-table td .ui-clamp { display: block; white-space: normal; }
-.parameter-space-drawer .search-space-table td:nth-child(3) .ui-clamp { white-space: nowrap; }
-.parameter-space-drawer .search-space-table th:first-child { width: 21%; }
-.parameter-space-drawer .search-space-table th:nth-child(3) { width: 25%; }
-.parameter-space-drawer .search-space-table th:nth-child(n+4) { width: 10%; white-space: nowrap; }
+.parameter-space-drawer .search-space-table th:not(:nth-child(2)) { width: 1%; }
 .parameter-explainer .parameter-changed { background: transparent; color: var(--ui-accent); font-weight: 600; }
 
 @media (max-width: 1100px) { .ui-pg-groups { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .settings-page .frozen-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ui-pg-row { grid-template-columns: 1fr; gap: 4px; }
-  .parameter-space-drawer .parameter-explainer { overflow-x: auto; }
-  .parameter-space-drawer .search-space-table { width: 630px; }
 }

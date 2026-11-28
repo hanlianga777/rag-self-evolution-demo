@@ -122,7 +122,7 @@ export function VersionsPage({ data }: { data: any }) {
 
     <Section title="相对 Baseline 改了什么" action={unchanged > 0 && <span className="muted">{unchanged} 项可调参数保持不变</span>}>
       {currentChanges.length ? <dl className="release-change-grid">{currentChanges.map(({key, label, before, value}) =>
-        <div key={key}><dt>{label}</dt><dd><span className="muted">{before} → </span><strong>{value}</strong></dd></div>)}</dl>
+        <div key={key}><dt>{label}</dt><dd>{before} → <strong>{value}</strong></dd></div>)}</dl>
         : <Card variant="secondary">{currentRows.some(row => row.comparable) ? "已记录的可比参数一致。" : "暂无可比较的 Baseline 与线上参数。"}</Card>}
     </Section>
     {historicalSource && <p className="release-source-note">当前线上版本来自历史 Baseline。</p>}

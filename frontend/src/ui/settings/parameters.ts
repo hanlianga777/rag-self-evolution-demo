@@ -9,12 +9,12 @@ export const parameterGroups = {
 };
 
 export const parameterDescriptions: Record<string, string> = {
-  query_rewrite: "把口语问题改写成手册里的规范说法再检索",
-  multi_query: "生成几种不同问法，分别检索后合并结果",
+  query_rewrite: "把口语问题改写成手册说法再检索",
+  multi_query: "生成几种问法分别检索再合并",
   hyde: "先写一段假设答案，再拿它去检索",
   query_decompose: "把包含多件事的问题拆开检索",
   candidate_k: "第一轮召回多少段资料供排序",
-  hybrid_search: "同时使用语义检索和 BM25 关键词检索",
+  hybrid_search: "语义检索与 BM25 关键词检索并用",
   hybrid_alpha: "混合检索中语义分数所占的比重",
   rerank: "用排序模型按相关程度重新排列资料",
   top_k: "排序后交给模型写回答的资料段数",
