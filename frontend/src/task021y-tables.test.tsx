@@ -18,22 +18,14 @@ it('opens the three-column browser with saved Parent and Child without writes',a
  const parent={chunk_id:'p',document_id:'doc',document_name:'manual.pdf',page_start:1,chunk_text:'saved Parent',children:[{chunk_id:'c',chunk_text:'Parent',page_start:1}]};
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('chunk-browser')?{documents:[{id:'doc',name:'manual.pdf'}],parents:[parent],questions:[]}:url.endsWith('chunk-diagnostics')?{parent_count:1,child_count:1}:{knowledge:{coverage:{clusters:[]}},index:{}}))));
  await mount(<KnowledgePage data={{documents:[{id:"doc",name:"manual.pdf",category:"操作说明书"}]}}/>);
- expect(document.querySelector('.ui-kf')?.textContent).not.toMatch(/\d/);
+ expect(document.querySelector('.ui-kf')).toBeNull();
  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent==='分块浏览器')!.click());
  expect(document.querySelector('.parent-verbatim')?.textContent).toContain('saved');expect(document.querySelector('.parent-verbatim mark')?.textContent).toContain('Parent');
  expect(document.querySelectorAll('.chunk-browser-grid > section')).toHaveLength(3);
  expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method || init.method==='GET')).toBe(true);
 });
 
-it('keeps the implemented clustering default without inventing parser, retrieval or model selection', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ knowledge: {}, index: {} }))));
-  await mount(<KnowledgePage data={{ documents: [] }} />);
-  const text = document.querySelector('[aria-label="知识处理链路"]')?.textContent;
-  expect(text).toBeDefined();
-  expect(text).not.toMatch(/MinerU|qwen3|Hybrid/);
-  expect(text).toContain('主题聚类');
-  expect(text).not.toMatch(/\d/);
-});
+
 
 it('opens a compact Golden row by clicking truncated text or pressing Enter while retaining saved fields', async () => {
   const onDetail = vi.fn();

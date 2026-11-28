@@ -28,8 +28,7 @@
 .knowledge-page .table-scroll td:last-child .header-actions { flex-wrap:nowrap; gap:6px; }
 .knowledge-page .table-scroll td .secondary.small { height:28px; min-height:28px; padding:0 8px; font-size: var(--ui-fs-meta); font-weight:400; white-space:nowrap; }
 
-.knowledge-page .detail-button { max-width:100%; cursor:default; }
-.knowledge-page .detail-button .ui-clamp { text-align:left; }
+.knowledge-page .detail-button { max-width:100%; min-width:0; }
 
 .knowledge-page .document-delete { opacity:0; }
 .knowledge-page tr:is(:hover,:focus-within) .document-delete { opacity:1; }
@@ -42,3 +41,53 @@
 
 .business-topics :is(.business-topic-toggle, .ui-kc-bar) { display: inline-flex; vertical-align: middle; max-width: 100%; }
 .business-topics .ui-kc-bar { width: 55%; }
+
+.knowledge-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: var(--card-gap);
+}
+.knowledge-summary .ui-card { padding: 12px 16px; margin: 0; }
+.knowledge-summary dl { margin: 0; }
+.knowledge-summary dt { color: var(--ui-muted); font-size: var(--ui-fs-meta); }
+.knowledge-summary dd { margin: 3px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.knowledge-topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.knowledge-topic-grid li { display: grid; align-content: start; gap: 2px; border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); padding: 8px 10px; }
+.knowledge-topic-grid strong { font-weight: 600; overflow-wrap: anywhere; }
+.knowledge-topic-grid small { color: var(--ui-muted); }
+.knowledge-topic-details summary { cursor: pointer; color: var(--ui-accent); width: fit-content; }
+.knowledge-topic-details .table-scroll > .business-topics { min-width: 620px !important; }
+.knowledge-page .detail-button svg { flex: none; }
+.document-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knowledge-page .page-content > .panel .table-scroll table > :is(thead, tbody) > tr > :first-child { width: 35%; }
+.document-drawer { --drawer-width: 800px; }
+.document-drawer .detail-content { padding: 0; background: var(--canvas); }
+.document-drawer .document-tabs { background: var(--ui-surface); padding-inline: 24px; margin: 0; position: sticky; top: 0; z-index: 1; }
+.document-tabs button { border-radius:0; }
+.document-tab-content { padding: 18px 24px 28px; }
+.document-tab-content > .ui-card { padding: 14px 16px; }
+.document-pdf-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.document-chunks { display: grid; grid-template-columns: minmax(0, 245px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.document-parent-list { padding: 8px; display: grid; gap: 4px; max-height: calc(100dvh - 180px); overflow: auto; }
+.document-parent-list button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; padding: 7px 9px; text-align: left; white-space: normal; }
+.document-parent-list button[aria-pressed="true"] { background: var(--ui-accent-tint); border: var(--ui-selected-border); }
+.document-parent-list button > span:first-child, .document-children header { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }
+.document-chunks small { color: var(--ui-muted); }
+.document-children { min-width: 0; padding: 12px 14px; overflow-wrap: anywhere; }
+.document-children > header { margin-bottom: 10px; }
+.document-child { border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); padding: 8px 10px; }
+.document-child + .document-child { margin-top: 8px; }
+.document-child header button { padding: 0; white-space: nowrap; }
+.document-child p { margin: 6px 0; }
+.document-index dl { display: grid; grid-template-columns: minmax(80px, 135px) minmax(0, 1fr); gap: 10px; margin: 0; overflow-wrap: anywhere; }
+.document-index dt { color: var(--ui-muted); }
+.document-index dd { margin: 0; }
+@media (max-width: 700px) {
+  .knowledge-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .knowledge-page .table-scroll table { min-width: 680px !important; }
+  .document-drawer .document-tabs { padding-inline: 16px; }
+  .document-tab-content { padding-inline: 16px; }
+  .document-chunks { grid-template-columns: minmax(0, 1fr); }
+  .document-parent-list { max-height: 180px; }
+}

@@ -1,3 +1,4 @@
+import { answerPageLocation, readableSourceName } from "../components/RichContent";
 import {CaseAnswer} from '../components/CaseAnswer';
 import { ConfirmDialog } from "../components/Dialog";
 import { displayText } from "../display";
@@ -81,7 +82,13 @@ function AnswerCard({ scheme, run, onOpenCitation }: { scheme: Scheme; run: Run;
   const result: any = run.result;
   return <article className={`experiment-answer-card ${scheme.id === "baseline" ? "compare-baseline" : "compare-production"}`}><div className="answer-card-header"><span className="muted">{run.label || scheme.label}</span><span className={run.status || "waiting"}>{run.status === "running" ? `等待 · ${elapsed}` : run.status === "completed" ? "已完成" : run.status === "failed" ? "失败" : "等待运行"}</span></div>
     <div className="answer-scroll">{run.error ? <p className="error-notice" role="alert">回答失败：{run.error}</p> : result ? <MarkdownAnswer text={result.answer} final={result.retrieval_trace?.final ?? result.evidence ?? []} /> : <p className="muted">点击运行后显示实际回答。</p>}</div>
-    <div className="answer-evidence">{result?.evidence?.length ? result.evidence.map((item: Citation) => <button className="document-link" key={item.chunk_id} onClick={() => onOpenCitation(item)}>{item.document} · P.{item.page_start}</button>) : result ? <span className="muted">本次回答未返回可定位 Evidence。</span> : null}</div>
+    <div className="answer-evidence">{result?.evidence?.length ? result.evidence.map((item: Citation) => {
+      const start = item.book_page_start ?? answerPageLocation(item.document, item.page_start).book;
+      const end = item.book_page_end ?? answerPageLocation(item.document, item.page_end).book;
+      return <button className="document-link" key={item.chunk_id} title={item.document} onClick={() => onOpenCitation(item)}>
+        {readableSourceName(item.document)}{start != null && <> <span className="comparison-source-pages">· 第 {start}{end != null && end !== start ? `–${end}` : ""} 页</span></>}
+      </button>;
+    }) : result ? <span className="muted">本次回答未返回可定位 Evidence。</span> : null}</div>
     <footer className="answer-metrics-footer"><ExecutionMetrics compact metrics={{latency_ms:result?.latency_ms}} /></footer>
 
   </article>;

@@ -16,7 +16,14 @@ export type AnswerSource = Parameters<typeof answerCitationDisplay>[1][number] &
 type Source = {number:number; document?:string; section?:string; page?:number; end?:number; citation?:AnswerSource};
 const sourceToken = /\uE000(\d+)\uE001/g;
 const numberedCitation = /(?<!\\)\[([1-9]\d*)\](?!\d|\()/g;
-export const readableSourceName = (text:string) => spaceHanNumbers(text.replace(/\.pdf$/i,'').replace(/^(?:卡赫|宇树)[_\s]*/,'').replace(/[_（(]?中文版[）)]?|完整|四足机器人(?=用户手册)/g,'').replace(/_/g,' ').replace(/([A-Za-z0-9])(?=[\u4e00-\u9fff])/g,'$1 ').replace(/\s+/g,' ').trim());
+export function readableSourceName(text: string) {
+  const abb = text.match(/^(?:ABB[_\s]+)?IRB[_\s]*(\d+)[_\s]+(产品手册|产品规格)(?=[_\s.]|$)/i);
+  if (abb) {
+    const part = text.match(/第[ _]*(\d+)[ _]*部分/);
+    return `IRB ${abb[1]} ${abb[2]}${part ? ` 第 ${part[1]} 部分` : ""}`;
+  }
+  return spaceHanNumbers(text.replace(/\.pdf$/i,'').replace(/^(?:卡赫|宇树)[_\s]*/,'').replace(/[_（(]?中文版[）)]?|完整|四足机器人(?=用户手册)/g,'').replace(/_/g,' ').replace(/([A-Za-z0-9])(?=[\u4e00-\u9fff])/g,'$1 ').replace(/\s+/g,' ').trim());
+}
 const compact = (text:string) => text.toLowerCase().replace(/\.pdf|完整|操作说明|中文版|中文|用户手册|使用说明|使用手册|宇树|卡赫|v\d+(?:\.\d+)?|[\s_（）()&与和]/g,'');
 
 /** Replace source spans before Markdown sees underscores; keep all other characters. */
@@ -200,7 +207,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
         if(citation){
           const source = display.sources[Number(citation[1])-1];
           if(!source?.document) return <sup className="answer-citation-missing" key={index} title="引用来源：—" aria-label={`引用 ${source?.number}，—`}>{source?.number}</sup>;
-          return <button type="button" className="answer-citation" key={index} aria-label={`查看引用 ${source.number}`} onClick={()=>openCitation(citationLocation(source))}>{source.number}</button>;
+          return <button type="button" className="answer-citation" key={index} aria-label={`查看引用 ${source.number}`} title={source.document} onClick={()=>openCitation(citationLocation(source))}>{source.number}</button>;
         }
         const range=ranges.find(item=>start+position>=item.start && start+position<item.end);
         if(!range)return part;
@@ -222,8 +229,8 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
       {!scroll && !streaming && (overflow || expanded) && <button type="button" className="answer-toggle" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? '收起回答' : '展开回答'}</button>}
     </div>}
     {!!knownSources.length && <footer className="comparison-sources"><div className="comparison-source-title">引用来源</div><ol>{knownSources.map(source =>
-      <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" onClick={() => openCitation(source.citation)}>
-        {source.name}{source.pages && ` · ${source.pages}`}
+      <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" title={source.citation.document} onClick={() => openCitation(source.citation)}>
+        <span>{source.name}</span>{source.pages && <> <span className="comparison-source-pages">· {source.pages}</span></>}
       </button></li>
     )}</ol></footer>}
     {!onOpenCitation && citation && <CitationViewer citation={citation} onClose={()=>setCitation(null)}/>}

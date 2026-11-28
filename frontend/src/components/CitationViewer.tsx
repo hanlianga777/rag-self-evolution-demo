@@ -1,4 +1,4 @@
-import { RichContent } from "./RichContent";
+import { RichContent, readableSourceName } from "./RichContent";
 import {useEffect,useState} from 'react';
 import {Icon} from '../ui/icons';
 import {DrawerShell} from './Dialog';
@@ -21,7 +21,7 @@ export function CitationViewer({citation,onClose,onOpenDocument}:{citation:Citat
  return <DrawerShell className="citation-viewer" open={!!citation} onOpenChange={open=>!open && onClose()} title="引用原页" actions={citation && (citation.document_id || citation.document) && onOpenDocument &&
    <button type="button" className="secondary" onClick={()=>onOpenDocument(citation)}><Icon name="knowledge" />在知识库查看</button>}>
    <div className="drawer-body">
-     <p><strong>{citation?.document || '—'}</strong></p>
+     <p><strong title={citation?.document}>{citation?.document ? readableSourceName(citation.document) : '—'}</strong></p>
      <p>章节 {citation?.section_path || '—'}</p>
      <p>全书 {pages(start,end)}{start!==citation?.page_start && citation?.page_start!=null && ` · 分卷 ${pages(citation.page_start,citation.page_end)}`}</p>
      {loading?<p role="status">正在定位原页…</p>:pdf?<iframe title="引用 PDF 原页" src={pdf}/>:<><p className="muted">原页暂不可用</p><div className="saved-source-text"><RichContent mode="evidence" text={citation?.content_preview || '—'} /></div></>}

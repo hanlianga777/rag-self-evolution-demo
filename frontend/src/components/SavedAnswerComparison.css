@@ -85,7 +85,7 @@
 .comparison-scroll { height:168px; overflow:auto; overflow-wrap:anywhere; scrollbar-gutter:stable; padding-right:6px; }
 .comparison-answers :is(.comparison-aligned-sources,.comparison-judges,.comparison-paths) { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
 .comparison-aligned-sources li { display:flex; gap:8px; min-width:0; align-items:center; }
-.comparison-aligned-sources button.text-button { display:flex; min-width:0; padding:0; gap:6px; font-size:var(--ui-fs-meta); text-align:left; color:var(--accent); }
+.comparison-aligned-sources button.text-button { display:block; min-width:0; overflow-wrap:anywhere; padding:0; gap:6px; font-size:var(--ui-fs-meta); text-align:left; color:var(--accent); }
 .comparison-source-pages { white-space:nowrap; flex:none; }
 .comparison-judges li { display:grid; grid-template-columns:5.5em max-content minmax(0,1fr); align-items:baseline; gap:6px; font-size:var(--ui-fs-meta); }
 .comparison-judges li > span:first-child { color:var(--muted); }

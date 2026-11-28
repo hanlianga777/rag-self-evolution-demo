@@ -90,7 +90,12 @@ it('shows a skeleton instead of an empty comparison while the saved list is pend
 it.each(['settings', 'knowledge'])('hides unconfirmed configuration while the %s request is pending', async page => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
   await mount(page === 'settings' ? <SettingsPage data={{}} /> : <KnowledgePage data={{ documents: [] }} />);
-  expect(document.querySelector('.loading-skeleton')).not.toBeNull();
+  if (page === 'knowledge') {
+    expect(document.querySelector('.knowledge-summary')).not.toBeNull();
+    expect(document.querySelector('.knowledge-coverage [role=status]')?.textContent).toBe('正在读取业务主题');
+  } else {
+    expect(document.querySelector('.loading-skeleton')).not.toBeNull();
+  }
   expect(document.querySelector('.page-content')?.textContent).not.toMatch(/0 项可调参数|新 Baseline 待评测|候选数 未知|维度未采集/);
 });
 

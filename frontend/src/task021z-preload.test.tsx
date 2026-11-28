@@ -148,7 +148,7 @@ it('paginates a knowledge document list over 200 locally and resets its page on 
  const documents=Array.from({length:205},(_,i)=>({id:`doc-${i}`,name:`文档-${i}.pdf`,status:"Indexed"}));
  root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<KnowledgePage data={{documents}}/>));expect(document.querySelectorAll('tbody tr')).toHaveLength(200);
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('tbody tr')).toHaveLength(5);
- const input=document.querySelector<HTMLInputElement>('[aria-label="搜索文档"]')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'文档-0.');input.dispatchEvent(new Event('input',{bubbles:true}));});expect(document.querySelectorAll('tbody tr')).toHaveLength(1);expect(document.querySelector('tbody')?.textContent).toContain('文档-0.pdf');
+ const input=document.querySelector<HTMLInputElement>('[aria-label="搜索文档"]')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'文档-0.');input.dispatchEvent(new Event('input',{bubbles:true}));});expect(document.querySelectorAll('tbody tr')).toHaveLength(1);expect(document.querySelector('tbody .document-name')?.textContent).toBe('文档-0');expect(document.querySelector('tbody .document-name')?.getAttribute('title')).toBe('文档-0.pdf');
 });
 
 it('paginates the preloaded Before/After rail locally beyond 200 questions',async()=>{

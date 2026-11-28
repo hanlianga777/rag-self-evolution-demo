@@ -13,22 +13,15 @@ import { BusinessImportPanel } from "./pages/BusinessImportPanel";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { invalidateGolden(); document.body.innerHTML = ""; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it('keeps the knowledge flow generic when index measurements exist',async()=>{
- const knowledge={index:{dimension:384,child_count:35},target_config:{child_tokens:400},coverage:{clusters:[]}};
- vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({knowledge,index:knowledge.index}))));
- const root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<KnowledgePage data={{documents:[]}}/>));
- const flow=document.querySelector('.ui-kf')!;
- expect(flow.textContent).toContain('Parent 分块');expect(flow.textContent).toContain('Child 分块');expect(flow.textContent).toContain('主题聚类');expect(flow.textContent).not.toMatch(/\d/);
- expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method || init.method==='GET')).toBe(true);await act(async()=>root.unmount());
-});
-
-it('keeps the knowledge flow generic when index measurements are absent',async()=>{
- const knowledge={index:{},target_config:{},coverage:{clusters:[]}};
- vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({knowledge,index:knowledge.index}))));
- const root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<KnowledgePage data={{documents:[]}}/>));
- const flow=document.querySelector('.ui-kf')!;
- expect(flow.textContent).toContain('Parent 分块');expect(flow.textContent).toContain('Child 分块');expect(flow.textContent).toContain('主题聚类');expect(flow.textContent).not.toMatch(/\d/);
- expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method || init.method==='GET')).toBe(true);await act(async()=>root.unmount());
+it('keeps indexed corpus counts out of the empty document summary', async () => {
+ const knowledge = {index:{dimension:384,child_count:35},target_config:{child_tokens:400}};
+ const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({knowledge})));
+ vi.stubGlobal('fetch', fetcher);
+ const root = createRoot(document.body.appendChild(document.createElement('div')));
+ await act(async () => root.render(<KnowledgePage data={{documents:[]}}/>));
+ expect(document.querySelector('.knowledge-summary')?.textContent).not.toMatch(/384|35|400/);
+ expect(fetcher.mock.calls.every(([,init]) => !init?.method || init.method === 'GET')).toBe(true);
+ await act(async () => root.unmount());
 });
 
 it("groups pipeline configuration by purpose and marks parameters by their contract keys", async () => {

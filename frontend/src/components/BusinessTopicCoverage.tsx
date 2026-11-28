@@ -55,17 +55,25 @@ export function BusinessTopicCoverage() {
 
   const topics = coverage?.topics || [];
   const maxChunks = Math.max(1, ...topics.map(topic => topic.size ?? 0));
-  return <section className="ui-card knowledge-coverage" aria-label="知识主题覆盖">
-    <h2><IconLabel name="coverage">知识主题覆盖</IconLabel>
+  return <section className="ui-card knowledge-coverage" aria-label="业务主题覆盖">
+    <h2><IconLabel name="coverage">业务主题覆盖</IconLabel>
       <HoverCard content="按文档章节统计。K-means 提出分组，小节和片段的业务族占比均达 60% 时保留，其余按手册二级编号归组。片段按正文去重。">
         <span className="ui-kc-info" tabIndex={0} aria-label="口径说明"><Icon name="info" size={13} /></span>
       </HoverCard>
     </h2>
     {topics.length > 0 ? <>
+    <ul className="knowledge-topic-grid">
+      {topics.map(topic => <li key={topic.name}>
+        <strong>{topic.name}</strong>
+        {topic.size != null && <small>{topic.size.toLocaleString("zh-CN")} 个片段</small>}
+      </li>)}
+    </ul>
+    <details className="knowledge-topic-details">
+    <summary>覆盖明细</summary>
     <p className="muted">安全关键题数 {coverage?.risk_counts?.safety_critical ?? "—"} · 提示注入题数 {coverage?.risk_counts?.prompt_injection ?? "—"} · 业务主题题数 ≠ 安全测试总数</p>
     {coverage?.topic_plan_version && <p className="muted">分组版本 {coverage.topic_plan_version}</p>}
     {coverage?.group_version_mismatch && <p className="pending-note" role="status">分组版本已变化，需要重新映射</p>}
-    <table className="business-topics">
+    <div className="table-scroll"><table className="business-topics">
       <colgroup><col /><col className="business-fragments-col" /><col /></colgroup>
       <colgroup span={3} />
       <colgroup><col /></colgroup>
@@ -112,6 +120,6 @@ export function BusinessTopicCoverage() {
           </td></tr>}
         </Fragment>;
       })}</tbody>
-    </table></> : <p className="pending-note" role="status">{failed ? "知识主题读取失败" : coverage ? "当前知识库暂无业务主题" : "正在读取业务主题"}</p>}
+    </table></div></details></> : <p className="ui-card ui-card-secondary" role="status">{failed ? "知识主题读取失败" : coverage ? "当前知识库暂无业务主题" : "正在读取业务主题"}</p>}
   </section>;
 }

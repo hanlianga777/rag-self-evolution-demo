@@ -111,10 +111,9 @@ export function AssistantPage({ examples = [], examplesLoading = false, examples
     <aside className="chat-source-panel ui-card" aria-label="版本与引用来源">
       <h2>版本与引用来源</h2>
       <div className="chat-source-version"><span>{sourceMessage ? "回答版本" : "当前线上版本"}</span><strong>{answerVersion || "—"}</strong></div>
-      {sources.length ? <ol>{sources.map(source => <li key={source.number}>
+      {sources.length ? <ol>{sources.map(source => <li key={source.number} title={source.citation.document}>
         <div><span>[{source.number}]</span><button className="text-button" onClick={() => onOpenCitation(source.citation)}>查看原文</button></div>
-        <TruncatedText lines={1} hoverOnly>{source.name}</TruncatedText>
-        {source.pages && <span className="ui-body-muted">{source.pages}</span>}
+        <span>{source.name}{source.pages && <> <span className="comparison-source-pages">· {source.pages}</span></>}</span>
       </li>)}</ol> : <p className="ui-body-muted">{sourceMessage ? "这条回答暂无引用来源" : "回答的引用来源会显示在这里"}</p>}
     </aside>
     </div><ConfirmDialog danger open={clearConfirm} onOpenChange={setClearConfirm} title="确认清空本机记录" onConfirm={() => { clear(); setClearConfirm(false); }}><p>将清空本机保存的全部会话。</p></ConfirmDialog></div>;

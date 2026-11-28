@@ -51,10 +51,10 @@ it('uses the shared local short timestamp in the frozen Golden summary', async (
   expect(document.querySelector('.ui-gp')?.textContent).not.toContain('UTC');
 });
 
-it('places the sample button in the knowledge chain heading', async () => {
+it('places the chunk browser in the knowledge page header', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ knowledge: {}, index: {} }))));
   await mount(<KnowledgePage data={{ documents: [] }} />);
-  const heading = document.querySelector('.ui-kf h3')?.parentElement;
+  const heading = document.querySelector('.page-shell-header .header-actions');
   const sample = heading?.querySelector('button.secondary');
   expect(sample?.textContent).toBe('分块浏览器');
   expect((sample as HTMLButtonElement)?.disabled).toBe(true);

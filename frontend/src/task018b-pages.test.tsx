@@ -9,13 +9,13 @@ import { VersionsPage } from './pages/VersionsPage';
 let root: ReturnType<typeof createRoot>;
 const mount=async(node:React.ReactNode)=>{root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(node));};
 afterEach(()=>{if(root)act(()=>root.unmount());vi.unstubAllGlobals();document.body.innerHTML='';});
-it('places processing before expanded coverage, keeps one title, and restores document deletion',async()=>{
+it('places the summary before business topic coverage, keeps one title, and restores document deletion',async()=>{
  const changed=vi.fn(),knowledge={identity:{corpus_snapshot_id:'fixture'}};
  const topics=[{name:'设备维护',size:7,quota:1,sections:[],questions:null,clusters:[]}];
  const fetcher=vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(init?.method==='DELETE'?{id:'operation',status:'completed'}:url.endsWith('/knowledge/topics')?{has_frozen_exam:false,topics}:{knowledge,index:{}})));
  vi.stubGlobal('fetch',fetcher);
  await mount(<KnowledgePage data={{documents:[{id:'D1',name:'设备手册.pdf',chunks:7,status:'Indexed'}]}} onChanged={changed}/>);
- expect(document.querySelector('.page-content > section:first-child .ui-kf')).not.toBeNull();
+ expect(document.querySelector('.page-content > section:first-child')?.className).toBe('knowledge-summary');
  expect(document.querySelector('.page-content > .knowledge-coverage .business-topics')).not.toBeNull();
  expect(document.querySelector('.knowledge-coverage')?.tagName).toBe('SECTION');
  expect(document.querySelectorAll('.knowledge-coverage h2')).toHaveLength(1);

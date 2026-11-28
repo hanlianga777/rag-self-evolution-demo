@@ -19,6 +19,7 @@ type DrawerShellProps = {
   open: boolean;
   onOpenChange: (value: boolean) => void;
   title: string;
+  titleTooltip?: string;
   children: ReactNode;
   origin?: string;
   identity?: { id?: string; category?: string; status?: StatusKind };
@@ -31,7 +32,7 @@ type DrawerShellProps = {
   contentKey?: string;
 };
 
-export function DrawerShell({ open, onOpenChange, title, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey }: DrawerShellProps) {
+export function DrawerShell({ open, onOpenChange, title, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey }: DrawerShellProps) {
   const parent = useContext(DrawerContext);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const route = typeof location === "undefined" ? "" : location.hash.slice(1).split("?")[0];
@@ -91,7 +92,7 @@ export function DrawerShell({ open, onOpenChange, title, children, origin, ident
                   <ChevronLeft size={14} aria-hidden="true" />{backLabel}
                 </button>
               </nav>}
-              <Dialog.Title title={title}>{title}</Dialog.Title>
+              <Dialog.Title title={titleTooltip || title}>{title}</Dialog.Title>
               <Dialog.Description className="sr-only">详情内容，可按 Esc 关闭。</Dialog.Description>
               {identityParts.length > 0 && <TagRow className="drawer-identity" tags={identityParts} />}
               {headerTags && <TagRow className="drawer-identity" tags={headerTags} />}

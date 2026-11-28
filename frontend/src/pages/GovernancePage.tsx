@@ -8,7 +8,7 @@ import { DataTable } from "../components/DataTable";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiUrl, errorMessage, getJson, cachedJson, postJson } from "../api";
-import { TagRow, LoadingSkeleton, CustomSelect, Section, Status, TruncatedText } from "../ui/Primitives";
+import { LoadingSkeleton, CustomSelect, Section, Status, TruncatedText } from "../ui/Primitives";
 import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { displayText, presentationText, isMachineQualified, localShortTime } from "../display";
 import { useOperation } from "../operation";
@@ -337,16 +337,25 @@ const tableSourceNames: Record<string, string> = {
 };
 const tableSources = (summary?: string) => summary?.split(/[；;]/).map(source => source.split(" · ").map(part => tableSourceNames[readableSourceName(part)] || readableSourceName(part)).join(" · ").replace(/第\s*(\d+(?:[–—−-]\d+)?)\s*页/g, "p$1"));
 
+function TableSourceList({ summary }: { summary: string }) {
+  const sources = tableSources(presentationText(summary))?.filter(source => source !== "保存记录缺少来源" && source !== "—");
+  if (!sources?.length) return <>—</>;
+  return <div className="golden-source-list">{sources.map((source, index) => {
+    const [name, ...location] = source.split(" · ");
+    return <span className="ui-tag" key={index}>{name}{location.length > 0 && <> <span className="comparison-source-pages">· {location.join(" · ")}</span></>}</span>;
+  })}</div>;
+}
+
 export function QuestionTable({ rows, onDetail, paging, resetKey, coveragePlan }: { rows: Candidate[]; onDetail: (row: Candidate) => void; paging?: any; resetKey?: string; coveragePlan?: any }) {
   const hover = useHoverPrefetch();
   const optional = [
     {label:'主题簇',width:90,style:'muted',value:(row:Candidate)=>questionClassification(row, coveragePlan).topic},
     {label:'负向子类',width:86,style:'muted',value:(row:Candidate)=>questionClassification(row).negative},
     {label:'考查环节',width:86,style:'muted',value:(row:Candidate)=>questionClassification(row).stage},
-    {label:'出处',width:160,style:'muted',value:(row:Candidate)=>{const sources=tableSources(presentationText(row.source_summary || questionSources(row)))?.filter(source => source !== "保存记录缺少来源" && source !== "—");return sources?.length ? <TagRow tags={sources} /> : '—';}},
+    {label:'出处',width:160,style:'muted',value:(row:Candidate)=><TableSourceList summary={row.source_summary || questionSources(row)} />},
     {label:'出题方式',width:76,style:'muted',value:(row:Candidate)=>row.raw?.generation_method || row.generation_method || '未记录'},
     {label:'Probe',width:65,style:'num',value:(row:Candidate)=>goldenQuality(row, 'probe')},
     {label:'QC',width:54,style:'num',value:(row:Candidate)=>goldenQuality(row, 'qc')},
   ];
-  return <ScrollablePagedTable className="review-table" resetKey={resetKey} loading={paging?.loading} hasMore={paging?.hasMore} onMore={paging?.loadMore}><DataTable><colgroup><col style={{width:60}}/><col style={{width:60}}/><col/>{optional.map(column=><col key={column.label} style={{width:column.width}}/>)}<col style={{width:32}}/></colgroup><thead><tr><th>题号</th><th>题型</th><th>问题</th>{optional.map(column=><th key={column.label} className={column.style}>{column.label}{qualityHelp(column.label)}</th>)}<th aria-label="打开详情"/></tr></thead><tbody>{rows.slice(0, paging?.visibleCount ?? rows.length).map(row => <tr key={row.id} tabIndex={0} role="button" aria-label={`${row.slot || "题目"} · ${presentationText(row.question || "")}`} {...hover(row.failed ? [] : [`/api/governance/questions/${row.id}`])} onClick={() => onDetail(row)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onDetail(row); } }}><td className="id">{row.slot || row.raw?.coverage_slot || "—"}</td><td className="muted">{({positive:"正向",ablation:"消融",negative:"负向"} as Record<string,string>)[row.test_category] || displayText(row.test_category || (row.failed ? "生成失败" : "类型未记录"))}</td><td><TruncatedText lines={1}>{presentationText(row.question || "")}</TruncatedText></td>{optional.map(column=><td key={column.label} className={column.style}>{<TruncatedText lines={1}>{column.label === "出处" ? <HoverCard content={presentationText(row.source_summary || questionSources(row))}><span>{column.value(row) ?? "未记录"}</span></HoverCard> : column.value(row) ?? "未记录"}</TruncatedText>}</td>)}<td><span className="ui-row-go"><Icon name="go" size={15}/></span></td></tr>)}{!rows.length && !paging?.loading && !paging?.error && <tr><td colSpan={4+optional.length} className="empty-state">还没有符合筛选条件的题目。<p>题目完成生成与校验后会显示在这里。</p></td></tr>}</tbody></DataTable></ScrollablePagedTable>;
+  return <ScrollablePagedTable className="review-table" resetKey={resetKey} loading={paging?.loading} hasMore={paging?.hasMore} onMore={paging?.loadMore}><DataTable><colgroup><col style={{width:60}}/><col style={{width:60}}/><col/>{optional.map(column=><col key={column.label} style={{width:column.width}}/>)}<col style={{width:32}}/></colgroup><thead><tr><th>题号</th><th>题型</th><th>问题</th>{optional.map(column=><th key={column.label} className={column.style}>{column.label}{qualityHelp(column.label)}</th>)}<th aria-label="打开详情"/></tr></thead><tbody>{rows.slice(0, paging?.visibleCount ?? rows.length).map(row => <tr key={row.id} tabIndex={0} role="button" aria-label={`${row.slot || "题目"} · ${presentationText(row.question || "")}`} {...hover(row.failed ? [] : [`/api/governance/questions/${row.id}`])} onClick={() => onDetail(row)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onDetail(row); } }}><td className="id">{row.slot || row.raw?.coverage_slot || "—"}</td><td className="muted">{({positive:"正向",ablation:"消融",negative:"负向"} as Record<string,string>)[row.test_category] || displayText(row.test_category || (row.failed ? "生成失败" : "类型未记录"))}</td><td><TruncatedText lines={1}>{presentationText(row.question || "")}</TruncatedText></td>{optional.map(column=><td key={column.label} className={column.style}>{column.label === "出处" ? <HoverCard content={row.source_summary || questionSources(row)}><span>{column.value(row) ?? "未记录"}</span></HoverCard> : <TruncatedText lines={1}>{column.value(row) ?? "未记录"}</TruncatedText>}</td>)}<td><span className="ui-row-go"><Icon name="go" size={15}/></span></td></tr>)}{!rows.length && !paging?.loading && !paging?.error && <tr><td colSpan={4+optional.length} className="empty-state">还没有符合筛选条件的题目。<p>题目完成生成与校验后会显示在这里。</p></td></tr>}</tbody></DataTable></ScrollablePagedTable>;
 }

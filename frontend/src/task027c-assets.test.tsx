@@ -14,11 +14,11 @@ beforeEach(() => { invalidateReads(); invalidateGolden(); history.replaceState(n
 afterEach(async () => { if (root) await act(async () => root.unmount()); document.body.innerHTML = ''; vi.unstubAllGlobals(); invalidateReads(); invalidateGolden(); });
 async function mount(node: React.ReactNode) { root = createRoot(document.body.appendChild(document.createElement('div'))); await act(async () => root.render(node)); }
 async function click(label: string) { await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === label)!.click()); }
-it.each([true,false])('uses a generic flow and browses unchanged Child/Parent (extra child=%s)',async extra=>{
+it.each([true,false])('browses unchanged Child/Parent from the page header (extra child=%s)',async extra=>{
  const parent={chunk_id:'p',document_id:'doc',document_name:'manual.pdf',page_start:1,chunk_text:'原文段落甲乙丙丁',children:[{chunk_id:'c',chunk_text:'甲乙',page_start:1},...(extra?[{chunk_id:'c2',chunk_text:'丙丁',page_start:1}]:[])]};const saved=JSON.stringify(parent);
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('chunk-browser')?{documents:[{id:'doc',name:'manual.pdf'}],parents:[parent],questions:[]}:url.endsWith('chunk-diagnostics')?{parent_count:1,child_count:parent.children.length}:{knowledge:{coverage:{clusters:[]}},index:{}}))));
  await mount(<KnowledgePage data={{documents:[{id:'doc',name:'manual.pdf',category:'机器人说明书'}]}}/>);
- expect(document.querySelector('.ui-kf')?.textContent).not.toMatch(/\d/);expect(document.querySelector('tbody')?.textContent).toContain('机器人说明书');
+ expect(document.querySelector('.ui-kf')).toBeNull();expect(document.querySelector('tbody')?.textContent).toContain('机器人说明书');
  await click('分块浏览器');expect(document.querySelector('.parent-verbatim')?.textContent).toContain('原文段落');expect(document.querySelectorAll('.child-legend li')).toHaveLength(extra?2:1);expect(JSON.stringify(parent)).toBe(saved);
  expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method || init.method==='GET')).toBe(true);
 });

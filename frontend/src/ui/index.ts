@@ -21,5 +21,3 @@ export { BusinessArchitecture, ProjectProblems, BUSINESS_LANES, PROJECT_PROBLEMS
 export type { ArchLane, ArchNode, Problem } from "./architecture/BusinessArchitecture";
 export { TechArchitecture, TECH_LAYERS } from "./architecture/TechArchitecture";
 export type { TechLayer, TechGroup, TechTag } from "./architecture/TechArchitecture";
-export { KnowledgeFlow } from "./knowledge/KnowledgeFlow";
-export type { FlowLane, FlowStep } from "./knowledge/KnowledgeFlow";

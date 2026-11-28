@@ -29,8 +29,8 @@ export function MonitoringWeek({events}: {events: MonitoringEvent[]}) {
         const description = `${day.label}：${day.total} 条问答，${day.problems} 条有问题`;
         return <li className="monitoring-day" key={day.key} aria-label={description} title={description}>
           <div className="monitoring-bars" aria-hidden="true">
-            <span style={{height:`${day.total / max * 100}%`}}/>
-            <span style={{height:`${day.problems / max * 100}%`}}/>
+            {day.total > 0 && <div className="monitoring-bar" style={{height:`${day.total / max * 100}%`}}><span>{day.total}</span></div>}
+            {day.problems > 0 && <div className="monitoring-bar monitoring-bar-problems" style={{height:`${day.problems / max * 100}%`}}><span>{day.problems}</span></div>}
           </div>
           <span>{day.label}</span>
         </li>;

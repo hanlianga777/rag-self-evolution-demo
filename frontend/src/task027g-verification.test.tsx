@@ -26,7 +26,7 @@ it('structures a saved chat answer without changing its full audit copy or sourc
  expect(document.querySelector('.answer-text')?.textContent).toContain('正文中的依据：保留');
  expect(document.querySelector('.answer-text')?.textContent).toContain('操作说明的保存证据');
  expect(document.querySelector('.answer-text')?.textContent).toContain('依据：操作说明的保存证据');
- expect([...document.querySelectorAll('.chat-source-panel li')].map(n=>n.textContent)).toEqual(['[1]查看原文KIRA 操作说明第 48 页','[2]查看原文KIRA 操作说明第 12 页']);
+ expect([...document.querySelectorAll('.chat-source-panel li')].map(n=>n.textContent)).toEqual(['[1]查看原文KIRA 操作说明 · 第 48 页','[2]查看原文KIRA 操作说明 · 第 12 页']);
  expect(document.querySelector('.message-sources [title]')).toBeNull();
  expect(document.querySelector('.qa-answer-audit')).toBeNull();
  expect(document.querySelector('.qa-answer-actions .clue-button')?.classList.contains('primary')).toBe(true);

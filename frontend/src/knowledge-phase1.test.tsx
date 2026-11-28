@@ -43,8 +43,8 @@ it('ignores an older Pipeline response after the document refresh', async () => 
   await act(async () => root.render(<OperationProvider><KnowledgePage data={{ documents: [] }} /></OperationProvider>));
   await act(async () => root.render(<OperationProvider><KnowledgePage data={{ documents: [{ id: 'D', name: 'new.pdf', status: 'Indexed', parser: 'MinerU', pages: 1, chunks: 80 }] }} /></OperationProvider>));
   await act(async () => releaseOld(new Response(JSON.stringify({ index: { child_count: 10 }, knowledge: { identity: { corpus_snapshot_id: 'old' } } }), { status: 200 })));
-  const flow = document.querySelector('.ui-kf svg[role="img"]');
-  expect(document.querySelector('tbody')?.textContent).toContain('80');expect(flow?.textContent).not.toMatch(/\d/);
-  expect(flow?.textContent).not.toContain('10 段');
+  expect(document.querySelector('tbody')?.textContent).toContain('80');
+  expect(document.querySelector('.knowledge-summary')?.textContent).toContain('Child80');
+  expect(document.querySelector('.knowledge-summary')?.textContent).not.toContain('Child10');
   await act(async () => root.unmount());
 });

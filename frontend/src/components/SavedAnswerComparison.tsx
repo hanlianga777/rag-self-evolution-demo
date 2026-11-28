@@ -133,9 +133,9 @@ export function SavedAnswerComparison({data,onOpenCitation,questionId}:{data:any
             <section data-comparison-row="answer" aria-label="回答"><ComparisonAnswer row={row} points={points} side={side} aligned onOpenCitation={onOpenCitation}/></section>
             <section data-comparison-row="sources" aria-label="引用来源">{sources.length ? <ol className="comparison-aligned-sources">{sources.map(source =>
               <li key={source.number}>
-                <button className="text-button" onClick={() => onOpenCitation(source.citation)}>
-                  <ClampText hoverOnly lines={1} text={`[${source.number}] ${source.name}`}/>
-                  {source.pages && <span className="comparison-source-pages">{source.pages}</span>}
+                <button className="text-button" title={source.citation.document} onClick={() => onOpenCitation(source.citation)}>
+                  <span>[{source.number}] {source.name}</span>
+                  {source.pages && <> <span className="comparison-source-pages">· {source.pages}</span></>}
                 </button>
                 {side === 'after' && !previousSourceKeys.has(source.key) && <span className="comparison-newtag">新增</span>}
               </li>

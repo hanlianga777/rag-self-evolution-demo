@@ -85,7 +85,7 @@ export function FrozenQuestionDetails({ row, busy = false, onRun, frozen = true,
     <DrawerSection title="参考答案"><div className="golden-answer-list candidate-answer"><CaseAnswer text={String(answer)} reference final={evidence}/></div>{row.test_category === "negative" && <small className="muted">按预期行为检查回答边界</small>}</DrawerSection>
     {evidenceSections.map(([title, entries]) => entries.length > 0 && <DrawerSection key={title} title={title}>
       <div className="golden-evidence-scroll">{entries.map(({ chunk, count }, index) => <div className="golden-evidence" key={index}>
-        <strong>{sourceLabel(chunk)}{title === "辅助引用" && ` · ${chunk.business_topic}`}{count > 1 && ` · 命中 ${count} 处`}</strong>
+        <strong title={chunk.document_name}>{sourceLabel(chunk)}{title === "辅助引用" && ` · ${chunk.business_topic}`}{count > 1 && ` · 命中 ${count} 处`}</strong>
         <div className="muted-prose"><RichContent mode="evidence" text={chunk.chunk_text || "暂无"} /></div>
       </div>)}</div>
     </DrawerSection>)}
