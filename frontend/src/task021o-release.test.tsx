@@ -77,13 +77,13 @@ it('uses the online option as the emphasis and compares it with the frozen Basel
  }))));
  await mount(<SettingsPage data={{}} />);
  const row = document.querySelector('[data-parameter="query_rewrite"]')!;
- expect(row.querySelector('button.online')?.textContent).toBe('开');
+ expect(row.querySelector('button.online')?.textContent).toBe('开启');
  expect(row.querySelector('button[aria-checked="true"] .dot.base')).not.toBeNull();
  expect(document.querySelector('[data-parameter="temperature"]')).toBeNull();
  await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === '参数说明')!.click());
  const table = document.querySelector('[role="dialog"] table')!;
  expect([...table.querySelectorAll('th')].map(el => el.textContent)).toEqual(['参数', '作用', '可选值', 'Baseline', '线上']);
- expect(table.querySelector('td.parameter-changed')?.textContent).toBe('开');
+ expect(table.querySelector('td.parameter-changed')?.textContent).toBe('开启');
  expect(table.querySelectorAll('td.parameter-changed')).toHaveLength(1);
 });
 

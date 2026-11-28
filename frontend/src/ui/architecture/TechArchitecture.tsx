@@ -1,13 +1,14 @@
 import { parameterLabel } from "../../presentation/terms";
 import { Icon } from "../icons";
 import { Card, Tag } from "../Primitives";
+import { parameterGroups } from "../settings/parameters";
 
 const STEPS = [
-  { title: "查询理解", params: ["query_rewrite", "multi_query", "hyde", "query_decompose"], tip: "把口语问题改写成更好检索的问法，或先写一段假设答案再去检索。" },
-  { title: "检索召回", params: ["candidate_k", "hybrid_search", "hybrid_alpha"], tip: "向量检索看语义，BM25 看原词，两者按权重融合后得到候选池。" },
-  { title: "筛选排序", params: ["rerank", "top_k", "min_score", "retrieval_max_tokens"], tip: "Rerank 重新打分并过滤，把命中的 Child 换成完整的 Parent 交给模型。" },
-  { title: "回答生成", params: ["prompt_strategy", "generation_thinking", "temperature"], tip: "按回答策略组织答案，安全警告在前，句末用角标标出原页。" },
-];
+  { title: "查询理解", tip: "把口语问题改写成更好检索的问法，或先写一段假设答案再去检索。" },
+  { title: "检索召回", tip: "向量检索看语义，BM25 看原词，两者按权重融合后得到候选池。" },
+  { title: "筛选排序", tip: "Rerank 重新打分并过滤，把命中的 Child 换成完整的 Parent 交给模型。" },
+  { title: "回答生成", tip: "按回答策略组织答案，安全警告在前，句末用角标标出原页。" },
+] as const;
 
 export type ArchitectureModels = {
   parser?: string;
@@ -39,7 +40,7 @@ export function TechArchitecture({ models = {} }: { models?: ArchitectureModels 
           <span className="ui-ova-meta">{String(index + 1).padStart(2, "0")}</span>
           <h3>{step.title}</h3>
           <p>{step.tip}</p>
-          <div className="ui-ova-params">{step.params.map(key => <Tag key={key} text={parameterLabel(key)} />)}</div>
+          <div className="ui-ova-params">{parameterGroups[step.title].map(key => <Tag key={key} text={parameterLabel(key)} />)}</div>
           {index < STEPS.length - 1 && <Icon name="go" size={14} className="ui-ova-arrow" />}
         </li>)}
       </ol>
@@ -59,4 +60,4 @@ export function TechArchitecture({ models = {} }: { models?: ArchitectureModels 
 export type TechTag = { label: string; tunable?: boolean };
 export type TechGroup = { title: string; tags: TechTag[] };
 export type TechLayer = { key: string; groups: TechGroup[] };
-export const TECH_LAYERS: TechLayer[] = [{ key: "pipeline", groups: STEPS.map(step => ({ title: step.title, tags: step.params.map(key => ({ label: parameterLabel(key), tunable: true })) })) }];
+export const TECH_LAYERS: TechLayer[] = [{ key: "pipeline", groups: STEPS.map(step => ({ title: step.title, tags: parameterGroups[step.title].map(key => ({ label: parameterLabel(key), tunable: true })) })) }];

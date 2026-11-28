@@ -36,7 +36,7 @@ it("renders business and technical cards from the page's saved data with no new 
   expect(tech?.querySelectorAll("h3")).toHaveLength(4);
   expect([...tech!.querySelectorAll(".ui-tag")].map(node => node.textContent)).toEqual([
     "Query Rewrite", "Multi-Query", "HyDE", "Query Decompose", "Candidate K", "Hybrid Search", "Hybrid Alpha",
-    "Rerank", "Top-K", "Min Score", "Max Context Tokens", "Prompt Strategy", "Thinking", "Temperature",
+    "Rerank", "Top-K", "Min Score", "Max Tokens", "Prompt Strategy", "Thinking",
   ]);
   const models = document.querySelector('[aria-label="模型与存储"]');
   expect([...models!.querySelectorAll("b")].map(node => node.textContent))

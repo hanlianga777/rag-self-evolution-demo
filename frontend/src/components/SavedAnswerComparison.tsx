@@ -32,7 +32,7 @@ export function comparisonSource(data:any) {
   const paths=[baselineId,runId].map(id=>`/api/evaluations/${encodeURIComponent(id)}/comparison-cases`);
   const binding=JSON.stringify([baselineId,runId,candidate?.id,candidate?.status,candidate?.result?.evaluation_complete]);
   const readRuns=([before,after]:any[])=>{
-    if(before?.id!==baselineId || after?.id!==runId || before.status!=='completed' || after.status!=='completed' || !before.judge?.evaluation_identity || before.judge.evaluation_identity!==after.judge?.evaluation_identity || !before.dataset_version_id || before.dataset_version_id!==after.dataset_version_id)throw new Error('评测身份或题卷不一致，不能展示Before/After。');
+    if(before?.id!==baselineId || after?.id!==runId || before.status!=='completed' || after.status!=='completed' || !before.judge?.evaluation_identity || before.judge.evaluation_identity!==after.judge?.evaluation_identity || !before.dataset_version_id || before.dataset_version_id!==after.dataset_version_id)throw new Error('评测身份或题卷不一致，不能展示 Before/After。');
     const rows=(before.cases || []).map((row:any)=>({...row,after:(after.cases || []).find((item:any)=>item.question_id===row.question_id)}));
     return {before,after,rows,binding};
   };

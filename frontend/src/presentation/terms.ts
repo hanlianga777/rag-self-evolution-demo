@@ -22,7 +22,7 @@ export const parameterNames: Record<string, string> = {
   candidate_k: "Candidate K", top_k: "Top-K", min_score: "Min Score",
   hybrid_search: "Hybrid Search", hybrid_alpha: "Hybrid Alpha", rerank: "Rerank",
   query_rewrite: "Query Rewrite", multi_query: "Multi-Query", query_decompose: "Query Decompose",
-  hyde: "HyDE", retrieval_max_tokens: "Max Context Tokens", generation_thinking: "Thinking",
+  hyde: "HyDE", retrieval_max_tokens: "Max Tokens", generation_thinking: "Thinking",
   prompt_strategy: "Prompt Strategy", temperature: "Temperature", metadata_filter: "Metadata Filter", alias_mapping: "Alias Mapping",
 };
 

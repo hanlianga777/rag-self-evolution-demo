@@ -82,18 +82,18 @@ function RepairMatrix({ data, cases }: { data: WorkbenchData; cases: BadCaseDiag
   const remaining = ids.filter(id => !awarded.at(-1)!.has(id));
   const gains = awarded.slice(1).flatMap((now, index) => {
     const gained = [...now].filter(id => !awarded[index].has(id)).length;
-    return gained ? [`${columns[index + 1].label.split(" · ")[0]}修好 ${gained} 道`] : [];
+    return gained ? [`${columns[index + 1].label.split(" · ")[0]} 修好 ${gained} 道`] : [];
   });
   const heading = `${ids.length} 道 Bad Case 的修复进度`;
   return <Card className="wb-matrix" aria-label={heading}>
     <h2>{heading}</h2>
-    <div className="wb-table-scroll"><table>
+    <table>
       <thead><tr><th scope="col">题号</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{ids.map(id => <tr key={id}>
         <th scope="row" title={byQuestion.get(id)?.result?.question}>{shortId(id)}</th>
         {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{set.has(id) ? <Check size={14} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}</span></td>)}
       </tr>)}</tbody>
-    </table></div>
+    </table>
     <p>{[...gains, remaining.length ? `${idsText(remaining)} 仍未修好` : "Baseline 错题已全部修好"].join("，")}。</p>
   </Card>;
 }

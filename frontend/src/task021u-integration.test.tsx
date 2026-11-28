@@ -44,7 +44,7 @@ it('opens the Baseline cases tab from the migrated deep link',async()=>{
 });
 it('opens a confirmation before generation and cancels without any write',async()=>{
  await mount(<EvolutionPage data={{evaluation:baseline,badCases:[{id:'b',run_id:'base',question_id:'Q01',result:{question:'保存的题目'}}]}}/>);
- await click('生成 A / B / C');expect(document.querySelector('.confirm-dialog')?.textContent).toContain('生成A/B/C优化建议');await click('取消');
+ await click('生成 A / B / C');expect(document.querySelector('.confirm-dialog')?.textContent).toContain('生成 A/B/C 优化建议');await click('取消');
  expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method || init.method==='GET')).toBe(true);
 });
 it('dismisses a queued confirmation when the Baseline identity changes',async()=>{

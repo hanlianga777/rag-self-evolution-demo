@@ -28,12 +28,12 @@ it("saves freely selected Thinking and context, preserves saved drafts and remov
  const query = document.querySelector('section[aria-label="查询理解"]')!;
  expect(generation.querySelector('[data-parameter="prompt_strategy"]')?.textContent).toContain('Prompt Strategy');
  expect([...generation.querySelectorAll('[data-parameter="prompt_strategy"] [role="radio"]')].map(b=>b.textContent)).toEqual(['Strict','Looser','Safe']);
- expect([...generation.querySelectorAll('[data-parameter="generation_thinking"] [role="radio"]')].map(b=>b.textContent)).toEqual(['off','low','high']);
+ expect([...generation.querySelectorAll('[data-parameter="generation_thinking"] [role="radio"]')].map(b=>b.textContent)).toEqual(['关闭','low','high']);
  expect(document.querySelector('[data-parameter="generation_thinking"] .badge')).toBeNull();
  expect(document.querySelector('.frozen-facts')?.textContent).toContain('Temperature0，固定');
  expect(generation.querySelector('[data-parameter="temperature"] [role="radio"]')).toBeNull();
  expect(query.querySelector('[data-parameter="query_decompose"]')?.textContent).toContain('Query Decompose');
- expect([...query.querySelectorAll('[data-parameter="query_decompose"] [role="radio"]')].map(b=>b.textContent)).toEqual(['关','开']);
+ expect([...query.querySelectorAll('[data-parameter="query_decompose"] [role="radio"]')].map(b=>b.textContent)).toEqual(['关闭','开启']);
  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('[data-parameter="generation_thinking"] button')].find(b=>b.textContent==='low')!.click());
  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('[data-parameter="retrieval_max_tokens"] button')].find(b=>b.textContent==='4096')!.click());
  await click("保存草稿");

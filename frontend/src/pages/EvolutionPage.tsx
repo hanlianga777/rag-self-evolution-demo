@@ -218,12 +218,12 @@ function EvolutionWorkspace({ data }: { data: any }) {
     catch (reason) { if (currentIdentity.current === captured) setError(errorMessage(reason)); }
     finally { if (currentIdentity.current === captured) setBusy(false); }
   };
-  const generate = () => requestPaid('生成A/B/C优化建议', '一次Agent策略分析调用；不自动执行Sandbox。', () => void executeGenerate());
+  const generate = () => requestPaid('生成 A/B/C 优化建议', '一次 Agent 策略分析调用；不自动执行 Sandbox。', () => void executeGenerate());
   const missingRoundReview = experiment?.result?.decision_contract_version === '109c'
     && experiment.result.round_conclusions?.[String(roundNumber)]?.status !== 'saved';
   const continueRound = () => requestPaid('生成下一轮建议',
     `${missingRoundReview ? '先复盘本轮已保存结果，再生成下一轮方案。' : '读取已保存历史实验反馈，生成下一轮方案。'}如果本轮目标需要生成诊断，系统将自动先做生成诊断。诊断和生成建议会调用模型并产生费用。`,
-    () => void action('生成下一轮A/B/C', async () => {
+    () => void action('生成下一轮 A/B/C', async () => {
       try {
         await postJson(`/api/experiments/${experiment.id}/continue`);
       } catch (reason) {
@@ -335,7 +335,7 @@ function EvolutionWorkspace({ data }: { data: any }) {
 
     {experiment?.result?.generation_status==='no_candidates' && <p className="workbench-status" role="status">本轮没有合法 Candidate，不能运行 Sandbox；未生成不代表优化成功。</p>}
     {experiment?.result?.rejected_candidates?.length>0 && <><p className="workbench-status">本轮保留 {currentRound.length} 个合法 Candidate，拒绝 {experiment.result.rejected_candidates.length} 个 Candidate；拒绝项不会进入 Sandbox。</p></>}
-    {experiment?.result?.generation_status==='insufficient_evidence' && <p className="workbench-status" role="status">Candidate 依据不足：{experiment.result.insufficient_evidence || '暂无足够依据生成合格优化假设；待核实原始证据，不补造A/B/C。'}</p>}
+    {experiment?.result?.generation_status==='insufficient_evidence' && <p className="workbench-status" role="status">Candidate 依据不足：{experiment.result.insufficient_evidence || '暂无足够依据生成合格优化假设；待核实原始证据，不补造 A/B/C。'}</p>}
     {data.workspace?.baseline_unavailable_reason && <p className="error-notice">{data.workspace.baseline_unavailable_reason}</p>}
     <p className="agent-identity sr-only">{evaluation.id ? `当前 Baseline：${baselineName(evaluation)}` : "当前有效 Baseline 尚未就绪。"}</p>
 
@@ -414,7 +414,7 @@ function EvolutionWorkspace({ data }: { data: any }) {
       status: currentQualification(selectedCandidate.result)?.qualified === true ? "qualified" : currentQualification(selectedCandidate.result)?.qualified === false ? "not_qualified" : undefined,
     }}><div className="drawer-body story-details">{selectedCandidate && <>
       {selectedCandidate.reasoning?.inherited_round && <p className="muted">沿用自 {selectedCandidate.reasoning.inherited_round.label} 第 {selectedCandidate.reasoning.inherited_round.round} 轮</p>}
-      {selectedCandidate.resume_plan && <Section title="运行进度与费用"><p>已完成 {selectedCandidate.resume_plan.completed ?? selectedCandidate.result?.completed}/{selectedCandidate.resume_plan.total ?? selectedCandidate.result?.total} · 可复用 {selectedCandidate.resume_plan.reusable ?? "待核"} 题</p><div className="muted-prose"><TruncatedText lines={3}>{selectedCandidate.resume_plan.can_resume ? `仅补 ${selectedCandidate.resume_plan.pending_answers} 次回答、${selectedCandidate.resume_plan.pending_judges} 次Judge；另计Embedding/Rerank，启动前须付费确认。` : selectedCandidate.resume_plan.reason}</TruncatedText></div><p>费用：{accountingText(selectedCandidate.result?.request_accounting)}</p></Section>}
+      {selectedCandidate.resume_plan && <Section title="运行进度与费用"><p>已完成 {selectedCandidate.resume_plan.completed ?? selectedCandidate.result?.completed}/{selectedCandidate.resume_plan.total ?? selectedCandidate.result?.total} · 可复用 {selectedCandidate.resume_plan.reusable ?? "待核"} 题</p><div className="muted-prose"><TruncatedText lines={3}>{selectedCandidate.resume_plan.can_resume ? `仅补 ${selectedCandidate.resume_plan.pending_answers} 次回答、${selectedCandidate.resume_plan.pending_judges} 次 Judge；另计 Embedding/Rerank，启动前须付费确认。` : selectedCandidate.resume_plan.reason}</TruncatedText></div><p>费用：{accountingText(selectedCandidate.result?.request_accounting)}</p></Section>}
       <Section title="优化目标"><p>评测执行：{selectedCandidate.status === "evaluated" ? "已完成" : selectedCandidate.status === "failed" ? "运行失败" : ["running","queued"].includes(selectedCandidate.status) ? "运行中" : "未运行"} · Candidate 资格：{selectedCandidate.status === "evaluated" ? metricText(selectedCandidate.result,"qualification") : "未判定"} · 发布资格：{selectedCandidate.status === "evaluated" ? metricText(selectedCandidate.result,"release_qualification") : "未判定"} · Hard Gate：{selectedCandidate.result?.evaluation_complete === false ? "未完成" : selectedCandidate.result?.gates?.passed === true ? "通过" : selectedCandidate.result?.gates?.passed === false ? "未通过" : "未运行"}</p>{targetRows(selectedCandidate,badCases).map(row=><div key={row.id}><span className="muted">{questionLabel(row.question_id)} · {caseData(row).diagnostic_view?.diagnosis_category || "未分类"}</span><p>{caseData(row).question}</p></div>)}{!targetRows(selectedCandidate,badCases).length && <p>未匹配当前技术优化目标。</p>}</Section>
       <Section title="逐题追踪"><div className="review-filters" aria-label="Regression 案例类型"><button aria-pressed={comparisonKind==="regression"} onClick={()=>setComparisonKind("regression")}>新增 Bad Case</button><button aria-pressed={comparisonKind==="fixed"} onClick={()=>setComparisonKind("fixed")}>原问题修复</button></div><CandidateCaseComparison candidates={[selectedCandidate]} baselineId={evaluation.id} kind={comparisonKind} onCompare={setComparisonCase} onSelect={row=>setSelectedBadCase({question_id:row.question_id,result:row})}/></Section>
       {reportError && <p role="alert">逐题结果读取失败：{reportError}</p>}
@@ -591,5 +591,5 @@ function regressionText(result: any): string {
 function accountingText(value:any):string {
   if (!value) return "历史费用未完整记录，不能按 0 元计算";
   const cost=value.cost_estimation;
-  return `${value.call_events ?? "未采集"} 次调用记录，${value.unknown_usage_events ?? "未采集"} 次，用量未记录；${cost?.status === "estimated" ? `${yuanText(cost.amount, cost.currency) || "费用待核对"}（按Usage核算，非账户实扣）` : "完整费用待账单核对"}`;
+  return `${value.call_events ?? "未采集"} 次调用记录，${value.unknown_usage_events ?? "未采集"} 次，用量未记录；${cost?.status === "estimated" ? `${yuanText(cost.amount, cost.currency) || "费用待核对"}（按 Usage 核算，非账户实扣）` : "完整费用待账单核对"}`;
 }

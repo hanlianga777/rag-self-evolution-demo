@@ -1,5 +1,6 @@
 import { formatValue } from "../../components/PipelineFields";
-import { parameterLabel as sharedLabel } from "../../presentation/terms";
+
+export { parameterLabel } from "../../presentation/terms";
 
 export const parameterGroups = {
   查询理解: ["query_rewrite", "multi_query", "hyde", "query_decompose"],
@@ -24,19 +25,14 @@ export const parameterDescriptions: Record<string, string> = {
   generation_thinking: "控制模型思考的深度",
 };
 
-export const parameterLabel = (key: string) => key === "retrieval_max_tokens" ? "Max Tokens" : sharedLabel(key);
-
 export function parameterValue(key: string, value: unknown): string {
   if (key === "generation_thinking") {
     if (value && typeof value === "object") {
       const saved = value as { thinking?: { type?: string }; reasoning_effort?: string };
       return parameterValue(key, saved.thinking?.type === "disabled" ? "off" : saved.thinking?.type === "enabled" ? saved.reasoning_effort : undefined);
     }
-    if (typeof value === "string" && ["off", "low", "high", "max"].includes(value)) return value;
+    if (typeof value === "string" && ["low", "high", "max"].includes(value)) return value;
   }
   if (key === "rerank" && value === "query_only") return "只看原问题";
-  if (key === "retrieval_max_tokens" && value === false) return "不限";
-  if (key === "multi_query" && value === 0) return "关";
-  if (typeof value === "boolean") return value ? "开" : "关";
   return value !== null && typeof value === "object" ? "—" : formatValue(value, key);
 }

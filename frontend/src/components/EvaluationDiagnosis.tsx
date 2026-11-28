@@ -53,5 +53,5 @@ export function DetectionNotice({rows}:{rows:any[]}){
  const typicalPhenomena=savedCategories(rows);
  return <StoryDisclosure className="detection-notice" label={<>分类检测依据与边界</>}>{typicalPhenomena.map(name=>{const views=rows.map(caseData).map(item=>item.diagnostic_view);const observed=filterDiagnosis(rows,allDiagnosis).filter(row=>symptoms(caseData(row)).includes(name)).length;
  const available=views.some(v=>v?.typical_detection?.[name] && v.typical_detection[name]!=='not_collected');
- return <p key={name}>{name}：{observed?`${observed} 题已保存或可追溯现象`:available?'保存规则未记录该类失败':'该类型尚未形成可靠自动诊断；未记录现象不代表检测结果为 0'}</p>})}<p>来源冲突、定位争议独立治理；低Precision不自动等于噪声。阶段耗时区分问答、Judge及整批Sandbox。</p></StoryDisclosure>;
+ return <p key={name}>{name}：{observed?`${observed} 题已保存或可追溯现象`:available?'保存规则未记录该类失败':'该类型尚未形成可靠自动诊断；未记录现象不代表检测结果为 0'}</p>})}<p>来源冲突、定位争议独立治理；低 Precision 不自动等于噪声。阶段耗时区分问答、Judge 及整批 Sandbox。</p></StoryDisclosure>;
 }

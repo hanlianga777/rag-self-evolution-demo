@@ -91,7 +91,7 @@ it("keeps the frozen pool read only even when an older selection is stashed", as
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>(".tabs button")].find(button => button.textContent === "候选池")!.click());
   expect(document.body.textContent).not.toContain("这些题已全部进入冻结题卷");
   expect(document.querySelector(".candidate-pool-table")?.textContent).toContain("人工审核");
-  expect(document.body.textContent).not.toContain("创建Golden");
+  expect(document.body.textContent).not.toContain("创建 Golden");
   expect(document.querySelector('input[type="file"]')).toBeNull();
   expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === "GET")).toBe(true);
   await act(async () => root.unmount());
@@ -103,7 +103,7 @@ it("preserves checkbox Space handling while pool row keys open details", async (
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("/candidates?") ? goldenFixture(url, [row]) : { valid: true, validations: {} }))));
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<BusinessImportPanel items={[row]} profiles={{ mini: { positive_count: 1, ablation_count: 0, negative_count: 0 } }} onCreated={async () => {}} onDetail={onDetail} />));
-  await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "创建Golden")!.click());
+  await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "创建 Golden")!.click());
   const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   const key = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
   await act(async () => { checkbox.focus(); checkbox.dispatchEvent(key); });
