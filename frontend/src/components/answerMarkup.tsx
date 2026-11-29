@@ -33,10 +33,13 @@ export function citationPlainText(text: string) {
     .map(line => citationTableLine(line) ? cleanCitationTableLine(line) : line).join("\n");
 }
 
-function richTable(header: string[], body: string[][], key: number): ReactNode {
+const shortValue = (text: string) => /^[^\r\n]{1,16}$/.test(text.trim()) || undefined;
+
+function richTable(header: string[], body: string[][], key: number, citation: boolean): ReactNode {
   return <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">
     <table className="rich-table"><thead><tr>{header.map((cell, index) => <th scope="col" key={index}>{inline(cell)}</th>)}</tr></thead>
-      <tbody>{body.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{inline(cell)}</td>)}</tr>)}</tbody>
+      <tbody>{body.map((row, index) => <tr key={index}>{row.map((cell, column) =>
+        <td key={column} data-short-value={citation ? shortValue(cell) : undefined}>{inline(cell)}</td>)}</tr>)}</tbody>
     </table>
   </div>;
 }
@@ -51,7 +54,7 @@ function citationTable(lines: string[], key: number) {
       rows.some(row => row.length !== headers.length || row.some(([field], index) => field !== headers[index]))) {
     return <div className="rich-evidence-text" key={key}>{lines.map(cleanCitationTableLine).join("\n")}</div>;
   }
-  return richTable(headers, rows.map(row => row.map(([, value]) => value)), key);
+  return richTable(headers, rows.map(row => row.map(([, value]) => value)), key, true);
 }
 
 function markdownTable(lines: string[], key: number, citation: boolean): ReactNode {
@@ -59,7 +62,7 @@ function markdownTable(lines: string[], key: number, citation: boolean): ReactNo
   if (!rule || !tableRule(lines[1]) || [rule, ...body].some(row => row.length !== header.length)) {
     return citation ? citationTable(lines, key) : tableFallback(lines.join('\n'), key);
   }
-  return richTable(header, body, key);
+  return richTable(header, body, key, citation);
 }
 
 function markdown(text: string, expandSteps: boolean, citation: boolean): ReactNode[] {
@@ -151,6 +154,9 @@ function parseAnswer(text: string, expandSteps: boolean, citation: boolean): Rea
     const safeTag = /^h\d$/.test(tag) ? 'h5' : tag === 'p' ? 'div' : tag;
     const numericAttributes = tag === 'ol' ? {start: 'start'} : ['th', 'td'].includes(tag) ? {colspan: 'colSpan', rowspan: 'rowSpan'} : tag === 'col' || tag === 'colgroup' ? {span: 'span'} : {};
     const props: Record<string, unknown> = {key: index};
+    if (citation && tag === 'td' && !element.querySelector('br, p, div, ul, ol') && shortValue(element.textContent || '')) {
+      props['data-short-value'] = true;
+    }
     for (const [attribute, prop] of Object.entries(numericAttributes)) {
       const number = element.getAttribute(attribute);
       if (prop && number && /^\d{1,4}$/.test(number)) props[prop] = Number(number);

@@ -104,6 +104,10 @@ const category = (row: Question) => groups.find(([key]) => key === row.test_cate
 const subtype = (row: Question) =>
   (row.test_category === "negative" && negativeNames[row.negative_subtype || ""]) || row.subtype || row.method;
 const questionText = (row: Question) => presentationText(row.question || "—");
+const cellText = (value?: string) => {
+  const text = value?.trim();
+  return text && !/^[-–—]+$/.test(text) ? text : undefined;
+};
 
 export function useFrozenPaper(id?: string) {
   const path = id && `/api/governance/frozen-paper/${encodeURIComponent(id)}`;
@@ -205,7 +209,7 @@ function PaperComposition({ rows, baseline, group, onGroup, onQuestion }: {
     <div className="golden-type-bar" aria-label="题型比例">
       {sections.filter(section => section.count > 0).map(({ key, label, count }) =>
         <button type="button" key={key} data-group={key} style={{ flexGrow: count }} aria-pressed={group === key}
-          aria-label={`筛选${label} ${count} 题`} onClick={() => toggle(key)}>{count}</button>)}
+          aria-label={`筛选${label} ${count} 题`} onClick={() => toggle(key)}>{label} {count}</button>)}
     </div>
     <div className="golden-type-grid">
       {sections.map(({ key, label, count, types }) => <section key={key}>
@@ -282,49 +286,72 @@ export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; 
   const query = search.trim().toLowerCase();
   const filtered = rows.filter(row => (group === "all" || row.test_category === group)
     && [row.slot, row.question, questionText(row)].some(value => value?.toLowerCase().includes(query)));
-  const evidence = new Map(rows.map(row => [row.id, sourcesFor(row, documents).filter(source => source.label && source.citation.page_start != null)]));
-  const columns: { label: string; width: number; visible?: boolean; render: (row: Question) => ReactNode }[] = [
-    { label: "题号", width: 52, render: row => row.slot },
-    { label: "题目", width: 240, render: row => <TruncatedText lines={1} hoverOnly>{questionText(row)}</TruncatedText> },
-    { label: "题型", width: 54, visible: rows.some(category), render: category },
-    { label: "子类型", width: 108, visible: rows.some(subtype), render: subtype },
-    { label: "证据", width: 256, visible: [...evidence.values()].some(items => items.length), render: row => {
+  const evidence = new Map(rows.map(row => [row.id, sourcesFor(row, documents).filter(({ citation }) =>
+    (cellText(citation.document_id) || cellText(citation.document)) &&
+    Number.isInteger(citation.page_start) && (citation.page_start ?? 0) > 0)]));
+  const columns: { label: string; width: number; pin?: "slot" | "question"; render: (row: Question) => ReactNode }[] = [
+    { label: "题号", width: 52, pin: "slot", render: row => cellText(row.slot) },
+    { label: "题目", width: 240, pin: "question", render: row => {
+      const question = cellText(questionText(row));
+      return question ? <TruncatedText lines={1} hoverOnly>{question}</TruncatedText> : undefined;
+    } },
+    { label: "题型", width: 54, render: category },
+    { label: "子类型", width: 108, render: row => cellText(subtype(row)) },
+    { label: "证据", width: 256, render: row => {
       const sources = evidence.get(row.id) || [];
       const source = sources[0];
-      return source ? <div className="golden-table-evidence">
-        <button type="button" className="text-button" aria-label={source.label} title={source.label}
+      if (!source) return;
+      const name = source.documentLabel?.match(/第 \d+ 部分$/)?.[0] ??
+        source.documentLabel?.replace(/^IRB 1200 产品规格$/, "IRB 1200 规格");
+      return <HoverCard className="golden-table-evidence"
+        content={sources.map(({ label }, index) => <div key={index}>{label}</div>)}>
+        <button type="button" className="text-button" aria-label={source.label}
           onClick={event => { event.stopPropagation(); setCitation(source.citation); }}>
           <Icon name="cite" />
-          {source.documentLabel && <span className="golden-evidence-name">{source.documentLabel}</span>}
-          {source.pageLabel && <span>{source.documentLabel && "· "}{source.pageLabel}</span>}
+          <span>{[name, source.pageLabel].filter(Boolean).join(" · ")}</span>
         </button>
-        {sources.length > 1 && <span className="muted" title="在题目详情查看其余证据">+{sources.length - 1}</span>}
-      </div> : undefined;
+      </HoverCard>;
     } },
-    { label: "来源", width: 116, visible: pool && rows.some(row => row.source), render: row => row.source && (sourceNames[row.source] || displayText(row.source)) },
-    { label: "生成时间", width: 116, visible: pool && rows.some(row => row.created_at),
-      render: row => row.created_at && <time dateTime={row.created_at} title={row.created_at}>{localShortTime(row.created_at)}</time> },
-    { label: "状态", width: 120, visible: pool && rows.some(row => row.review_status),
-      render: row => row.review_status && <IconLabel name="status">{reviewNames[row.review_status] || displayText(row.review_status)}</IconLabel> },
-    { label: "主题簇", width: 114, visible: rows.some(row => row.topic), render: row => row.topic },
-    { label: "难度", width: 54, visible: rows.some(row => row.difficulty), render: row => row.difficulty && (difficultyNames[row.difficulty] || row.difficulty) },
-    { label: "出题方式", width: 88, visible: rows.some(row => row.method), render: row => row.method },
-    { label: "考查环节", width: 92, visible: rows.some(row => row.stage), render: row => stageNames[row.stage || ""] || row.stage },
-    { label: "硬校验", width: 68, visible: rows.some(row => typeof row.validity === "boolean"),
-      render: row => <ResultMark value={row.validity ?? undefined} yes="硬校验通过" no="硬校验未通过" /> },
-    { label: "Probe", width: 138, visible: rows.some(row => probeResult(row.probe) || typeof row.probe?.score === "number"),
-      render: row => [probeResult(row.probe), typeof row.probe?.score === "number" && goldenScore(row.probe.score)].filter(Boolean).join(" · ") || undefined },
-    { label: "QC 分数", width: 72, visible: rows.some(row => typeof row.qc_score === "number"),
+    ...(pool ? [
+      { label: "来源", width: 116, render: (row: Question) => {
+        const source = cellText(row.source);
+        return source && (sourceNames[source] || displayText(source));
+      } },
+      { label: "生成时间", width: 116, render: (row: Question) => {
+        const value = cellText(row.created_at);
+        const label = value && cellText(localShortTime(value));
+        return label ? <time dateTime={value} title={value}>{label}</time> : undefined;
+      } },
+      { label: "状态", width: 120, render: (row: Question) => {
+        const status = cellText(row.review_status);
+        return status ? <IconLabel name="status">{reviewNames[status] || displayText(status)}</IconLabel> : undefined;
+      } },
+    ] : []),
+    { label: "主题簇", width: 114, render: row => cellText(row.topic) },
+    { label: "难度", width: 54, render: row => difficultyNames[row.difficulty || ""] || cellText(row.difficulty) },
+    { label: "出题方式", width: 88, render: row => cellText(row.method) },
+    { label: "考查环节", width: 92, render: row => stageNames[row.stage || ""] || cellText(row.stage) },
+    { label: "硬校验", width: 68, render: row => typeof row.validity === "boolean"
+      ? <ResultMark value={row.validity} yes="硬校验通过" no="硬校验未通过" /> : undefined },
+    { label: "Probe", width: 138, render: row => {
+      const result = probeResult(row.probe);
+      const score = row.probe?.score;
+      const label = result === "证据未召回全" ? "未召回全" : result;
+      return typeof score === "number" ? <HoverCard content={`${result || "结论未记录"} · 分数 ${goldenScore(score)}`}>
+        <span tabIndex={0}>{label || "结论未记录"}</span>
+      </HoverCard> : label;
+    } },
+    { label: "QC 分数", width: 72,
       render: row => typeof row.qc_score === "number" ? goldenScore(row.qc_score) : undefined },
-    { label: "人工审核", width: 88, visible: rows.some(row => typeof row.human_reviewed === "boolean"),
+    { label: "人工审核", width: 88,
       render: row => typeof row.human_reviewed === "boolean" ? <span className="golden-cell-status">
         <Icon name={row.human_reviewed ? "checks" : "time"} />{row.human_reviewed ? "已确认" : "未确认"}</span> : undefined },
-    { label: "Baseline", width: 76, visible: !pool && verdicts.size > 0,
-      render: row => <ResultMark value={verdicts.get(row.id)} yes="Baseline 答对" no="Baseline 答错" /> },
+    { label: "Baseline", width: 76, render: row => !pool && verdicts.has(row.id)
+      ? <ResultMark value={verdicts.get(row.id)} yes="Baseline 答对" no="Baseline 答错" /> : undefined },
     { label: "详情", width: 52, render: row => <button type="button" className="text-button"
       onClick={event => { event.stopPropagation(); setSelected(row); }}>详情</button> },
   ];
-  const visibleColumns = columns.filter(column => column.visible !== false);
+  const visibleColumns = columns.filter(column => rows.some(row => column.render(row) != null));
 
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [group, search]);
 
@@ -346,9 +373,10 @@ export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; 
         : filtered.length ? <div ref={scroll} className="table-scroll golden-paper-scroll" tabIndex={0} role="region" aria-label="题目表格滚动区域">
           <DataTable className="golden-paper-table" aria-label={pool ? "候选池题目" : "当前测试集题目"}
             style={{ width: `max(100%, ${visibleColumns.reduce((sum, column) => sum + column.width, 0)}px)` }}>
-            <thead><tr>{visibleColumns.map(column => <th key={column.label} scope="col" style={{ width: column.width }}>{column.label}</th>)}</tr></thead>
+            <thead><tr>{visibleColumns.map(column => <th key={column.label} scope="col" data-pin={column.pin}
+              style={{ width: column.width }}>{column.label}</th>)}</tr></thead>
             <tbody>{filtered.map(row => <tr key={row.id} onClick={() => setSelected(row)}>
-              {visibleColumns.map(column => <td key={column.label}>{column.render(row) ?? "—"}</td>)}
+              {visibleColumns.map(column => <td key={column.label} data-pin={column.pin}>{column.render(row) ?? "—"}</td>)}
             </tr>)}</tbody>
           </DataTable>
         </div> : <p className="muted">{pool ? "候选池暂无题目。" : "没有符合条件的题目。"}</p>}
