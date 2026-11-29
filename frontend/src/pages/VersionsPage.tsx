@@ -1,4 +1,4 @@
-import { Icon, IconLabel } from "../ui/icons";
+import { Icon, IconLabel, type IconName } from "../ui/icons";
 import { currentQualification } from '../candidateQualification';
 import { evaluatedCandidate, QualificationVersions } from '../components/AgentStrategySummary';
 import { agentDisplayText } from "../display";
@@ -13,10 +13,12 @@ import { useEffect, useState } from "react";
 import { preloadHistory } from "../listPreload";
 import { errorMessage, getJson, postJson } from "../api";
 import { Card, Section, Status, TruncatedText } from "../ui/Primitives";
+import { CountUp } from "../ui/CountUp";
 import { ParameterDiff } from "../components/PipelineFields";
 import {
-  ReleaseChecks, ReleaseSnapshot, correctCount, parameterRows, releaseDate, score, sourceName, useReleaseReview, versionName, versionResult,
+  ReleaseSnapshot, correctCount, parameterRows, releaseDate, score, sourceName, versionName, versionResult,
 } from "../ui/release/ReleaseSnapshot";
+import { hardGateScore, ReleaseGovernance, releaseSteps, useGoldenFreeze, useReleaseReview } from "../ui/release/ReleaseGovernance";
 import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { useOperation } from "../operation";
 
@@ -28,6 +30,9 @@ function candidateName(candidate: any, candidateId?: string) {
 const versionTime = localShortTime;
 
 const versionLabel = (version: any) => !version ? "暂无" : version.provenance === "bootstrap" ? "Baseline（初始配置）" : version.status === "active" ? "当前线上配置" : `历史配置 · ${versionTime(version.created_at)}`;
+const parameterIcons: Record<string, IconName> = {
+  query_rewrite: "parse", multi_query: "split", top_k: "layers", prompt_strategy: "doc",
+};
 
 export function VersionsPage({ data }: { data: any }) {
   const operation = useOperation();
@@ -59,11 +64,24 @@ export function VersionsPage({ data }: { data: any }) {
     return undefined;
   };
   const currentResult = versionResult(currentVersion, data.evaluation);
+  const currentCorrect = correctCount(currentResult);
+  const currentGates = hardGateScore(snapshot.hard_gate_results || currentResult?.gates);
   const currentRows = parameterRows(currentVersion?.config, baselineFor(currentVersion));
   const currentChanges = currentRows.filter(row => row.changed);
   const unchanged = currentRows.filter(row => row.comparable && !row.changed && !["temperature", "metadata_filter", "alias_mapping"].includes(row.key)).length;
   const currentReview = useReleaseReview(snapshot.candidate_id);
+  const freeze = useGoldenFreeze(currentVersion);
   const previousName = previousVersion && sourceName(previousVersion, candidates);
+  const previousResult = versionResult(previousVersion, data.evaluation);
+  const previousScore = correctCount(previousResult) == null ? null : score(previousResult);
+  const history = historyRows.map(version => ({
+    version, result: versionResult(version, data.evaluation), name: sourceName(version, candidates),
+    time: releaseDate(version),
+  }));
+  const showScheme = versions.some(version => version.provenance === "bootstrap" || version.snapshot?.candidate_id);
+  const showScore = versions.some(version => correctCount(versionResult(version, data.evaluation)) != null);
+  const showStatus = versions.some(version => version.status || version.id === previousVersion?.id);
+  const showTime = versions.some(version => releaseDate(version) !== "时间未记录");
   const selectedRollback = rollbackFor(selectedVersion);
   const released = (candidate: any) => versions.some(version => version.provenance === "published" && version.snapshot?.candidate_id === candidate.id);
   const canRelease = (candidate: any) => { const state = candidate.release_state || {}; return !released(candidate) && currentQualification(candidate.result)?.qualified !== false && state.sandbox && state.qualified && state.recommended && state.round_complete && !state.human_release; };
@@ -110,20 +128,23 @@ export function VersionsPage({ data }: { data: any }) {
   return <PageShell className="page versions-page" page="versions">
     {error && <p className="error-notice" role="alert">{error}</p>}
     {currentVersion ? <Card variant="focus" className="release-current" aria-label="当前线上">
-      <div><span className="release-running"><Icon name="status" />当前线上</span><h2>{currentName} · {versionName(currentVersion)}</h2></div>
-      <dl>
-        <div><dt><IconLabel name="correct">答对</IconLabel></dt><dd>{score(currentResult)}</dd></div>
-        <div><dt><IconLabel name="time">{currentVersion.provenance === "bootstrap" ? "记录时间" : "发布时间"}</IconLabel></dt><dd>{releaseDate(currentVersion)}</dd></div>
-        <div><dt><IconLabel name="loop">回滚点</IconLabel></dt><dd>{previousName || "—"}</dd></div>
-      </dl>
+      <div><span className="release-running"><Icon name="running" size={8} />当前线上</span><h2>{currentName}</h2>
+        {currentChanges.length > 0 && <p>相对 Baseline 改了 {currentChanges.length} 项参数{unchanged > 0 && `，其余 ${unchanged} 项不变`}</p>}</div>
+      {(currentCorrect != null || currentGates || previousName) && <dl className="release-current-metrics">
+        {currentCorrect != null && <div><dt><IconLabel name="correct">答对</IconLabel></dt><dd><CountUp value={currentCorrect} />/{currentResult.total}</dd></div>}
+        {currentGates && <div><dt><IconLabel name="gate">Hard Gate</IconLabel></dt><dd><CountUp value={currentGates.passed} />/{currentGates.total}</dd></div>}
+        {previousName && <div><dt><IconLabel name="loop">回滚点</IconLabel></dt><dd>{previousName}{previousScore && ` · ${previousScore}`}</dd></div>}
+      </dl>}
     </Card> : <StoryEmpty title="暂无线上版本">发布后可在这里查看线上配置。</StoryEmpty>}
 
-    <ReleaseChecks version={currentVersion} rollback={previousVersion} name={currentName} review={currentReview}
-      action={activeReport && !panelCandidate ? <button type="button" className="secondary small" onClick={() => setReport(activeReport)}>查看评测报告</button> : undefined} />
+    {currentVersion && <ReleaseGovernance key={currentVersion.id}
+      steps={releaseSteps(currentVersion, previousVersion, currentName, previousName, currentReview, freeze)}
+      action={activeReport && !panelCandidate ? <button type="button" className="secondary small" onClick={() => setReport(activeReport)}>查看评测报告</button> : undefined} />}
 
-    <Section title="相对 Baseline 改了什么" action={unchanged > 0 && <span className="muted">{unchanged} 项可调参数保持不变</span>}>
+    <Section title={<IconLabel name="compare">相对 Baseline 改了什么</IconLabel>}>
       {currentChanges.length ? <dl className="release-change-grid">{currentChanges.map(({key, label, before, value}) =>
-        <div key={key}><dt>{label}</dt><dd>{before} → <strong>{value}</strong></dd></div>)}</dl>
+        <div key={key}><dt><IconLabel name={parameterIcons[key] || "pipeline"}>{label}</IconLabel></dt>
+          <dd>{before} <span aria-hidden="true">→</span> <strong>{value}</strong></dd></div>)}</dl>
         : <Card variant="secondary">{currentRows.some(row => row.comparable) ? "已记录的可比参数一致。" : "暂无可比较的 Baseline 与线上参数。"}</Card>}
     </Section>
     {historicalSource && <p className="release-source-note">当前线上版本来自历史 Baseline。</p>}
@@ -161,15 +182,18 @@ export function VersionsPage({ data }: { data: any }) {
           <button disabled={historyPage * 200 >= versions.length} onClick={() => setHistoryPage(historyPage + 1)}>下一页</button>
         </div>}
         <div className="table-scroll release-history-table"><DataTable>
-          <thead><tr><th>版本</th><th>方案</th><th>答对</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
-          <tbody>{historyRows.map(version => <tr key={version.id}>
-            <td><strong>{versionName(version)}</strong></td>
-            <td>{sourceName(version, candidates)}</td>
-            <td>{score(versionResult(version, data.evaluation))}</td>
-            <td>{version.status === "active" ? <span className="release-running"><Icon name="status" />运行中</span>
-              : version.id === previousVersion?.id ? "回滚点" : <Status value={version.status || "未记录"} />}</td>
-            <td>{releaseDate(version)}</td>
-            <td><div className="release-history-actions">
+          <thead><tr><th className="release-col-version">版本</th>{showScheme && <th className="release-col-scheme">方案</th>}
+            {showScore && <th className="release-col-score">答对</th>}{showStatus && <th className="release-col-status">状态</th>}
+            {showTime && <th className="release-col-time">时间</th>}<th className="release-col-actions">操作</th></tr></thead>
+          <tbody>{history.map(({version, result, name, time}) => <tr key={version.id}>
+            <td className="release-col-version"><TruncatedText lines={1}><strong>{versionName(version)}</strong></TruncatedText>
+              {time !== "时间未记录" && <small className="release-history-inline-time">{time}</small>}</td>
+            {showScheme && <td className="release-col-scheme">{name}</td>}
+            {showScore && <td className="release-col-score">{score(result)}</td>}
+            {showStatus && <td className="release-col-status">{version.status === "active" ? <span className="release-running"><Icon name="running" size={8} />运行中</span>
+              : version.id === previousVersion?.id ? "回滚点" : <Status value={version.status || "未记录"} />}</td>}
+            {showTime && <td className="release-col-time">{time === "时间未记录" ? "—" : time}</td>}
+            <td className="release-col-actions"><div className="release-history-actions">
               <button type="button" className="secondary small" onClick={() => setSelectedVersion(version)}>查看快照</button>
               {version.status !== "active" && <button type="button" className="secondary small" disabled={busy}
                 onClick={() => setConfirmation({ kind: "rollback", item: version })}>回滚至此版本</button>}
@@ -187,10 +211,10 @@ export function VersionsPage({ data }: { data: any }) {
         <Section title="发布资格结论"><QualificationVersions result={report.result}/><p>{blocker(report)}</p>
           <p>Hard Gate：{report.result?.gates ? `${report.result.gates.passed_count} / ${report.result.gates.total}` : "未评测"} · Regression Check：{displayText(report.result?.regression?.status || "未评测")}</p>
         </Section>
-        <Section title="优化假设与风险">
+        {!released(report) && <Section title="优化假设与风险">
           <div className="muted-prose"><TruncatedText lines={3}>{agentDisplayText(report.reasoning?.hypothesis || "未记录")}</TruncatedText></div>
           <div className="muted-prose"><TruncatedText lines={3}>风险：{agentDisplayText(report.reasoning?.risk || "未记录")}</TruncatedText></div>
-        </Section>
+        </Section>}
         <Section title={released(report) ? "当前运行配置与已发布方案" : "当前运行配置与待发布方案"}>
           {currentVersion?.config ? <ParameterDiff before={currentVersion.config} after={report.config}/> : <p>缺少当前运行配置，无法核对参数差异。</p>}
         </Section>

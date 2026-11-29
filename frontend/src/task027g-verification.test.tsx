@@ -88,10 +88,10 @@ it('assesses the exact saved live answer and reads its request version', async (
  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({bad_case:false,severity:'ordinary',label:'correct'});
  expect(document.querySelector('.qa-assessment [aria-pressed=true]')?.textContent).toBe('正确');
 });
-it('labels the three release checks and keeps report, snapshot and rollback actions',async()=>{
+it('labels the five governance steps and keeps report, snapshot and rollback actions',async()=>{
  const d={id:'exp-D',reasoning:{candidate_label:'D'},config:{top_k:6},result:{gates:{passed:true,passed_count:11,total:11},new_regression_question_ids:[],all_fixed_question_ids:['Q04']}};
  await mount(<VersionsPage data={{versions:[{id:'p',status:'active',provenance:'published',config:d.config,snapshot:{candidate_id:d.id,human_release:{decision:'approved'}}},{id:'old',status:'archived'}],optimization:{candidates:[d]}}}/>);
- expect([...document.querySelectorAll('.release-check-heading strong')].map(n=>n.textContent)).toEqual(['推荐确认','发布资格','发布批准']);
+ expect([...document.querySelectorAll('.release-step strong')].map(n=>n.textContent)).toEqual(['Gate 1 · 题卷冻结','Gate 2 · 推荐确认','发布资格','Gate 3 · 发布批准','线上运行']);
  expect([...document.querySelectorAll('.page-content button')].some(n=>n.textContent==='查看评测报告')).toBe(true);
  expect([...document.querySelectorAll('.release-history-table button')].filter(n=>n.textContent==='查看快照')).toHaveLength(2);
 

@@ -207,14 +207,13 @@ function RetrievalRoute({ parent, diagnostics, outcome, engineering }: {
   return <Card className="wb-retrieval" aria-label="这一轮要修的题">
     <header><h2><IconLabel name="fixed">这一轮要修的题</IconLabel></h2><small>{shortName(parent)} 的证据诊断</small></header>
     <figure className="wb-retrieval-figure" aria-label="RAG 流水线">
-      <svg viewBox="0 0 500 44" preserveAspectRatio="none" className="wb-retrieval-svg" aria-hidden="true">
-        <path d="M50 22H450" />
-        {stages.map(({ name }, index) => <rect key={name} x={100 * index + 2} y={1} width="96" height="42" rx="4" />)}
-      </svg>
       <ol className="wb-retrieval-grid">{stages.map(({ name, icon, problem }, index) => {
         const rows = groups[index].sort((a, b) => shortId(a.question_id).localeCompare(shortId(b.question_id), "en", { numeric: true }));
         return <li key={name}>
           <div className="wb-stage"><IconLabel name={icon}>{name}</IconLabel></div>
+          {index < stages.length - 1 && <svg className="wb-stage-arrow" viewBox="0 0 20 10" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M1 5h17m-5-3 5 3-5 3" />
+          </svg>}
           <p className="wb-stage-count">{rows.length} 道{rows.length > 0 && ` · ${problem}`}</p>
           {rows.length > 0 && <div className="wb-stage-questions">{rows.map(({ question_id: id, result }) => {
             const repaired = verdict?.includes(id);

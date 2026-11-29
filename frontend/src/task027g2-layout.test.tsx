@@ -19,12 +19,12 @@ const optimization={baseline_run_id:'baseline',candidates:[d],recommendation:{re
 it('shows saved version identity and keeps retrieval and answer strategy in its snapshot',async()=>{
  const versions=[{id:'online',status:'active',provenance:'published',created_at:'2026-11-08T08:08:00Z',config,snapshot:{candidate_id:d.id}},{id:'initial',status:'archived',provenance:'bootstrap',config}];
  await mount(<VersionsPage data={{versions,optimization}}/>);
- const cells=document.querySelectorAll('.release-history-table tbody tr:first-child td');
- expect(cells[0].textContent).toBe('当前线上配置');
- expect(cells[1].textContent).toBe('Candidate D');
- expect(cells[2].textContent).toBe('—');
- expect(cells[3].textContent).toBe('运行中');
- await act(async()=>cells[5].querySelector<HTMLButtonElement>('button')!.click());
+ const row=document.querySelector('.release-history-table tbody tr:first-child')!;
+ expect(row.querySelector('.release-col-version strong')?.textContent).toBe('当前线上配置');
+ expect(row.querySelector('.release-col-scheme')?.textContent).toBe('Candidate D');
+ expect(document.querySelector('.release-history-table .release-col-score')).toBeNull();
+ expect(row.querySelector('.release-col-status')?.textContent).toBe('运行中');
+ await act(async()=>row.querySelector<HTMLButtonElement>('.release-col-actions button')!.click());
  const snapshot = document.querySelector('.release-snapshot-config');
  expect(snapshot?.textContent).toContain('Candidate K24');
  expect(snapshot?.textContent).toContain('Top-K6');

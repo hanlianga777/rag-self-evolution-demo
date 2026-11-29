@@ -117,26 +117,49 @@ it('omits unrecorded comparison columns from the parameter drawer', async () => 
 });
 
 it('uses the saved release and linked Baseline in the history and snapshot', async () => {
+ vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' })));
  const current = {
    id: 'production-20261128113928', status: 'active', provenance: 'published', previous_version_id: 'rollback-point',
+   created_at: '2026-11-28T11:39:28Z',
    config: { query_rewrite: true, top_k: 6, temperature: 0 },
    snapshot: { baseline_run_id: 'EVAL-linked', candidate_id: 'EXP-release-D', golden_snapshot: 'GD-frozen',
      evaluation_result: { total: 50, bad_case_count: 3, gates: { passed: true, passed_count: 11, total: 11 }, regression: { status: 'PASS', new_regressions: 0 } },
      human_release: { decision: 'approved', id: 876543 } },
  };
  const baseline = { id: 'rollback-point', status: 'archived', provenance: 'bootstrap', config: { query_rewrite: false, top_k: 4, temperature: 0 }, snapshot: { baseline_run_id: 'EVAL-linked' } };
- vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-   gates: [null, { decision: 'approved' }, null],
+ vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/api/governance/snapshots') ? [
+   { id: 'GD-other', status: 'approved', source: 'human_review', snapshot: { question_ids: ['Q01'] } },
+   { id: 'GD-frozen', status: 'approved', source: 'human_review', created_at: '2026-11-26T19:27:08Z',
+     snapshot: { question_ids: Array.from({ length: 50 }, (_, index) => `question-${index}`) } },
+ ] : {
+   gates: [null, { decision: 'approved', actor: '复核员', created_at: '2026-11-28T11:39:18Z' }, null],
    rollback_rehearsal: { version_id: current.id, rollback_version_id: baseline.id, passed: true },
  }))));
  await mount(<VersionsPage data={{ versions: [current, baseline], evaluation: { id: 'EVAL-linked', result: { total: 50, bad_case_count: 8 } } }} />);
- expect(document.querySelector('.release-current')?.textContent).toContain('47/50');
+ const hero = document.querySelector('.release-current')!;
+ expect(hero.textContent).toContain('47/50');
+ expect(hero.textContent).toContain('Hard Gate11/11');
+ expect(hero.textContent).toContain('回滚点Baseline · 42/50');
+ expect(hero.textContent).not.toMatch(/production-|发布时间|11-28/);
  expect(document.querySelector('.release-history-table tbody tr:last-child')?.textContent).toContain('42/50');
+ const steps = [...document.querySelectorAll<HTMLButtonElement>('.release-governance button[aria-haspopup="dialog"]')];
+ expect(steps.map(button => button.querySelector('strong')?.textContent)).toEqual([
+   'Gate 1 · 题卷冻结', 'Gate 2 · 推荐确认', '发布资格', 'Gate 3 · 发布批准', '线上运行 · 可回滚',
+ ]);
+ expect(steps[0].textContent).toContain('50 题已冻结');
+ await act(async () => steps[0].click());
+ expect(document.querySelector('[role="dialog"]')?.textContent).toContain('50 题');
+ expect(document.querySelector('[role="dialog"]')?.textContent).not.toMatch(/GD-other|GD-frozen/);
+ await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="关闭"]')!.click());
+ await act(async () => steps[1].click());
+ expect(document.querySelector('[role="dialog"]')?.textContent).toContain('复核员');
+ await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="关闭"]')!.click());
  const view = [...document.querySelectorAll('button')].find(b => b.textContent === '查看快照')!;
  await act(async () => view.click());
  const snapshot = document.querySelector('[role="dialog"]')!;
  expect(snapshot.textContent).toContain('冻结考卷 50 题答对 47 题');
  expect(snapshot.textContent).toContain('在独立环境里成功恢复 Baseline');
+ expect(snapshot.textContent).toMatch(/Gate 1.*Gate 2.*发布资格.*Gate 3/);
  expect(snapshot.querySelectorAll('.parameter-changed')).toHaveLength(2);
  expect(snapshot.textContent).not.toMatch(/EVAL-linked|GD-frozen|EXP-release|876543/);
 });

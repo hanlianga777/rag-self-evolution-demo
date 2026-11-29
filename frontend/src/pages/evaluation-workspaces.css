@@ -517,7 +517,7 @@ body :is(.evolution-page.page-shell,.drawer.workbench-drawer) .candidate-story-b
 
 .page-shell .ui-fin-compare th small { display: inline; margin-inline-start: 6px; }
 
-:is(.versions-page, .verification-page).page-shell :is(.release-history-table, .monitoring-table) tbody td { height: 35px; }
+.verification-page.page-shell .monitoring-table tbody td { height: 35px; }
 .evolution-page .candidate-overview-table th[scope="row"] { height: 35px; }
 
 @media (max-width:1100px) {

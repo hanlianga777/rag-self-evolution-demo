@@ -36,7 +36,7 @@ it('shows an explicit unknown instead of raw Judge prose when saved checks are m
 });
 it('orders publication cards and hides internal IDs outside technical details',async()=>{
  await mount(<VersionsPage data={{versions:[{id:'v1',status:'active',provenance:'bootstrap',config:{top_k:4,knowledge_identity:{corpus_snapshot_id:'INTERNAL-corpus'}}}]}}/>);
- expect([...document.querySelectorAll('.release-current h2, .page-content > .panel > .section-head > h2, .release-history > h2')].map(e=>e.textContent)).toEqual(['Baseline · 当前线上配置', '上线前的三道检查', '相对 Baseline 改了什么', '版本记录']);
+ expect([...document.querySelectorAll('.release-current h2, .release-governance h2, .page-content > .panel > .section-head > h2, .release-history > h2')].map(e=>e.textContent)).toEqual(['Baseline', '发布治理链', '相对 Baseline 改了什么', '版本记录']);
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='查看快照')!.click());
  expect(document.querySelector('.release-snapshot-drawer')?.textContent).not.toContain('v1');
  expect(document.querySelector('.release-snapshot-config')?.textContent).not.toContain('[object Object]');

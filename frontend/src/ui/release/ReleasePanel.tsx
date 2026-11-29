@@ -50,14 +50,11 @@ export function ReleasePanel({ online, candidate, changes, results, steps, canRe
         <div><span className="ui-rel-k"><IconLabel name="p99">P99</IconLabel></span><StatTransition from={results.p99.from} to={results.p99.to} unit=" 秒" better="lower" digits={1} /></div>
       </div>}
 
-      <section className="release-eligibility"><h3>发布资格（程序校验）</h3><ul>{steps.eligible.items.map(text=><li key={text}>{text}</li>)}</ul><p>实验报告：{steps.reportConfirmed?'已确认':'尚未确认'}；发布确认：{released?'已发布':'等待人工确认'}。</p></section>
+      <section className="release-eligibility"><h3>发布资格（程序校验）</h3><ul>{steps.eligible.items.map(text=><li key={text}>{text}</li>)}</ul>
+        <p>Gate 2 · 推荐确认：{steps.reportConfirmed ? "已确认" : "尚未确认"}。Gate 3 · 发布批准：{released ? "已发布" : "等待人工确认"}。</p>
+      </section>
 
     </> : <p className="ui-rel-empty">尚无保存的最终推荐 Candidate，请先完成 Agent 决策。</p>}
-      <section className="human-gates" aria-label="人工三道 Gate">{[
-       ['Gate 1 · 题卷红线','质检之后剩下的红线问题清单，确认后冻结考卷','不逐题全审（证据真伪已由校验和探针把关）'],
-       ['Gate 2 · 实验报告','各个合格方案的评测报告、推荐理由和回归结果','没过线的方案不进入确认'],
-       ['Gate 3 · 发布确认','红线有没有被踩、抽样回归是否正常，确认后保存快照上线','不追求把所有情况都测完'],
-      ].map(([title,look,ignore])=><article key={title}><h3>{title}</h3><p>人看什么：{look}</p><p className="muted">不看什么：{ignore}</p></article>)}</section>
       <footer className="ui-rel-actions">
         {candidate && !released && !formalDisqualified && <button type="button" className="primary" disabled={!canRelease} onClick={onRelease}><Icon name="release" size={15} />确认发布</button>}
         {onReport && <button type="button" className="secondary" onClick={onReport}><Icon name="doc" size={15} />查看评测报告</button>}

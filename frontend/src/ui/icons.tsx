@@ -1,6 +1,6 @@
 import {
   Activity, Award, Ban, BarChart3, BookOpen, Brain, Bug, ChevronRight, Check, X, Minus, Pause, Info, ClipboardCheck, Clock3, Database, FileCheck, FileText,
-  FlaskConical, Gauge, GitBranch, Hourglass, Layers, Library, ListChecks, ListX, Lock, MessageCircle, Play, Repeat, Rocket,
+  Circle, FlaskConical, Gauge, GitBranch, Hourglass, Layers, Library, ListChecks, ListX, Lock, MessageCircle, Play, Repeat, Rocket,
   ShieldCheck, SlidersHorizontal, Square, Target, Timer, Trophy, Waypoints, Wrench,
   ScanText, Scissors, Search, ArrowDownUp, Merge, Quote, Server, Monitor, Cpu, Network, Boxes, GitCompare, RefreshCw, Split, type LucideIcon,
 } from "lucide-react";
@@ -22,7 +22,7 @@ export const ICONS = {
   correct: Check, incorrect: X, unchanged: Minus, fixed: Wrench, bad: Bug, gate: ShieldCheck, p99: Timer, p50: Clock3, refusal: Ban,
   budget: Gauge, layers: Layers, thinking: Brain, time: Hourglass, target: Target, data: Database, coverage: Library,
   // Agent 与发布
-  rounds: Repeat, candidate: GitBranch, status: Activity, winner: Trophy, recommend: Award, rejected: ListX,
+  rounds: Repeat, candidate: GitBranch, status: Activity, running: Circle, winner: Trophy, recommend: Award, rejected: ListX,
   report: FileCheck, checks: ListChecks, approval: Lock, doc: FileText,
   // 运行控制
   play: Play, stop: Square, pause: Pause,

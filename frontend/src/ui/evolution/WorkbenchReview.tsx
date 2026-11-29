@@ -79,13 +79,12 @@ function CaseEvidence({ data, run, counts }: {
     <h2><IconLabel name="compare">{counts[2] === 0 && counts[1] > 0 ? "只修好、不弄坏" : "逐题变化"}</IconLabel></h2>
     <p>{run.total} 题逐题对照 Baseline</p>
     <div className="wb-review-counts">{totals.map(total => <span key={total}>{total}</span>)}</div>
-    {complete && <div className="wb-review-strip" role="img" aria-label={totals.join(" · ")}
-      style={{ gridTemplateColumns: `repeat(${questions.length}, minmax(0, 1fr))` }}>
+    {complete && <div className="wb-review-strip" role="img" aria-label={totals.join(" · ")}>
       {questions.map(id => {
         const change = fixed.has(id) ? "fixed" : broken.has(id) ? "broken" : remaining.has(id) ? "remaining" : "retained";
         const repair = change === "fixed" ? repairs.get(id) : undefined;
         return <span key={id} className="ui-question-dot" data-change={change}
-          title={`${shortId(id)} · ${verdicts[change]}${repair ? ` · ${repair}` : ""}`} />;
+          title={`${shortId(id)} · ${verdicts[change]}${repair ? ` · ${repair}` : ""}`}>{change === "fixed" && shortId(id)}</span>;
       })}
     </div>}
   </Card>;
