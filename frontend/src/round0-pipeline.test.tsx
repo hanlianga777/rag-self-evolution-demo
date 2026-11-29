@@ -42,11 +42,12 @@ it("saves freely selected Thinking and context, preserves saved drafts and remov
  await act(async()=>{document.querySelector<HTMLElement>('[data-parameter="retrieval_max_tokens"] .ui-pg-info')!.focus();await new Promise(resolve=>setTimeout(resolve,150));});
  expect(document.querySelector('[role=tooltip]')?.textContent).toBe('交给模型的资料最多多长，超出部分截掉。 不限（不限）／8192（较宽松）／4096（较紧，回答更快，但可能截掉证据） 生成前会按这个上限检查上下文容量；选不限时不检查。');
 });
-it("reports saved Run values and absent historical Thinking as unknown in report and drawer", async () => {
+it("omits unavailable retrieval metrics and historical Thinking in the report", async () => {
   const run = { id: "R-OLD", status: "completed", dataset_version_id: "G-OLD", config: { candidate_k: 12, top_k: 4, hybrid_search: true, rerank: true }, judge: { model: "judge-old", generation_prompt_version: "generation-vnext-1", execution_snapshot: { generation_model: "gen-old" } }, result: {}, dataset_snapshot: { id: "G-OLD" } };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(run))));
   await render(<EvaluationPage data={{ evaluation: run, pipeline: { config: { generation_thinking: "max" } } }} />);
-  const summary = document.querySelector('.baseline-more')!;
+  const summary = document.querySelector('.page-content')!;
+  expect(summary.querySelector('[aria-label="检索质量"]')).toBeNull();
   expect(document.querySelector('.baseline-run-summary')).toBeNull();
   expect(summary.textContent).not.toContain("gen-old");
   expect(summary.textContent).not.toContain("judge-old");
@@ -62,11 +63,12 @@ it("does not show a frozen configuration when Baseline has not run", async () =>
   expect(document.querySelector('.baseline-run-summary')).toBeNull();
 });
 
-it("uses a new Run's saved Thinking and knowledge identities consistently in summary and drawer", async () => {
+it("keeps saved Thinking and knowledge identities out of the report", async () => {
   const run = { id: "R-NEW", status: "completed", dataset_version_id: "G-NEW", dataset_snapshot: { id: "G-NEW", corpus_fingerprint: "corpus-old-fallback" }, config: { generation_thinking: "off", query_decompose: true, retrieval_max_tokens: 8192, knowledge_identity: { corpus_snapshot_id: "CORPUS-SAVED", index_artifact_id: "IDX-SAVED" } }, judge: { model: "judge-saved", generation_prompt_version: "generation-vnext-2", judge_thinking: { thinking: { type: "enabled" }, reasoning_effort: "max" }, execution_snapshot: { generation_model: "gen-saved", generation_thinking: { thinking: { type: "enabled" }, reasoning_effort: "max" }, experiment_config_identity: "CONFIG-SAVED" } }, result: { experiment_config_identity: "RESULT-CONFIG-SAVED" } };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(run))));
   await render(<EvaluationPage data={{ evaluation: run }} />);
-  const summary = document.querySelector('.baseline-more')!;
+  const summary = document.querySelector('.page-content')!;
+  expect(summary.querySelector('[aria-label="检索质量"]')).toBeNull();
   expect(document.querySelector('.baseline-run-summary')).toBeNull();
   expect(summary.textContent).not.toContain("gen-saved · OFF");
   expect(summary.textContent).not.toContain("judge-saved · Max");

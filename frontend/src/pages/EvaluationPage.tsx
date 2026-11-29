@@ -1,28 +1,24 @@
 import {AnswerEvidence} from '../components/AnswerEvidence';
-import {HoverCard} from '../ui/HoverCard';
 import { judgePresentation } from "../components/judgePresentation";
 import { shortSourceName } from "./FrozenQuestionDetails";
-import { Icon, IconLabel } from "../ui/icons";
-import { BaselineBreakdown } from "../ui/baseline/BaselineBreakdown";
+import { IconLabel, type IconName } from "../ui/icons";
+import { BaselineBreakdown, BaselineRetrieval, BaselineTiming } from "../ui/baseline/BaselineBreakdown";
 import { HardGateGrid } from "../ui/baseline/HardGateGrid";
 import { BadCaseDetail } from "../ui/baseline/BadCaseDetail";
 import { BaselineHero } from "../ui/baseline/BaselineHero";
 import { caseData } from "../components/EvaluationDiagnosis";
 import { usePageTab } from "../usePageTab";
 import { savedSnapshot } from "../evaluationProgress";
-import { DataTable } from "../components/DataTable";
 import { PricePauseNotice } from "../components/RuntimeSettings";
 import { mergeEvaluationProgress, hasEvaluationDetails } from "../evaluationProgress";
-import { StoryDisclosure } from "../components/Storytelling";
 import { savedDirections, businessDiagnosisRows, businessVerdict } from '../components/EvaluationDiagnosis';
-import { BadCaseOverview, baselineFaultDetail, baselineFaultLayer, baselineFaultTitle, ProductDiagnostics, productQuestionLabel, timingStages } from "../components/ProductDiagnostics";
+import { BadCaseOverview, baselineFaultDetail, baselineFaultLayer, baselineFaultTitle, productQuestionLabel } from "../components/ProductDiagnostics";
 import { PageShell } from "../components/PageShell";
 
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { cachedJson, errorMessage, getJson, postJson } from "../api";
-import { StatusBadge, DrawerSection, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
-import { thinkingLabel } from "../components/PipelineFields";
+import { StatusBadge, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
 import { CaseAnswer } from "../components/CaseAnswer";
 import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { displayText, gateNames, localShortTime } from "../display";
@@ -46,25 +42,37 @@ const gateDescription = (metric:string) => {
 };
 
 function BaselineGates({ gates, onSelect }: { gates: Row[]; onSelect: (gate: Row) => void }) {
-  const tight = (gate: Row) => gate.status === "PASS" && Number.isFinite(gate.actual) && Number.isFinite(gate.threshold)
-    && Math.abs(gate.actual - gate.threshold) <= (gate.metric.startsWith("latency_") ? Math.abs(gate.threshold) * 0.05 : 1);
-  const edge = gates.filter(tight).sort((a, b) =>
-    Math.abs(a.actual - a.threshold) / (a.threshold || 1) - Math.abs(b.actual - b.threshold) / (b.threshold || 1))[0];
-  const summary = `每一项都要单独达标。${edge ? `${gateNames[edge.metric] || edge.metric}为 ${gateValue(edge)}，${edge.actual === edge.threshold ? "正好压线" : "接近门槛"}。` : ""}`;
-  return <HardGateGrid summary={summary} groups={["正向", "消融", "负向与安全", "性能"].map(name => ({
-    name,
+  const isTight = (gate: Row) => gate.status === "PASS" && Number.isFinite(gate.actual) && gate.actual === gate.threshold;
+  const edges = gates.filter(isTight);
+  const passed = gates.filter(gate => gate.status === "PASS").length;
+  const failed = gates.filter(gate => gate.status === "FAIL").length;
+  const verdict = passed === gates.length ? `${gates.length} 项全部通过`
+    : [`${passed}/${gates.length} 项通过`, failed > 0 && `${failed} 项未通过`,
+      passed + failed < gates.length && `${gates.length - passed - failed} 项未判定`].filter(Boolean).join("，");
+  const edge = edges.map(gate => `${gateNames[gate.metric] || gate.metric} ${gateValue(gate)}`).join("、");
+  const groups: [string, IconName][] = [["正向", "checks"], ["消融", "split"], ["负向与安全", "gate"], ["性能", "p50"]];
+  return <HardGateGrid summary={`${verdict}${edge ? `，${edge} 正好压线` : ""}。`} groups={groups.map(([name, icon]) => ({
+    name, icon,
     items: gates.filter(gate => group(gate.metric) === name).map(gate => {
-      const scale = Math.max(gate.metric.startsWith("latency_") ? 1 : 100,
-        Number.isFinite(gate.actual) ? gate.actual : 0, Number.isFinite(gate.threshold) ? gate.threshold : 0);
+      const latency = gate.metric.startsWith("latency_");
+      const hasActual = Number.isFinite(gate.actual);
+      const hasThreshold = Number.isFinite(gate.threshold);
+      const scale = Math.max(latency ? 1 : 100, hasActual ? gate.actual : 0, hasThreshold ? gate.threshold : 0);
+      const delta = hasActual && hasThreshold ? (gate.operator === "<=" ? gate.threshold - gate.actual : gate.actual - gate.threshold) : null;
+      const magnitude = delta == null ? null : Number(Math.abs(delta).toFixed(1));
+      const margin = magnitude == null || delta == null ? null
+        : `${delta < 0 ? "−" : delta > 0 ? "+" : ""}${magnitude || (delta !== 0 ? "<0.1" : "0")}${latency ? " 秒" : ""}`;
       return {
         label: (gateNames[gate.metric] || gate.metric).replace(/^(正向|消融)(题)?/, ""),
         description: gateDescription(gate.metric),
         actual: gateValue(gate),
         requirement: gateThreshold(gate),
         status: gate.status === "PASS" || gate.status === "FAIL" ? gate.status : "unknown",
-        tight: tight(gate),
-        ratio: Number.isFinite(gate.actual) ? Math.max(0, gate.actual / scale) : null,
-        threshold: Number.isFinite(gate.threshold) ? Math.max(0, gate.threshold / scale) : null,
+        tight: isTight(gate),
+        ratio: hasActual ? Math.max(0, gate.actual / scale) : null,
+        threshold: hasThreshold ? Math.max(0, gate.threshold / scale) : null,
+        margin,
+        marginUnit: latency ? "" : " 个百分点",
         onSelect: () => onSelect(gate),
       };
     }),
@@ -165,16 +173,13 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const result = run.result || {};
   const gates: Row[] = result.gates?.gates || [];
   const details: Row[] = run.gate_details || [];
+  const gateContributions = ((selectedGate?.contributing_cases || []) as Row[]).filter(item =>
+    selectedGate?.metric.startsWith("latency_") ? item.value > selectedGate.threshold : item.value < selectedGate?.threshold);
   const relatedBad = badCases.filter(item => item.run_id === run.id);
   const cases: Row[] = run.cases || relatedBad.map(row=>({...row.result,question_id:row.question_id}));
   const snapshot = savedSnapshot(run);
 
   const config = run.config || {};
-  const execution = run.judge?.execution_snapshot || {};
-
-  const generationThinking = thinkingLabel(config.generation_thinking ?? execution.generation_thinking);
-  const judgeThinking = thinkingLabel(run.judge?.judge_thinking);
-
   const comparison = result.comparison_metrics || {};
   const failures = gates.filter(item => item.status === "FAIL");
 
@@ -182,20 +187,29 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const completed = run.status === "completed";
   const diagnosisRows = cases.length ? cases : relatedBad;
   const businessCases = businessDiagnosisRows(diagnosisRows);
-  const savedCategoryScores = run.product_diagnostics?.category_scores;
-  const categoryScores = ([['positive', '正向题'], ['ablation', '消融题'], ['negative', '负向题']] as const).map(([category, label]) => {
-    if (savedCategoryScores?.[category]) return { label, ...savedCategoryScores[category] };
-    const rows = cases.filter(row => (snapshot.questions?.find((question: Row) => question.id === row.question_id)?.test_category || row.test_category) === category);
-    return { label, correct: rows.filter(row => businessVerdict(row) === 'PASS').length, total: rows.length };
-  });
-  const breakdownReady = completed && categoryScores.reduce((sum, row) => sum + row.total, 0) === result.total
-    && (savedCategoryScores || cases.length === result.total && cases.every(row => businessVerdict(row) !== null));
+  const categoryScores = (tab === "report" && completed && run.cases?.length ? (() => {
+    const frozen = new Map<string, Row>((snapshot.questions || []).map((question: Row) => [question.id, question]));
+    return ([["positive", "正向"], ["ablation", "消融"], ["negative", "负向"]] as const).map(([category, label]) => {
+      const questions = [];
+      for (const row of cases) {
+        const question = frozen.get(row.question_id);
+        const verdict = businessVerdict(row);
+        if ((question?.test_category || row.test_category) !== category || !verdict) continue;
+        questions.push({ id: row.question_id, label: productQuestionLabel(row), question: row.question || question?.question || "题目未记录", verdict });
+      }
+      questions.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+      return { label, correct: questions.filter(question => question.verdict === "PASS").length, total: questions.length, questions };
+    }).filter(category => category.total > 0);
+  })() : []);
+  const breakdownReady = categoryScores.length > 0 && categoryScores.reduce((sum, row) => sum + row.total, 0) === result.total
+    && new Set(cases.map(row => row.question_id)).size === result.total;
   const historicalPolicy=!!(run.requires_policy_upgrade ?? data.workspace?.requires_policy_upgrade);
   const stale = data.workspace?.requires_new_golden || data.workspace?.requires_new_baseline && (completed || data.workspace?.current_golden_id && snapshot.id !== data.workspace.current_golden_id);
 
   const topK = Number.isFinite(config.top_k) ? config.top_k : undefined;
-  const usage = <div className="baseline-more"><ProductDiagnostics diagnostics={run.product_diagnostics}
-    judgeThinking={judgeThinking} topK={topK} compact /></div>;
+  const objective = run.product_diagnostics?.objective_metrics;
+  const stages = objective?.stage_breakdown;
+  const retrieval = [objective?.recall_at_k, objective?.precision_at_k, objective?.mrr, objective?.ttft_median_ms].some(Number.isFinite);
   const layers = new Map<string, number>();
   for (const row of businessCases) {
     const item = caseData(row);
@@ -215,7 +229,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
     {(error || run.error_message) && <p className="error-notice" role="alert">评测执行异常：{error || run.error_message}；未完成题目没有业务判定，不计入 Bad Case。</p>}
     {result.technical_error_count > 0 && <section className="error-notice" role="status"><h3>评测尚不完整</h3><p>已处理 {result.attempted ?? result.completed ?? '—'} / {result.total ?? '—'} 题，其中 {result.technical_error_count} 题执行异常，未形成有效业务判定；不能据此判断上线资格。</p></section>}
 
-    {stale && run.id && <p className="error-notice">当前知识库状态已变化；以下是历史 Run，不能作为当前发布依据。</p>}
+    {stale && run.id && <p className="error-notice">当前知识库状态已变化，以下为历史 Baseline 记录。</p>}
     {!run.id ? <Section title="尚未运行 Baseline"><p>正式评测需要已批准 Golden {displayText("Snapshot")} 与可用 Provider。</p></Section> : <>
 
       {tab === "report" && <>
@@ -223,14 +237,12 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
         gates={{passed: result.gates.passed_count, total: result.gates.total}}
         correct={result.total - badCount} total={result.total} badCount={badCount}
         layers={Array.from(layers, ([label, count]) => ({ label, count }))}
-        thinking={generationThinking}
         p50={gates.find(gate => gate.metric === "latency_p50_seconds")?.actual}
         p99={gates.find(gate => gate.metric === "latency_p99_seconds")?.actual}
-        stages={timingStages(run.product_diagnostics).stages.map(stage => ({label: stage.label, seconds: stage.total_ms / 1000, share: stage.share_percent}))}
       /> : <>
       <section className={`baseline-conclusion ${stale ? "warning" : result.gates?.passed === true ? "good" : "neutral"}`}>
         <h2>{historicalPolicy ? "历史 Baseline · 旧规则成绩保留" : stale ? "历史评测 · 当前身份已失效" : completed ? result.gates?.passed === true ? "Baseline Hard Gate 已通过" : result.gates?.passed === false && failures.length ? `本轮有 ${failures.length} 项 Hard Gate 未达标：${failures.map(gate => `${gateNames[gate.metric] || gate.metric} ${Number(gate.actual).toFixed(1)}${gate.metric.startsWith("latency_") ? " 秒" : "%"}（要求 ${gate.operator === ">=" ? "≥" : "≤"}${Number(gate.threshold).toFixed(1)}${gate.metric.startsWith("latency_") ? " 秒" : "%"}）`).join("；")}。` : "评测已完成 · Hard Gate 无法评估" : displayText(run.status || "not_run")}</h2>
-        {(historicalPolicy || !completed || badCount==null) && <p>{historicalPolicy ? '历史技术诊断仅供追溯，不作为新版 Agent 目标；新实验需先建立新版 Baseline。' : badCount==null && completed?'Bad Case 数量未采集，无法据此判断逐题质量。': `已完成 ${result.completed ?? cases.length} / ${result.total ?? '—'} 题；保留已完成结果与检查点。`}</p>}
+        {(historicalPolicy || !completed || badCount==null) && <p>{historicalPolicy ? '这份 Baseline 保留当时的判分规则与结果，可供历史追溯。' : badCount==null && completed?'Bad Case 数量未采集，无法据此判断逐题质量。': `已完成 ${result.completed ?? cases.length} / ${result.total ?? '—'} 题；保留已完成结果与检查点。`}</p>}
       </section>
       <div className="baseline-metrics" aria-label="Baseline 核心结果">
         <Metric label="Hard Gate" value={`${result.gates?.passed_count ?? '—'} / ${result.gates?.total ?? (gates.length || '—')}`} note="已通过 / 总项数"/>
@@ -243,16 +255,13 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
       </>}
 
       {tab === "report" && <div className="baseline-report">
-        {breakdownReady ? <BaselineBreakdown categories={categoryScores} usage={usage} badCases={businessCases.map(row => {
-          const item = caseData(row), fault = item.bad_case_fault;
-          return {
-            id: productQuestionLabel(row), question: item.question,
-            layer: fault ? baselineFaultLayer(fault) : item.diagnostic_view?.diagnosis_category || "待确认",
-            code: fault?.code,
-          };
-        }).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))}
-          onDiagnose={() => setTab("cases")}
-          onOpen={id => setSelectedCase(businessCases.find(row => productQuestionLabel(row) === id) || null)} /> : usage}
+        {breakdownReady && <BaselineBreakdown categories={categoryScores}
+          onOpen={id => setSelectedCase(cases.find(row => row.question_id === id) || null)} />}
+        {(retrieval || stages?.length > 0) && <div className="baseline-report-details">
+          <BaselineRetrieval recall={objective?.recall_at_k} precision={objective?.precision_at_k}
+            mrr={objective?.mrr} ttft={Number.isFinite(objective?.ttft_median_ms) ? objective.ttft_median_ms / 1000 : undefined} />
+          <BaselineTiming stages={stages} />
+        </div>}
       </div>}
       {tab === "gates" && <BaselineGates gates={gates} onSelect={gate=>setSelectedGate(details.find(row=>row.metric===gate.metric) || gate)} />}
       {tab === "cases" && <BadCaseOverview compact topK={topK} useRootCauses={!businessCases.length}
@@ -260,7 +269,30 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
 
     </>}
 
-    <DrawerShell className="workbench-drawer" open={!!selectedGate} onOpenChange={open => !open && setSelectedGate(null)} title={selectedGate ? gateNames[selectedGate.metric] || selectedGate.metric : "Hard Gate 详情"}><div className="drawer-body">{selectedGate && <><DrawerSection title="门槛是什么"><p>{gateDescription(selectedGate.metric)}</p><p>要求：{gateThreshold(selectedGate)}</p></DrawerSection><DrawerSection title="这次结果"><p>{gateValue(selectedGate)} · <Status value={selectedGate.status}/></p></DrawerSection><DrawerSection title="哪几题拉低了它"><div className="run-list gate-contributions">{(selectedGate.contributing_cases || []).filter((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold).map((item:Row)=><div key={item.question_id}><p>{cases.find(row=>row.question_id===item.question_id)?.question || '题目未记录'}</p><span>{format(item.value,selectedGate.metric.startsWith('latency_')?' 秒':'%')}</span><button className="text-button" onClick={()=>setSelectedCase(cases.find(row=>row.question_id===item.question_id) || null)}>查看案例</button></div>)}{!(selectedGate.contributing_cases || []).some((item:Row)=>selectedGate.metric.startsWith('latency_') ? item.value>selectedGate.threshold : item.value<selectedGate.threshold) && <p>没有保存的低于门槛题目。</p>}</div></DrawerSection></>}</div></DrawerShell>
+    <DrawerShell className="workbench-drawer baseline-gate-drawer" open={!!selectedGate} onOpenChange={open => !open && setSelectedGate(null)}
+      title={selectedGate ? gateNames[selectedGate.metric] || selectedGate.metric : "Hard Gate 详情"}>
+      <div className="drawer-body">{selectedGate && <>
+        <section className="baseline-card drawer-section">
+          <h3><IconLabel name="gate">门槛是什么</IconLabel></h3>
+          <p>{gateDescription(selectedGate.metric)}</p><p>要求：{gateThreshold(selectedGate)}</p>
+        </section>
+        <section className="baseline-card drawer-section">
+          <h3><IconLabel name="checks">这次结果</IconLabel></h3>
+          <p>{gateValue(selectedGate)} · <Status value={selectedGate.status}/></p>
+        </section>
+        <section className="baseline-card drawer-section">
+          <h3><IconLabel name="bad">哪几题拉低了它</IconLabel></h3>
+          <div className="run-list gate-contributions">
+            {gateContributions.length === 0 && <p>没有保存的未达门槛题目。</p>}
+            {gateContributions.map(item => <div key={item.question_id}>
+              <p>{cases.find(row => row.question_id === item.question_id)?.question || "题目未记录"}</p>
+              <span>{format(item.value, selectedGate.metric.startsWith("latency_") ? " 秒" : "%")}</span>
+              <button className="text-button" onClick={() => setSelectedCase(cases.find(row => row.question_id === item.question_id) || null)}>查看案例</button>
+            </div>)}
+          </div>
+        </section>
+      </>}</div>
+    </DrawerShell>
     <DrawerShell className={`workbench-drawer${roleDetail ? " baseline-case-drawer" : ""}`} open={!!selectedCase}
       onOpenChange={open => !open && setSelectedCase(null)}
       title={roleDetail ? productQuestionLabel(selectedDetail) : selectedDiagnosis || "案例诊断"}
@@ -274,7 +306,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
         error ? <p role="alert">案例详情读取失败：{error}</p> : <div className="case-detail-skeleton" role="status" aria-label="正在读取保存的案例详情">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div>
         : roleDetail ? <BadCaseDetail item={selectedDetail}
           question={snapshot.questions?.find((row: Row) => row.id === selectedDetail.question_id) || {}}
-          run={run} experiment={data.optimization} />
+          run={run} experiment={tab === "cases" ? data.optimization : undefined} />
         : <BaselineCaseDetails item={selectedDetail} snapshot={snapshot} config={config} gates={details} />)}</div>
     </DrawerShell>
   </PageShell>;

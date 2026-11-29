@@ -107,6 +107,6 @@ export function BadCaseDetail({ item, question, run, experiment }: { item: Row; 
         <p>{summary.text}</p>
       </div>
     </section>
-    <LaterAnswer key={item.question_id} item={item} claims={claims} run={run} experiment={experiment}/>
+    {experiment && <LaterAnswer key={item.question_id} item={item} claims={claims} run={run} experiment={experiment}/>}
   </div>;
 }

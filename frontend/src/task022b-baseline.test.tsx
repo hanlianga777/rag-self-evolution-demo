@@ -64,7 +64,7 @@ it('keeps the root-cause performance card empty when a slow answer passed', asyn
   expect([...document.querySelectorAll('.ui-bcl button strong')].map(item=>item.textContent)).toEqual(['0','0','0','0','0']);
 });
 
-it('maps saved gate values, thresholds and verdicts to the grouped table and keeps metric detail buttons', async () => {
+it('maps saved gate values, thresholds and verdicts to the grouped cards and keeps metric detail buttons', async () => {
   const gates = [
     { metric: 'positive_correctness', actual: 83, threshold: 90, operator: '>=', status: 'FAIL' },
     { metric: 'ablation_completeness', actual: 94, threshold: 80, operator: '>=', status: 'PASS' },
@@ -76,15 +76,15 @@ it('maps saved gate values, thresholds and verdicts to the grouped table and kee
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(run))));
   await mount(<EvaluationPage data={{ evaluation: run }} />);
   await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Hard Gate')!);
-  expect(document.querySelectorAll('.baseline-gate-table tbody')).toHaveLength(4);
+  expect(document.querySelectorAll('.baseline-gate-group')).toHaveLength(4);
   const items = [...document.querySelectorAll<HTMLElement>('.gate-row')];
   expect(items[0].querySelector('.ui-hg-name')?.textContent).toContain('正确性');
-  expect([...items[0].querySelectorAll('.num')].map(cell => cell.textContent)).toEqual(['83%', '≥ 90%']);
-  expect(items[0].querySelector<HTMLElement>('.ui-hg-bar i')?.style.width).toBe('83%');
-  expect(items[0].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('90%');
+  expect([...items[0].querySelectorAll('.num')].map(cell => cell.textContent)).toEqual(['83%', '门槛 ≥ 90%', '−7']);
+  expect(items[0].querySelector<HTMLElement>('.baseline-gate-track .gate-actual')?.style.left).toBe('83%');
+  expect(items[0].querySelector<HTMLElement>('.baseline-gate-track .gate-threshold')?.style.left).toBe('90%');
   expect(items[0].querySelector('.gate-status')?.getAttribute('aria-label')).toBe('未通过');
-  expect(parseFloat(items[3].querySelector<HTMLElement>('.ui-hg-bar i')!.style.width)).toBeCloseTo(42 / 54 * 100);
-  expect(items[3].querySelector<HTMLElement>('.ui-hg-bar b')?.style.left).toBe('100%');
+  expect(parseFloat(items[3].querySelector<HTMLElement>('.baseline-gate-track .gate-actual')!.style.left)).toBeCloseTo(42 / 54 * 100);
+  expect(items[3].querySelector<HTMLElement>('.baseline-gate-track .gate-threshold')?.style.left).toBe('100%');
   await click(items[0].querySelector('.gate-detail-button')!);
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('门槛是什么');
   await click(document.querySelector('[aria-label="关闭"]')!);
@@ -167,7 +167,7 @@ it('refreshes an unevaluated gate verdict when saved results arrive', async () =
   current = evaluation('PASS');
   await act(async () => root.render(<EvaluationPage data={{ evaluation: current }} />));
   expect(document.querySelector('.gate-status')?.getAttribute('aria-label')).toBe('通过');
-  expect(document.querySelector('.baseline-gate-summary strong')?.textContent).toBe('1 / 1 通过');
+  expect(document.querySelector('.baseline-gate-summary')?.textContent).toBe('1 项全部通过。');
 });
 
 it('draws saved 126b ranks and opens facts and a verified after-answer in the drawer', async () => {

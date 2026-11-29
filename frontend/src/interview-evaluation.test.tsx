@@ -29,9 +29,9 @@ it("keeps Baseline conclusions and saved identity inside the report, and preserv
   expect(document.body.textContent).not.toContain("EVAL-stored");
   await click("Hard Gate");
   expect(document.querySelectorAll(".gate-row")).toHaveLength(11);
-  expect(document.querySelectorAll(".baseline-gate-table tbody")[1]?.textContent).toContain("72%");
-  expect(document.querySelector(".baseline-gate-table tbody")?.textContent).toContain("≥ 90%");
-  expect(document.querySelectorAll(".baseline-gate-table tbody")).toHaveLength(4);
+  expect(document.querySelectorAll(".baseline-gate-group")[1]?.textContent).toContain("72%");
+  expect(document.querySelector(".baseline-gate-group")?.textContent).toContain("≥ 90%");
+  expect(document.querySelectorAll(".baseline-gate-group")).toHaveLength(4);
   await click("Bad Case 诊断");
   expect([...document.querySelectorAll(".diagnosis-list thead th")].map(cell => cell.textContent)).toEqual(["题号", "题目", "题型细分", "根因", "严重程度", "依据", ""]);
   expect(document.querySelector(".diagnosis-list tbody tr td:nth-child(4)")?.textContent).toContain("检索失败");

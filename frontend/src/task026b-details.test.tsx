@@ -3,7 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {BaselineBreakdown} from './ui/baseline/BaselineBreakdown';
-import {BaselineHero} from './ui/baseline/BaselineHero';
+import {BaselineTiming} from './ui/baseline/BaselineBreakdown';
 import {BadCaseOverview} from './components/ProductDiagnostics';
 import {VersionsPage} from './pages/VersionsPage';
 import {KnowledgePage} from './pages/KnowledgePage';
@@ -16,13 +16,13 @@ afterEach(()=>{act(()=>root?.unmount());document.body.innerHTML='';vi.unstubAllG
 async function mount(node:React.ReactNode){root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(node));}
 
 it('keeps saved category values without an extra weakest-category conclusion',async()=>{
- await mount(<BaselineBreakdown categories={[{label:'正向题（Positive）',correct:15,total:20},{label:'消融题（Ablation）',correct:2,total:4}]} badCases={Array.from({length:7},(_,i)=>({id:`Q${i}`,layer:'检索层'}))}/>);
+ await mount(<BaselineBreakdown categories={[{label:'正向',correct:15,total:20,questions:[]},{label:'消融',correct:2,total:4,questions:[]}]} onOpen={()=>{}}/>);
  expect(document.querySelector('.ui-blb-conclusion')).toBeNull();
- expect([...document.querySelectorAll('.ui-blb-val')].map(e=>e.textContent)).toEqual(['15 / 20','2 / 4']);
+ expect([...document.querySelectorAll('.baseline-question-group h3')].map(e=>e.textContent)).toEqual(['正向 15/20','消融 2/4']);
 });
 it('uses the generation share even when a different stage is the largest',async()=>{
- await mount(<BaselineHero gates={{passed:1,total:1}} correct={1} total={2} badCount={1} layers={[]} stages={[{label:'检索',seconds:8,share:80},{label:'回答生成',seconds:2,share:20}]}/>);
- expect(document.querySelector('.ui-bl-time-note')).toBeNull();
+ await mount(<BaselineTiming stages={[{stage:'vector_search',label:'检索',total_ms:8000,share_percent:80},{stage:'generation',label:'回答生成',total_ms:2000,share_percent:20}]}/>);
+ expect(document.querySelector<HTMLElement>('.baseline-timing-bar .generation')?.style.flexGrow).toBe('20');
 });
 it('shows the first missing source requirement and keeps every requirement in hover details',async()=>{
  const row={question_id:'Q24',question:'保存的问题',passed:false,test_category:'ablation',reference_answer:'1. 使用推荐清洁剂\n2. 先稀释\n3. 遵守警告',judge_result:{atomic_results:[{atomic_id:'Q24-R3',state:'NOT_MET'},{atomic_id:'Q24-R2',state:'NOT_MET'}]},diagnostic_view:{diagnosis_category:'检索层问题'}};

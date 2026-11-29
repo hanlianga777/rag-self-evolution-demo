@@ -246,27 +246,6 @@ td { border-bottom-color: var(--ui-rule-2); }
 
 /* —— Baseline 首屏 —— */
 .ui-bl { display: grid; gap: 14px; background: var(--ui-surface); border-radius: var(--ui-r-card); box-shadow: var(--ui-shadow-1); padding: 20px 24px; }
-.ui-bl-turn { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-fs-body); }
-.ui-bl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ui-bl-cell { display: grid; gap: 6px; align-content: start; padding: 4px 20px; border-left: 1px solid var(--ui-rule-2); }
-.ui-bl-cell:first-child { border-left: 0; padding-left: 0; }
-.ui-bl-cell > span { color: var(--ui-muted); font-size: var(--ui-fs-meta); }
-.ui-bl-cell strong { font-size: var(--ui-fs-key); font-weight: 700; letter-spacing: -.01em; }
-.ui-bl-cell small { color: var(--ui-muted); font-size: var(--ui-fs-meta); }
-.ui-bl-cell .ui-status { justify-self: start; }
-.ui-bl-layers { display: grid; gap: 4px; font-size: var(--ui-fs-body); color: var(--ui-ink-2); }
-.ui-bl-layers b { color: var(--ui-ink); font-size: var(--ui-fs-section); margin-left: 4px; }
-.ui-bl-time { border-top: 1px solid var(--ui-rule-2); padding-top: 14px; display: grid; gap: 8px; }
-.ui-bl-time-head { display: flex; justify-content: space-between; color: var(--ui-muted); font-size: var(--ui-fs-meta); }
-.ui-bl-time-head small { color: var(--ui-ink-2); font-size: var(--ui-fs-meta); font-weight: 600; }
-.ui-bl-bar { display: flex; gap: 2px; height: 12px; border-radius: 999px; overflow: hidden; background: var(--ui-rule-2); }
-.ui-bl-bar i { display: block; min-width: 3px; background: var(--ui-chart-neutral); }
-.ui-bl-bar i.top { background: var(--ui-navy); }
-.ui-bl-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: var(--ui-fs-meta); color: var(--ui-muted); }
-.ui-bl-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 3px; background: var(--ui-chart-neutral); margin-right: 6px; vertical-align: 1px; }
-.ui-bl-legend .top i { background: var(--ui-navy); }
-.ui-bl-legend .top { color: var(--ui-ink); }
-.ui-bl-legend b { color: inherit; font-weight: 650; }
 
 
 /* —— 最终推荐 —— */
@@ -379,7 +358,6 @@ td { border-bottom-color: var(--ui-rule-2); }
 .ui-rel-steps li.next { box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
 .ui-rel-steps li.next i { background: var(--ui-accent); }
 .ui-fin-compare .pick, .ui-ct .hl { background: var(--ui-accent-tint); }
-.ui-bl-bar i.top, .ui-bl-legend .top i { background: var(--ui-ink); }
 
 /* 通过 / 失败文字：通过用中性色，失败保留红色但只在文字上 */
 .ui-evo-pass { color: var(--ui-ink-2); font-weight: 500; }

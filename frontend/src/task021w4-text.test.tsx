@@ -23,9 +23,18 @@ it('computes category scores from saved verdicts and opens the same Bad Case det
  const run = {id:'base',status:'completed',cases,result:{total:3,bad_case_count:1,gates:{passed_count:1,total:1,gates:[]}},dataset_snapshot:{questions:cases.map(c=>({...c,id:c.question_id}))}};
  vi.stubGlobal('fetch',vi.fn(async (url:string) => new Response(JSON.stringify(url.includes('preflight')?{}:run))));
  await mount(<OperationProvider restore={false}><EvaluationPage data={{evaluation:run,badCases:[]}}/></OperationProvider>);
- expect([...document.querySelectorAll('.ui-blb-val')].map(e=>e.textContent)).toEqual(['1 / 1','0 / 1','1 / 1']);
- expect(document.querySelector('.ui-blb-bads button')?.getAttribute('title')).toContain('消融原文');
- await act(async()=>document.querySelector<HTMLButtonElement>('.ui-blb-bads button')!.click());
+ expect([...document.querySelectorAll('.baseline-question-group h3')].map(e=>e.textContent)).toEqual(['正向 1/1','消融 0/1','负向 1/1']);
+ const tiles = [...document.querySelectorAll<HTMLButtonElement>('.baseline-question')];
+ expect(tiles.map(tile=>tile.dataset.verdict)).toEqual(['PASS','FAIL','PASS']);
+ for (const [index, text] of [[0, '正向原文'], [1, '消融原文']] as const) {
+   await act(async()=>{tiles[index].focus();await new Promise(resolve=>setTimeout(resolve,160));});
+   expect(document.querySelector('[role=tooltip]')?.textContent).toContain(text);
+   await act(async()=>tiles[index].click());
+   expect(document.querySelector('[role=dialog]')?.textContent).toContain(text);
+   expect(document.querySelector('[role=dialog]')?.textContent).not.toMatch(/Candidate D|后续方案|后续修复/);
+   await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label=关闭]')!.click());
+ }
+ await act(async()=>tiles[1].click());
  expect(document.querySelector('.tabs .active')?.textContent).toBe('Baseline 报告');
  expect(document.querySelector('[role=dialog]')).not.toBeNull();
 });

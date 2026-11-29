@@ -6,8 +6,8 @@ export function CountUp({ value }: { value: number }) {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let frame: number;
     const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / 400, 1);
+    const tick = () => {
+      const progress = Math.min((performance.now() - start) / 400, 1);
       setDisplayed(Math.round(value * (1 - (1 - progress) ** 3)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };

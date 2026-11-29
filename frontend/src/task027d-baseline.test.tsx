@@ -29,12 +29,12 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   const run = baseline(), original = JSON.stringify(run);
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('preflight') ? { can_start: true } : run)));
   await mount(<EvaluationPage data={{ evaluation: run }} />);
-  await act(async () => document.querySelector<HTMLButtonElement>('.ui-blb-bads button')!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('.baseline-question[data-verdict="FAIL"]')!.click());
   expect(document.querySelector('.page-shell-header .tabs [aria-pressed=true]')?.textContent).toBe('Baseline 报告');
   expect(document.querySelector('[role=dialog]')?.textContent).toContain('保存的问题');
   await act(async () => document.querySelector<HTMLButtonElement>('[aria-label=关闭]')!.click());
-  const more = document.querySelector('.baseline-more')!;
-  expect(more.textContent).not.toMatch(/综合分|耗时拆解|候选数|回答生成模型和档位/);
+  const more = document.querySelector('[aria-label="检索质量"]')!;
+  expect(more.textContent).not.toMatch(/综合分|耗时拆解|候选数|每题 Token|每题回答费用|Thinking/);
   expect(more.querySelector('[aria-label="Recall@K说明"]')).not.toBeNull();expect(more.querySelector('[aria-label="MRR说明"]')).not.toBeNull();
   expect([...more.querySelectorAll('button')].some(b=>b.textContent?.includes('评测 Baseline'))).toBe(false);
   expect(document.querySelector('.ui-bl-time-note')).toBeNull();
@@ -42,7 +42,7 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   expect(more.tagName).not.toBe('DETAILS');
   expect(more.textContent).not.toContain('评测信息');
   expect(more.querySelector('h2 .ui-icon')).not.toBeNull();
-  expect(document.querySelector('.ui-blb-cat')?.textContent).toBe('正向题');
+  expect(document.querySelector('.baseline-question-group h3')?.textContent).toBe('正向 0/1');
   expect(document.querySelector('.ui-blb-conclusion')).toBeNull();
   await click('Bad Case 诊断');
   expect(document.body.textContent).not.toContain('进入 Agent 处理');
@@ -56,6 +56,7 @@ it('explains each gate in its own module and shows the saved threshold and formu
   vi.stubGlobal('fetch', vi.fn(async () => response(run)));
   await mount(<EvaluationPage data={{ evaluation: run }} />); await click('Hard Gate');
   const rows = [...document.querySelectorAll<HTMLElement>('.gate-row')];
+  expect(rows).toHaveLength(3);
   expect(rows.every(row=>row.querySelector('.term-info'))).toBe(true);
   await act(async()=>rows[1].querySelector<HTMLButtonElement>('.gate-detail-button')!.click());
   const dialog=document.querySelector('[role=dialog]')!;

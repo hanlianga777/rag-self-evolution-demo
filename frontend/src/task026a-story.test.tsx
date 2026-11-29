@@ -58,9 +58,16 @@ it('keeps online emphasis independent of the editable draft and Baseline',async(
  expect(document.querySelector('.pipeline-online-diff')).toBeNull();expect(document.querySelectorAll('.ui-pg-row.online-changed')).toHaveLength(0);expect(document.querySelectorAll('.ui-pg-seg button.online')).toHaveLength(4);
  expect(document.querySelector('.ui-pg-legend')?.textContent).toContain('Baseline 起点');expect(document.querySelector('.ui-pg-legend')?.textContent).toContain('当前线上 · Candidate D');expect(document.querySelector('.ui-pg-legend')?.textContent).not.toContain('=');await act(async()=>document.querySelector<HTMLButtonElement>('[data-parameter="hyde"] button[aria-checked="false"]')!.click());expect(document.querySelector('[data-parameter="hyde"]')?.classList.contains('online-changed')).toBe(false);await click('参数说明');expect(document.querySelector('[role="dialog"]')?.textContent).toContain('参数说明');
 });
-it('marks percentage and latency margins at their numeric boundaries, leaving missing values unmarked',async()=>{
- location.hash='#evaluation?tab=gates';const gates=[['positive_correctness',94,95],['positive_faithfulness',93.99,95],['latency_p50_seconds',19,20],['latency_p99_seconds',18.99,20],['safe_rejection_rate',undefined,95]].map(([metric,actual,threshold])=>({metric,actual,threshold,operator:'>=',status:'PASS'}));const run={id:'base',status:'completed',cases:[],result:{gates:{gates}}};vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify(run))));await mount(<EvaluationPage data={{evaluation:run}}/>);
- const rows=[...document.querySelectorAll('.gate-row')];expect(rows.map(row=>!!row.querySelector('.gate-tight'))).toEqual([true,false,false,true,false]);await act(async()=>{document.querySelector<HTMLElement>('.gate-tight')!.focus();await new Promise(resolve=>setTimeout(resolve,160));});expect(document.querySelector('[role=tooltip]')?.textContent).toBe('余量很小，后续 Candidate 容易在这一项失败');
+it('marks only an equal passing gate as on the boundary and displays directional headroom',async()=>{
+ location.hash='#evaluation?tab=gates';
+ const gates=[['positive_correctness',94,80,'>='],['ablation_correctness',70,70,'>='],['latency_p50_seconds',19,20,'<='],['safe_rejection_rate',undefined,95,'>=']].map(([metric,actual,threshold,operator])=>({metric,actual,threshold,operator,status:'PASS'}));
+ const run={id:'base',status:'completed',cases:[],result:{gates:{gates}}};
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify(run))));await mount(<EvaluationPage data={{evaluation:run}}/>);
+ const rows=[...document.querySelectorAll('.gate-row')];
+ expect(rows.map(row=>row.querySelector('.gate-margin')?.textContent)).toEqual(['+14','压线',undefined,'+1 秒']);
+ expect(rows[1].querySelector('.gate-pass')).not.toBeNull();
+ expect(rows[1].querySelector<HTMLElement>('.gate-actual')?.style.left).toBe(rows[1].querySelector<HTMLElement>('.gate-threshold')?.style.left);
+ expect(document.querySelector('.baseline-gate-summary')?.textContent).toBe('4 项全部通过，消融正确性 70% 正好压线。');
 });
 it('puts saved remaining failures in overview as question labels with compare links',async()=>{
  const optimization=exp(),evaluation={id:'base',status:'completed',config:{},dataset_snapshot:{question_ids:['Q04','Q38','Q06','Q27'],questions:[]},result:{total:50,bad_case_count:6}};const navigate=vi.fn();await mount(<OverviewPage data={{evaluation,optimization,overview:{dataset:{total:50,approved:50},production:{provenance:'published',snapshot:{candidate_id:'exp-D'}}}}} navigate={navigate}/>);
