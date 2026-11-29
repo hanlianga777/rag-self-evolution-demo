@@ -16,7 +16,14 @@ it("shows assistant waiting inline and renders the streamed answer from a comple
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { respond = resolve; })));
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<OperationProvider restore={false}><AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} onOpenDocument={() => {}} /></OperationProvider>));
+  const send = () => document.querySelector<HTMLButtonElement>(".chat-composer button")!;
+  expect(send().disabled).toBe(true);
   await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
+  expect(fetch).not.toHaveBeenCalled();
+  expect(document.querySelector<HTMLInputElement>(".chat-composer input")!.value).toBe("冻结正向示例");
+  expect(send().getAttribute("aria-label")).toBe("发送");
+  await act(async () => send().click());
+  expect(send().getAttribute("aria-label")).toBe("停止");
   expect(document.querySelector(".thinking-message")?.textContent).toContain("思考中…");
   expect(document.querySelector(".ui-run")).toBeNull();
   await act(async () => respond(new Response('data: '+JSON.stringify({type:'done',result:{ baseline: { answer: "完整回答内容", sources: [], evidence: [] }, model: "DeepSeek", mode: "live" }})+'\n\n', { status: 200 })));
@@ -25,6 +32,27 @@ it("shows assistant waiting inline and renders the streamed answer from a comple
   expect(document.querySelector(".typing-cursor")).toBeNull();
   expect(document.querySelector(".message-list")?.textContent).not.toContain("未采集");
   expect(document.querySelector(".message-list")?.textContent).not.toContain("查看回答审计");
+  await act(async () => root.unmount());
+});
+
+it("stops the current chat request without an error or a stale answer", async () => {
+  let respond!: (value: Response) => void;
+  const fetcher = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>(resolve => { respond = resolve; }));
+  vi.stubGlobal("fetch", fetcher);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () => root.render(<AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} />));
+  const button = () => document.querySelector<HTMLButtonElement>(".chat-composer button")!;
+  await act(async () => document.querySelector<HTMLButtonElement>(".chat-example")!.click());
+  await act(async () => button().click());
+  const signal = fetcher.mock.calls[0][1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  await act(async () => button().click());
+  expect(signal?.aborted).toBe(true);
+  expect(button().getAttribute("aria-label")).toBe("发送");
+  expect(button().disabled).toBe(true);
+  await act(async () => respond(new Response('data: '+JSON.stringify({type:'done',result:{baseline:{answer:"旧请求回答"}}})+'\n\n')));
+  expect(document.querySelector(".message-list")?.textContent).not.toMatch(/旧请求回答|回答失败|思考中/);
+  expect(fetcher).toHaveBeenCalledTimes(1);
   await act(async () => root.unmount());
 });
 

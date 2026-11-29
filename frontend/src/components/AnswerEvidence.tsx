@@ -1,3 +1,4 @@
+import { citationPlainText } from "./answerMarkup";
 import { spaceHanNumbers } from "../presentation/format";
 import { ClampText } from "../ui/ClampText";
 import {comparisonPoints,isRubric,rubricValue,RUBRIC_NAMES,RUBRIC_THRESHOLDS,type RetrievalCheck} from './comparisonData';
@@ -61,7 +62,7 @@ export function ComparisonRetrievalPaths({checks, row, question, topK}: {checks:
  if ((row.test_category || question?.test_category) === 'negative') return <p>负向题按资料边界判分。</p>;
  if (!checks.length) return <AnswerEvidence row={row} question={question} part="path"/>;
  return <ol className="comparison-paths">{checks.map((check, index) => <li key={index}>
-  <ClampText hoverOnly lines={1} text={check.quote || '标准证据'}/>
+  <ClampText hoverOnly lines={1} text={citationPlainText(check.quote || '标准证据')}/>
   <RetrievalPath candidate={check.candidate_rank} rerank={check.rerank_rank} final={check.final_rank} topK={topK}/>
  </li>)}</ol>;
 }
@@ -86,7 +87,7 @@ function RubricEvidence({row,question,part}:EvidenceProps) {
  </>;
  if (part === 'path') return negative ? <p>负向题按资料边界判分。</p> : evidence.length
   ? <ol className="comparison-paths">{evidence.map((e:any,index:number) => <li key={e.id+index}>
-   <ClampText hoverOnly lines={1} text={e.quote || '标准证据'}/>
+   <ClampText hoverOnly lines={1} text={citationPlainText(e.quote || '标准证据')}/>
    <RetrievalPath candidate={rank('candidates',e.id)} rerank={rank('reranked',e.id)} final={rank('final',e.id)}/>
   </li>)}</ol> : <p>—</p>;
  return <section className="answer-evidence"><h3>判分与检索路径</h3>

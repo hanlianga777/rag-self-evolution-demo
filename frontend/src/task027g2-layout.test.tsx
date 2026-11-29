@@ -32,32 +32,14 @@ it('shows saved version identity and keeps retrieval and answer strategy in its 
  expect(snapshot?.textContent).toContain('Prompt StrategyGrounded');
  expect(document.querySelector('.release-history-table tbody tr:nth-child(2) td:first-child')?.textContent).toBe('Baseline 初始配置');
 });
-it('shows only saved remaining failures and online Bad Cases inside the next-input card without writes',async()=>{
- location.hash='#verification?tab=monitoring';const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
- const before=JSON.stringify(optimization);
- await mount(<VerificationPage data={{workspace:{current_baseline_id:'baseline'},optimization,monitoring:{events:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
- const card=document.querySelector('.monitoring-next-inputs');
- expect(document.querySelectorAll('.monitoring-layout > .panel')).toHaveLength(2);
- expect(card?.textContent).toContain('问题怎样回流');
- expect(card?.textContent).toContain('关键证据重排后排第 7 位，Top-K 6 拿不到');
- expect(card?.textContent).toContain('关键证据重排后排第 24 位，Top-K 6 拿不到');
- expect([...card!.querySelectorAll('.ui-q')].map(n=>n.textContent)).toEqual(['Q06','Q27']);
- expect(document.querySelector('.monitoring-overview > .panel')?.textContent).toContain('暂无');
- expect(document.querySelectorAll('.feedback-next-inputs')).toHaveLength(1);
- expect(card?.querySelector('.feedback-next-inputs')?.textContent).toBe('这些问题会作为下一轮受控优化的输入，仍要重新走评测、回归和三道 Gate。');
- expect(fetcher).not.toHaveBeenCalled();expect(JSON.stringify(optimization)).toBe(before);
- await act(async()=>card!.querySelector<HTMLButtonElement>('button')!.click());
- expect(location.hash).toContain('tab=compare&q=Q06');
-});
-it('keeps missing evidence and mismatched Baseline results unknown while showing saved marked problems',async()=>{
+it('keeps saved marked problems separate from unmarked questions and old experiments',async()=>{
  location.hash='#verification?tab=monitoring';
  const events=[{id:'m',question:'保存的线上问题',answer:'保存回答',determinable:true,bad_case:true},{id:'unmarked',question:'待标注问题',bad_case:true}];
- await mount(<VerificationPage data={{workspace:{current_baseline_id:'other'},optimization,monitoring:{events}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
- const card=document.querySelector('.monitoring-next-inputs');
- expect(card?.textContent).toContain('未修好的题目未记录');
- expect(document.querySelector('.monitoring-overview > .panel')?.textContent).toContain('保存的线上问题');
- expect(document.querySelector('.monitoring-overview > .panel')?.textContent).not.toContain('待标注问题');
- expect(card?.querySelectorAll('.ui-q')).toHaveLength(0);
- await act(async()=>root.render(<VerificationPage data={{workspace:{current_baseline_id:'baseline'},optimization:{...optimization,result:{}},monitoring:{events}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>));
- expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('保存的证据位置不足，无法判断原因');
+ const before=JSON.stringify(optimization);
+ await mount(<VerificationPage data={{workspace:{current_baseline_id:'baseline'},optimization,monitoring:{events}}}/>);
+ expect(document.querySelector('.monitoring-issues')?.textContent).toContain('保存的线上问题');
+ expect(document.querySelector('.monitoring-issues')?.textContent).not.toContain('待标注问题');
+ expect(document.querySelector('.monitoring-next-inputs')).toBeNull();
+ expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');
+ expect(JSON.stringify(optimization)).toBe(before);
 });

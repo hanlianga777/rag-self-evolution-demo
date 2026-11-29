@@ -59,11 +59,13 @@ it('opens saved evidence as a rendered local page inside the original drawer', a
   const { DrawerShell } = await import('./components/Dialog');
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => root.render(<DrawerShell open onOpenChange={() => {}} title="保存的诊断">
-    <CaseAnswer text="关闭设备 [DOC-001-C-00185]" final={[{...final[0], document_id:'DOC-001', content_preview:'关闭设备。'}]} />
+    <CaseAnswer text="关闭设备 [DOC-001-C-00185]" final={[{...final[0], document_id:'DOC-001', content_preview:'关闭设备。\n\n| 部件 | 货号 | 备注 |\n| --- | --- | --- |\n| 电池组 | 3HAC044075-001 | |'}]} />
   </DrawerShell>));
   await act(async () => document.querySelector<HTMLButtonElement>('.answer-citation')!.click());
   const citation = document.querySelector('.drawer.is-stacked');
   expect(citation?.querySelector('img')?.getAttribute('src') ?? '').toContain('/api/source-page?');
   expect(citation?.textContent).toContain('关闭设备。');
+  expect([...citation!.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['部件', '货号']);
+  expect(citation?.querySelector('td[data-short-value]')?.textContent).toBe('电池组');
   expect(document.querySelectorAll('.drawer')).toHaveLength(2);
 });

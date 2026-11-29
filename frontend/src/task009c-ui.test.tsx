@@ -79,7 +79,7 @@ it('uses an honest empty monitoring state and never invents records', async () =
  await mount(<VerificationPage data={{ monitoring: { events: [], triggers: [] } }} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
  await act(async () => [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Monitoring')!.click());
  expect(document.querySelector('.feedback-empty')?.textContent).toContain('暂无线上问答记录');
- expect(document.querySelector('.monitoring-next-inputs')?.textContent).toContain('未修好的题目未记录');
+ expect(document.querySelector('.monitoring-marked .ui-body-muted')?.textContent).toBe('暂无');
  expect(document.querySelector('.monitoring-table')).toBeNull();
  expect((fetch as any).mock.calls.every(([, init]: any[]) => !init?.method || init.method === 'GET')).toBe(true);
 });

@@ -36,10 +36,13 @@ export function citationPlainText(text: string) {
 const shortValue = (text: string) => /^[^\r\n]{1,16}$/.test(text.trim()) || undefined;
 
 function richTable(header: string[], body: string[][], key: number, citation: boolean): ReactNode {
+  const columns = header.map((_, column) => column)
+    .filter(column => !citation || body.some(row => row[column]?.trim()));
+  if (!columns.length) return null;
   return <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">
-    <table className="rich-table"><thead><tr>{header.map((cell, index) => <th scope="col" key={index}>{inline(cell)}</th>)}</tr></thead>
-      <tbody>{body.map((row, index) => <tr key={index}>{row.map((cell, column) =>
-        <td key={column} data-short-value={citation ? shortValue(cell) : undefined}>{inline(cell)}</td>)}</tr>)}</tbody>
+    <table className="rich-table"><thead><tr>{columns.map(column => <th scope="col" key={column}>{inline(header[column])}</th>)}</tr></thead>
+      <tbody>{body.map((row, index) => <tr key={index}>{columns.map(column =>
+        <td key={column} data-short-value={citation ? shortValue(row[column]) : undefined}>{inline(row[column])}</td>)}</tr>)}</tbody>
     </table>
   </div>;
 }

@@ -19,15 +19,18 @@ it('structures a saved chat answer without changing its full audit copy or sourc
  const content='1. 正文中的依据：保留。\n2. 第二条。\n\n依据：操作说明的保存证据。';
  const message={id:'a',role:'assistant',createdAt:'2026-11-08T03:08:00Z',question:'存放问题',content,latencyMs:13433,evidence:[evidence(48,'a'),evidence(12,'b'),evidence(48,'c')]};
  localStorage.setItem(CONVERSATIONS_STORAGE_KEY,JSON.stringify([{id:'c',title:'历史会话',updatedAt:message.createdAt,messages:[{id:'u',role:'user',content:'存放问题',createdAt:message.createdAt},message]}]));
- await mount(<AssistantPage productionLabel="当前线上：Candidate D" badCases={[]} onOpenBadCase={()=>{}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
+ const openCitation = vi.fn();
+ await mount(<AssistantPage productionLabel="当前线上：Candidate D" badCases={[]} onOpenBadCase={()=>{}} onOpenCitation={openCitation} onOpenDocument={()=>{}}/>);
  await act(async()=>document.querySelector<HTMLButtonElement>('.conversation-item > button')!.click());
  expect(document.querySelector('.qa-version-status')).toBeNull();
  expect(document.querySelector('.message-label')?.textContent).toBe('AI 助手13.4 秒');
  expect(document.querySelector('.answer-text')?.textContent).toContain('正文中的依据：保留');
  expect(document.querySelector('.answer-text')?.textContent).toContain('操作说明的保存证据');
  expect(document.querySelector('.answer-text')?.textContent).toContain('依据：操作说明的保存证据');
- expect([...document.querySelectorAll('.chat-source-panel li')].map(n=>n.textContent)).toEqual(['[1]查看原文KIRA 操作说明 · 第 48 页','[2]查看原文KIRA 操作说明 · 第 12 页']);
- expect(document.querySelector('.message-sources [title]')).toBeNull();
+ expect(document.querySelector('.chat-source-panel')).toBeNull();
+ expect([...document.querySelectorAll('.chat-message .message-sources button')].map(n=>n.textContent)).toEqual(['[1] KIRA 操作说明 · 第 48 页','[2] KIRA 操作说明 · 第 12 页']);
+ await act(async()=>document.querySelector<HTMLButtonElement>('.message-sources button')!.click());
+ expect(openCitation).toHaveBeenCalledWith(expect.objectContaining({document:'卡赫_KIRA操作说明_中文版.pdf'}));
  expect(document.querySelector('.qa-answer-audit')).toBeNull();
  expect(document.querySelector('.qa-answer-actions .clue-button')?.classList.contains('primary')).toBe(true);
  expect(document.querySelector('.chat-header')?.textContent).not.toContain('历史会话');
@@ -40,16 +43,16 @@ it('combines saved feedback and local-only answers, counting linked answers once
  location.hash='#verification?tab=monitoring';const fetcher=vi.fn(async()=>new Response('{}'));vi.stubGlobal('fetch',fetcher);
  await mount(<VerificationPage data={{monitoring:{events},optimization:{candidates:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
  expect(document.querySelector('.tabs [aria-pressed=true]')?.textContent).toBe('Monitoring');
- expect([...document.querySelectorAll('.monitoring-stats strong')].map(n=>n.textContent)).toEqual(['2','2.0 秒','100%','1']);
+ expect([...document.querySelectorAll('.monitoring-stats strong')].map(n=>n.textContent)).toEqual(['1','2.0 秒','100%','1']);
  expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(2);
  expect([...document.querySelectorAll('.monitoring-table th')].map(n=>n.textContent)).toEqual(['时间','问题','耗时','引用数','标注状态','操作']);
- expect(document.querySelectorAll('.monitoring-assessment button')).toHaveLength(3);
+ expect([...document.querySelectorAll('.monitoring-table tbody td:last-child button')].map(button=>button.textContent)).toEqual(['查看','查看']);
  expect(document.querySelector('.monitoring-issues tbody')?.textContent).toContain('已有关联问题');
  expect(document.querySelector('.monitoring-issues tbody')?.textContent).not.toContain('仅本机问题');
- expect(document.body.textContent).toContain('仅本机保存');expect(document.querySelector('.feedback-loop')).toBeNull();expect(fetcher).not.toHaveBeenCalled();
+ expect(document.body.textContent).toContain('仅本机保存');expect(document.querySelectorAll('.monitoring-loop li')).toHaveLength(4);expect(fetcher).not.toHaveBeenCalled();
 });
 
-it('uses seven calendar days and counts only saved problem assessments', async () => {
+it('uses the saved Agent threshold and omits the daily chart', async () => {
  location.hash='#verification?tab=monitoring';
  const events = [
   {id:'one',created_at:new Date().toISOString(),question:'有问题',determinable:true,bad_case:true},
@@ -57,17 +60,17 @@ it('uses seven calendar days and counts only saved problem assessments', async (
   {id:'old',created_at:'2020-01-01T12:00:00Z',question:'过往问题',determinable:true,bad_case:true},
  ];
  await mount(<VerificationPage data={{monitoring:{events,agent_progress:{window:20,problem_count:2,threshold:4}}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
- const days = [...document.querySelectorAll('.monitoring-day')];
- expect(days).toHaveLength(7);
- expect(days.at(-1)?.getAttribute('aria-label')).toContain('2 条问答，1 条有问题');
+ expect(document.querySelector('.monitoring-chart')).toBeNull();
+ expect(document.querySelector('.monitoring-loop')?.textContent).toContain('2 条被标为有问题');
  expect(document.querySelector('.monitoring-agent')?.textContent).toContain('2 / 4');
  expect(document.querySelector<HTMLButtonElement>('.monitoring-agent .monitoring-start')?.disabled).toBe(true);
 });
 
-it('replaces the chart with an empty card when no online answers are saved', async () => {
+it('shows the empty marking state inside the loop and leaves untracked candidate lineage unknown', async () => {
  location.hash='#verification?tab=monitoring';
  await mount(<VerificationPage data={{monitoring:{events:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
- expect(document.querySelector('.monitoring-chart-empty')?.textContent).toBe('上线后的问答会在这里按天统计');
+ expect(document.querySelector('.monitoring-marked .ui-body-muted')?.textContent).toBe('暂无');
+ expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');
  expect(document.querySelector('.monitoring-bars')).toBeNull();
 });
 
@@ -80,7 +83,7 @@ it('assesses the exact saved live answer and reads its request version', async (
  location.hash = '#verification?tab=qa';
  await mount(<VerificationPage data={{workspace:{active_version:'production-now'},monitoring:{events:[event]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
  await act(async () => document.querySelector<HTMLButtonElement>('.conversation-item > button')!.click());
- expect(document.querySelector('.chat-source-version strong')?.textContent).toBe('production-at-request');
+ expect(document.querySelector('.message-label > span')?.getAttribute('title')).toBe('回答版本：production-at-request');
  expect([...document.querySelectorAll('.qa-assessment button')].map(node => node.textContent)).toEqual(['正确','有瑕疵','错误','应拒答却回答']);
  expect(fetcher).not.toHaveBeenCalled();
  await click('正确');

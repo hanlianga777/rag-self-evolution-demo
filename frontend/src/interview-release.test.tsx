@@ -51,6 +51,7 @@ it("keeps answer telemetry out of chat and preserves request metadata in the loc
   vi.stubGlobal("fetch", vi.fn(async () => streamResponse({ baseline: { answer: "实际完整回答", evidence: [], sources: [], version: "PROD-audit", config: { prompt_strategy: "Abstention" }, latency_ms: 130, input_tokens: 41, output_tokens: 12, source: { provider_id: "internal-provider", corpus_fingerprint: "internal-corpus" } }, model: "internal-model", mode: "live", latency_ms: 130 })));
   await render(<AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} productionVersion="PROD-audit" isReleased badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
   await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>(".chat-composer button")!.click());
   expect(document.querySelector(".message-list")?.textContent).toContain("实际完整回答");
   expect(document.querySelector(".message-list")?.textContent).toContain("0.1 秒");
   for (const hidden of ["internal-provider", "internal-corpus", "internal-model", "未采集", "TTFT", "Judge"]) expect(document.querySelector(".message-list")?.textContent).not.toContain(hidden);
@@ -62,7 +63,7 @@ it("keeps answer telemetry out of chat and preserves request metadata in the loc
 });
 
 it("orders verification tabs and reduces Monitoring to question, state, judgement and actions", async () => {
-  const monitoring = { events: [{ id: "MON-internal", question: "新问题", answer: "实际回答", determinable: false, source: { production_version_id: "PROD-source" }, metrics: { latency_ms: 33 } }], triggers: [] };
+  const monitoring = { events: [{ id: "MON-internal", question: "新问题", answer: "实际回答", determinable: false, source: { production_version_id: "PROD-source" }, metrics: { latency_ms: 33, retrieval_trace: { final: [] } } }], triggers: [] };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(monitoring))));
   await render(<VerificationPage data={{ monitoring }} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
   expect([...document.querySelectorAll(".tabs > button")].map(node => node.textContent)).toEqual(["Before/After", "实时问答", "Monitoring"]);
@@ -87,7 +88,7 @@ it("requires human judgement and confirmation before starting only the linked Mo
   await render(<VerificationPage data={{ workspace: { current_baseline_id: "B1" }, monitoring: monitoring(), optimization: { id: "EXP-prior", candidates: [{ id: "prior-A" }] } }} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
   await click("Monitoring");
   expect(posts).toHaveLength(0);
-  await click("Bad Case");
+  await click("查看");
   expect(posts).toHaveLength(0);
   await act(async()=>{const field=document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Bad Case 原因"]')!;Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(field,'引用依据不足');field.dispatchEvent(new Event('input',{bubbles:true}));});
   await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent==='保存 Bad Case 标注')!.click());

@@ -73,7 +73,7 @@ it('keeps a complete cached list visible during reentry and replaces it only on 
  act(()=>root.unmount());payload={...payload,rows:[{id:'new-version'}],data_version:'v2'};root=createRoot(node);await act(async()=>root.render(<List/>));expect(node.textContent).toBe('new-version');
 });
 
-it('paginates more than 200 version and feedback records locally after all backend pages load',async()=>{
+it('paginates versions and scrolls all feedback after backend pages load',async()=>{
  const {loadAppData}=await import('./api');const {VersionsPage}=await import('./pages/VersionsPage');const {VerificationPage}=await import('./pages/VerificationPage');
  const versions=Array.from({length:205},(_,i)=>({id:`V${i}`,status:i===0?'active':'archived',config:{}}));
  const events=Array.from({length:205},(_,i)=>({id:`E${i}`,question:`反馈${i}`}));
@@ -83,8 +83,8 @@ it('paginates more than 200 version and feedback records locally after all backe
  await act(async()=>new Promise(resolve=>setTimeout(resolve,200)));let count=fetcher.mock.calls.length;
  root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<VersionsPage data={release}/>));count=fetcher.mock.calls.length;expect(document.querySelectorAll('tbody tr')).toHaveLength(200);expect([...document.querySelectorAll('button')].some(b=>b.textContent?.includes('查看全部'))).toBe(false);
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('tbody tr')).toHaveLength(5);
- await act(async()=>root.render(<VerificationPage data={feedback} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>));await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Monitoring')!.click());expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(200);
- await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(5);expect(fetcher).toHaveBeenCalledTimes(count);
+ await act(async()=>root.render(<VerificationPage data={feedback} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>));await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Monitoring')!.click());expect(document.querySelectorAll('.monitoring-table tbody tr')).toHaveLength(205);
+ expect([...document.querySelectorAll('button')].some(b=>b.textContent==='下一页')).toBe(false);expect(fetcher).toHaveBeenCalledTimes(count);
 });
 
 it('keeps open page details on an unchanged read version and replaces them after a new version',async()=>{
@@ -151,14 +151,15 @@ it('keeps all documents in one scrolling table and filters on search',async()=>{
  const input=document.querySelector<HTMLInputElement>('[aria-label="搜索文档"]')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'文档-0.');input.dispatchEvent(new Event('input',{bubbles:true}));});expect(document.querySelectorAll('tbody tr')).toHaveLength(1);expect(document.querySelector('tbody .document-name')?.textContent).toBe('文档-0');expect(document.querySelector('tbody .document-name')?.getAttribute('title')).toBe('文档-0.pdf');
 });
 
-it('paginates the preloaded Before/After rail locally beyond 200 questions',async()=>{
+it('scrolls the preloaded Before/After rail locally beyond 200 questions',async()=>{
  const {SavedAnswerComparison}=await import('./components/SavedAnswerComparison');
  const rows=Array.from({length:205},(_,i)=>({question_id:`Q${i}`,question:`保存的问题${i}`,test_category:'positive'}));
  const fetcher=vi.fn(async(input:string)=>{const base=input.includes('/base/');return new Response(JSON.stringify(input.endsWith('/comparison-cases')?{id:base?'base':'after',status:'completed',dataset_version_id:'golden',judge:{evaluation_identity:'same'},cases:rows.map(row=>({...row,passed:!base}))}:{status:'completed',case:{...rows.find(row=>new URL(input).pathname.endsWith('/'+row.question_id)),passed:!base,model_answer:'保存的回答'}}));});vi.stubGlobal('fetch',fetcher);
  root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<SavedAnswerComparison data={{evaluation:{id:'base'},optimization:{recommendation:{recommended_candidate:'D'},candidates:[{id:'D',status:'evaluated',result:{evaluation_run_id:'after',total:205,evaluation_complete:true}}]}}} onOpenCitation={()=>{}}/>));
- expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(200);expect(fetcher).toHaveBeenCalledTimes(4);
- await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(5);expect(document.querySelector('.comparison-qhead')?.textContent).toContain('保存的问题200');expect(fetcher).toHaveBeenCalledTimes(6);
- await act(async()=>root.render(<SavedAnswerComparison questionId="Q201" data={{evaluation:{id:'base'},optimization:{recommendation:{recommended_candidate:'D'},candidates:[{id:'D',status:'evaluated',result:{evaluation_run_id:'after',total:205,evaluation_complete:true}}]}}} onOpenCitation={()=>{}}/>));expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(5);expect(document.querySelector('.comparison-qhead')?.textContent).toContain('保存的问题201');expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/comparison-cases'))).toHaveLength(2);
+ expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(205);expect(fetcher).toHaveBeenCalledTimes(4);
+ expect([...document.querySelectorAll('button')].some(b=>b.textContent==='下一页')).toBe(false);
+ await act(async()=>document.querySelectorAll<HTMLButtonElement>('.comparison-qlist button')[200].click());expect(document.querySelector('.comparison-qhead')?.textContent).toContain('保存的问题200');expect(fetcher).toHaveBeenCalledTimes(6);
+ await act(async()=>root.render(<SavedAnswerComparison questionId="Q201" data={{evaluation:{id:'base'},optimization:{recommendation:{recommended_candidate:'D'},candidates:[{id:'D',status:'evaluated',result:{evaluation_run_id:'after',total:205,evaluation_complete:true}}]}}} onOpenCitation={()=>{}}/>));expect(document.querySelectorAll('.comparison-qlist li')).toHaveLength(205);expect(document.querySelector('.comparison-qhead')?.textContent).toContain('保存的问题201');expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/comparison-cases'))).toHaveLength(2);
 });
 
 it('paginates regression cases locally and resets the page when severity changes',async()=>{

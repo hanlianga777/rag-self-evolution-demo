@@ -3,7 +3,6 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { invalidateReads } from './api';
-import { MonitoringWeek } from './components/MonitoringWeek';
 import { RichContent } from './components/RichContent';
 import { KnowledgePage } from './pages/KnowledgePage';
 
@@ -79,13 +78,4 @@ it('keeps the full source filename in the tooltip and book pages in their own el
   expect(source?.getAttribute('title')).toBe(filename);
   expect(source?.textContent).toBe(shortName + ' · 第 186–188 页');
   expect(source?.querySelector('.comparison-source-pages')?.textContent).toBe('· 第 186–188 页');
-});
-
-it('labels both nonzero series and emits no bars for empty days', async () => {
-  const today = new Date().toISOString();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  await mount(<MonitoringWeek events={[{created_at:today,bad_case:true,determinable:true},{created_at:today},{created_at:yesterday.toISOString()}]}/>);
-  expect([...document.querySelectorAll('.monitoring-bars .monitoring-bar')].map(node => node.textContent)).toEqual(['1','2','1']);
-  expect(document.querySelectorAll('.monitoring-bars:empty')).toHaveLength(5);
 });

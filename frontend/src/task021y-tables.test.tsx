@@ -54,13 +54,16 @@ it('opens a compact Golden row by clicking truncated text or pressing Enter whil
   expect(onDetail).toHaveBeenCalledWith(rows[0]);
 });
 
-it('opens feedback details when clicking the truncated question inside its action button', async () => {
+it('opens feedback details from the action beside the truncated question', async () => {
   const event = { id: 'feedback', question: '保存的完整反馈问题'.repeat(20), answer: '保存的回答' };
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(200);
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(20);
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ events: [event], triggers: [] }))));
   await mount(<VerificationPage data={{ monitoring: { events: [event] } }} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
   await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Monitoring')!.click());
-  await act(async () => (document.querySelector('.monitoring-table tbody button .ui-clamp,.monitoring-table tbody button .truncated-text') as HTMLElement).click());
+  expect(document.querySelector('.monitoring-table tbody td:nth-child(2) button')).toBeNull();
+  const action = document.querySelector<HTMLButtonElement>('.monitoring-table tbody button')!;
+  expect(action.textContent).toBe('查看');
+  await act(async () => action.click());
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('保存的回答');
 });
