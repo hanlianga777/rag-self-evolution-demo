@@ -180,9 +180,13 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
   bottom: 3px;
   border-radius: 7px;
   background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
 }
-.ui-segmented[data-indicator-hidden]::after { opacity: 0; }
+.ui-segmented[data-draft]::after {
+  box-sizing: border-box;
+  background: var(--ui-accent-tint);
+  border: var(--ui-selected-border);
+}
 .ui-segmented > button {
   position: relative;
   z-index: 1;
@@ -196,13 +200,14 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--ui-ink);
+  color: var(--ui-muted);
   white-space: nowrap;
   font: inherit;
   font-size: var(--ui-fs-meta);
 }
 .ui-segmented > button:focus-visible { outline-offset: -2px; }
 .ui-segmented > button:disabled { color: var(--ui-muted); cursor: default; }
+.ui-segmented > button[aria-checked="true"] { color: var(--ui-ink); font-weight: 600; }
 .ui-segment-marks { display: inline-flex; align-items: center; gap: 3px; }
 :is(.ui-pg-legend,.ui-segment-marks) .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-muted); flex: none; }
 :is(.ui-pg-legend,.ui-segment-marks) .dot.online { background: var(--ui-accent); }

@@ -66,7 +66,7 @@ it('links to published records once the recommended candidate has been released'
  const release=[...document.querySelectorAll('button')].find(b=>b.textContent==='查看发布记录')!;expect(release).toBeDefined();await act(async()=>release.click());expect(location.hash).toBe('#versions');
 });
 
-it('uses the online option as the emphasis and compares it with the frozen Baseline in the drawer', async () => {
+it('starts the draft at the online option, marks unsaved edits, and keeps the Baseline comparison', async () => {
  invalidatePipeline();
  const baseline = { query_rewrite: false, generation_thinking: 'off' };
  const online = { ...baseline, query_rewrite: true };
@@ -80,15 +80,21 @@ it('uses the online option as the emphasis and compares it with the frozen Basel
  const track = row.querySelector('[role="radiogroup"]')!;
  const select = async (label: string) => act(async () => [...row.querySelectorAll("button")].find(button => button.textContent === label)!.click());
  expect(row.querySelector('button.online')?.textContent).toBe('开启');
- expect(row.querySelector('button[aria-checked="true"] .dot.base')).not.toBeNull();
- expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
- await select('开启');
- expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
- await select('关闭');
+ expect(row.querySelector('button[aria-checked="true"] .dot.online')).not.toBeNull();
+ expect(row.querySelector('button[aria-checked="false"] .dot.base')).not.toBeNull();
+ expect(track.hasAttribute('data-indicator')).toBe(true);
  expect(track.hasAttribute('data-indicator-hidden')).toBe(false);
- expect(row.querySelector('button[aria-checked="true"]')?.textContent).toBe('关闭');
+ expect(track.hasAttribute('data-draft')).toBe(false);
+ expect(document.querySelector('.pipeline-draft-actions')).toBeNull();
  await select('开启');
- expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
+ expect(track.hasAttribute('data-draft')).toBe(false);
+ await select('关闭');
+ expect(track.hasAttribute('data-draft')).toBe(true);
+ expect(row.querySelector('button[aria-checked="true"]')?.textContent).toBe('关闭');
+ expect(document.querySelector('.pipeline-draft-chips')?.textContent).toContain('开启 → 关闭');
+ await select('开启');
+ expect(track.hasAttribute('data-draft')).toBe(false);
+ expect(document.querySelector('.pipeline-draft-actions')).toBeNull();
  expect(document.querySelector('[data-parameter="temperature"]')).toBeNull();
  await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === '参数说明')!.click());
  const table = document.querySelector('[role="dialog"] table')!;

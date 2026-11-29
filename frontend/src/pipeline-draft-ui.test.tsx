@@ -19,18 +19,40 @@ it("saves and reloads an isolated Config Draft, removes inactive Alpha and disca
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<SettingsPage data={{}} />));
   await act(async () => document.querySelector<HTMLButtonElement>('[data-parameter="query_rewrite"] button[aria-checked="false"]')!.click());
+  const rewrite = document.querySelector('[data-parameter="query_rewrite"] [role="radiogroup"]')!;
+  expect(rewrite.hasAttribute("data-draft")).toBe(true);
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[data-parameter="hybrid_search"] button')].find(button => button.textContent === "关闭")!.click());
   expect([...document.querySelectorAll<HTMLButtonElement>('[data-parameter="hybrid_alpha"] button')].every(button => button.disabled)).toBe(true);
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "保存草稿")!.click());
   expect(posts[0]).toEqual({ identity: pipeline.draft_identity, config: { query_rewrite: true, hybrid_search: false } });
   expect(pipeline.config).toEqual(config);
   expect(document.body.textContent).toContain("配置草稿已保存");
+  expect(rewrite.hasAttribute("data-draft")).toBe(false);
   await act(async () => root.unmount()); root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<SettingsPage data={{}} />));
   expect(document.querySelector('[data-parameter="query_rewrite"] button[aria-checked="true"]')?.textContent).toBe("开启");
+  expect(document.querySelector('[data-parameter="query_rewrite"] [role="radiogroup"]')?.hasAttribute("data-draft")).toBe(false);
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "放弃修改")!.click());
   expect(posts[1].config).toBeNull();
   expect(pipeline.baseline_config).toBeNull();
+});
+it("keeps inactive Alpha out of a draft started from an online config without Hybrid Search", async () => {
+  const online = { query_rewrite: false, hybrid_search: false };
+  const baseline = { ...online, hybrid_search: true, hybrid_alpha: 0.5 };
+  const pipeline = {
+    active_version: { config: online }, baseline_config: baseline, baseline_defaults: baseline,
+    search_space: { query_rewrite: { allowed: [true, false] }, hybrid_search: { allowed: [true, false] }, hybrid_alpha: { allowed: [0.5] } },
+  };
+  const posts: any[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === "POST") posts.push(JSON.parse(String(init.body)));
+    return new Response(JSON.stringify(pipeline));
+  }));
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () => root.render(<SettingsPage data={{}} />));
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-parameter="query_rewrite"] button[aria-checked="false"]')!.click());
+  await act(async () => [...document.querySelectorAll("button")].find(button => button.textContent === "保存草稿")!.click());
+  expect(posts[0].config).toEqual({ ...online, query_rewrite: true });
 });
 it("keeps the anomaly filter and removes the bulk rerun entry", async () => {
   const base = { stage: "candidate", review_status: "human_review_pending", probe_status: "probe_passed", qc_status: "qc_passed", test_category: "positive", evidence: [] };

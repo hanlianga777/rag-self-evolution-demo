@@ -14,23 +14,32 @@ import { Icon } from "../ui/icons";
 import { diffParams } from "../presentation/format";
 import { parameterLabel, parameterValue, parameterGroups, parameterDescriptions } from "../ui/settings/parameters";
 
+function startDraft(value: any, useSaved = true) {
+  const saved = useSaved && !value?.draft_stale && value?.config_draft?.config;
+  const baseline = value?.baseline_config || value?.baseline_defaults || value?.config;
+  const online = value?.active_version && (value.active_version.config || value.config);
+  const config = { ...value?.baseline_defaults, ...(saved || { ...baseline, ...online }) };
+  if (config.hybrid_search === false) delete config.hybrid_alpha;
+  return Object.fromEntries(Object.keys(value?.search_space || {}).filter(key => config[key] !== undefined).map(key => [key, config[key]]));
+}
+
 export function SettingsPage({ data }: { data: any }) {
   const identity = pipelineIdentity(data);
-  const startDraft = (value: any) => { const start = value?.draft_stale ? value.baseline_config || value.baseline_defaults || value.config : value?.config_draft?.config || value?.baseline_config || value?.baseline_defaults || value?.config; const merged = { ...value?.baseline_defaults, ...start }; return Object.fromEntries(Object.keys(value?.search_space || {}).filter(key => merged[key] !== undefined).map(key => [key, merged[key]])); };
   const [record, setRecord] = useState<any>(() => ({ identity, value: pipelineCached(identity) }));
   const pipeline = record.identity === identity ? record.value : pipelineCached(identity);
   const [draft, setDraft] = useState<Record<string, any>>(() => startDraft(pipeline));
-  const [edited, setEdited] = useState<Set<string>>(() => new Set());
   const [spaceOpen, setSpaceOpen] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  useEffect(() => { let cancelled = false; const cached = pipelineCached(identity); setRecord({ identity, value: cached }); setDraft(startDraft(cached)); setEdited(new Set()); void pipelineFetch(identity).then(value => { if (!cancelled && (!cached || cached.data_version !== value.data_version)) { setRecord({ identity, value }); setDraft(startDraft(value)); setEdited(new Set()); } }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); }); return () => { cancelled = true; }; }, [identity]);
+  useEffect(() => { let cancelled = false; const cached = pipelineCached(identity); setRecord({ identity, value: cached }); setDraft(startDraft(cached)); void pipelineFetch(identity).then(value => { if (!cancelled && (!cached || cached.data_version !== value.data_version)) { setRecord({ identity, value }); setDraft(startDraft(value)); } }).catch(reason => { if (!cancelled) setError(errorMessage(reason)); }); return () => { cancelled = true; }; }, [identity]);
   const baseline = pipeline?.baseline_config || {};
-  const base = pipeline?.baseline_config || (pipeline?.baseline_defaults || pipeline?.config || {});
+  const base = startDraft(pipeline, false);
+  const initialDraft = startDraft(pipeline);
   const contract = pipeline?.search_space || {};
   const active = pipeline?.active_version;
   const snapshot = active?.snapshot;
   const onlineConfig = active ? active.config || pipeline.config || {} : {};
   const onlineName = active?.provenance === "bootstrap" ? "Baseline" : snapshot?.candidate_id ? schemeName(null, snapshot.candidate_id, false) : null;
   const changed = Object.keys(contract).filter(key => draft[key] !== base[key]);
+  const edited = Object.keys(contract).filter(key => draft[key] !== initialDraft[key]);
   const groups: ParamGroup[] = Object.entries(parameterGroups).map(([name, keys]) => ({
     name,
     items: keys.filter(key => contract[key]).map(key => {
@@ -45,7 +54,7 @@ export function SettingsPage({ data }: { data: any }) {
           disabled: key === "top_k" && typeof draft.candidate_k === "number" && Number(value) > draft.candidate_k,
         })),
         value: draft[key], baseline: baseline[key], online: onlineConfig[key],
-        disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key), edited: edited.has(key),
+        disabled: busy || key === "hybrid_alpha" && !draft.hybrid_search, changed: changed.includes(key), edited: edited.includes(key),
       };
     }),
   })).filter(group => group.items.length);
@@ -69,20 +78,20 @@ export function SettingsPage({ data }: { data: any }) {
     ["Temperature", "pipeline", pipeline?.fixed_parameters?.temperature != null ? `${pipeline.fixed_parameters.temperature}，固定` : null],
   ] as const;
   const change = (key: string, value: any) => {
-    setEdited(previous => {
-      const next = new Set(previous).add(key);
-      if (key === "hybrid_search") next.delete("hybrid_alpha");
-      return next;
-    });
     setDraft(previous => {
+      if (previous[key] === value) return previous;
       const next = { ...previous, [key]: value };
-      if (key === "hybrid_search") { if (!value) delete next.hybrid_alpha; else next.hybrid_alpha = base.hybrid_alpha ?? contract.hybrid_alpha?.allowed[0]; }
+      if (key === "hybrid_search") {
+        if (!value) delete next.hybrid_alpha;
+        else next.hybrid_alpha = initialDraft.hybrid_alpha ?? base.hybrid_alpha ?? baseline.hybrid_alpha
+          ?? pipeline?.baseline_defaults?.hybrid_alpha ?? contract.hybrid_alpha?.allowed[0];
+      }
       return next;
     });
   };
   const save = async (discard = false) => {
     setBusy(true); setError("");
-    try { await postJson("/api/pipeline/draft", { config: discard ? null : draft, identity: pipeline.draft_identity }); invalidatePipeline(); const value = await pipelineFetch(identity); setRecord({ identity, value }); setDraft(startDraft(value)); setEdited(new Set()); }
+    try { await postJson("/api/pipeline/draft", { config: discard ? null : draft, identity: pipeline.draft_identity }); invalidatePipeline(); const value = await pipelineFetch(identity); setRecord({ identity, value }); setDraft(startDraft(value)); }
     catch (reason) { setError(errorMessage(reason)); } finally { setBusy(false); }
   };
   return <PageShell className="page settings-page" page="settings" actions={<button className="secondary" onClick={() => setSpaceOpen(true)}>参数说明</button>}>
@@ -101,10 +110,10 @@ export function SettingsPage({ data }: { data: any }) {
         online: active ? ["当前线上", onlineName].filter(Boolean).join(" · ") : undefined,
       }} /> : <Card variant="secondary">暂无可调参数记录。</Card>}
       {(changed.length > 0 || pipeline?.config_draft) && <div className="pipeline-draft-actions">
-        <span role="status">{changed.length} 项已修改{pipeline?.config_draft && !pipeline.draft_stale ? " · 配置草稿已保存" : ""}</span>
+        <span role="status">{changed.length} 项已修改{pipeline?.config_draft && !pipeline.draft_stale && !edited.length ? " · 配置草稿已保存" : ""}</span>
         <div className="pipeline-draft-chips">{diffParams(base, draft).filter(({key}) => changed.includes(key)).map(({key, before, after}) => <ParamChip key={key} label={parameterLabel(key)} from={parameterValue(key, before)} to={parameterValue(key, after)} />)}</div>
         <HoverCard content="保存后需运行新的 Baseline 才会成为评测基线。Candidate 使用独立实验配置。"><span tabIndex={0} aria-label="草稿生效说明">ⓘ</span></HoverCard>
-        <button className="secondary ui-btn-danger" disabled={busy} onClick={() => void save(true)}>放弃修改</button><button className="primary" disabled={busy || !changed.length} onClick={() => void save()}>保存草稿</button>
+        <button className="secondary ui-btn-danger" disabled={busy} onClick={() => void save(true)}>放弃修改</button><button className="primary" disabled={busy || !edited.length} onClick={() => void save()}>保存草稿</button>
       </div>}
     </Section>
 

@@ -35,7 +35,7 @@ export function ParamGrid({ groups, onChange, legend }: {
               {item.note && <HoverCard content={item.note}><span className="ui-pg-info" tabIndex={0} aria-label={`${item.label}说明`}><Icon name="info" size={13} /></span></HoverCard>}
             </div>
             <SegmentedControl label={`${item.label} 草稿取值`} selected={selected} options={options}
-              showIndicator={item.edited === true && options.some(option => option.key === selected && !option.online)}
+              draft={item.edited === true && options.some(option => option.key === selected && !option.online)}
               onChange={key => {
                 const option = item.options.find(value => JSON.stringify(value.value) === key);
                 if (option) onChange(item.key, option.value);
