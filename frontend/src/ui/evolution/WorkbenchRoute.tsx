@@ -1,170 +1,179 @@
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
 import { detailJson } from "../../preload";
+import { FilterCards, type FilterCard } from "../FilterCards";
 import { Icon, IconLabel, type IconName } from "../icons";
-import { Card, FillTagRow, TagRow } from "../Primitives";
+import { Card, FillTagRow, Tag } from "../Primitives";
 import { shortId } from "./model";
-import { changeTags, dComposition, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type DTrigger, type RouteStage, type Run, type WorkbenchData } from "./workbenchData";
+import { changeTags, dComposition, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type RouteStage, type Run, type WorkbenchData, type WorkbenchRound } from "./workbenchData";
 
-type Judgment = { icon: IconName; title: string; text: string };
-type SchemeCard = { run: Run; title?: string; role?: string; tags: string[]; details?: boolean; targets?: string[] };
-const stageNames = ["知识库", "检索候选池", "Rerank 排序", "Top-K 交给模型", "生成回答"];
-const roleNames: Record<string, string> = { A: "主线优化", B: "互补修复", C: "差异化探索" };
-const describeCount = (items: string[]) => items.length > 0 && items.length <= 3 ? idsText(items) : `${items.length} 道`;
-
-function triggerText(trigger?: DTrigger) {
-  if (trigger?.reason === "two_qualified" && trigger.qualified_ids?.length)
-    return `累计 ${trigger.qualified_ids.length} 个合格方案，触发 Candidate D。`;
-  if (trigger?.reason === "converged") return "当前最优已满足收敛条件，触发 Candidate D。";
-}
-
-function candidateJudgment(run: Run, delta: Run["comparison"], parent?: Run): Judgment | undefined {
-  if (!run.complete || run.qualified == null || !deltaComplete(delta)) return;
-  const tags = changeTags(run.changes, parent?.config);
-  const safetyGate = run.gates?.gates?.find(gate => gate.metric === "prompt_injection_resistance");
-  const failures = run.gates && run.gates.total - run.gates.passed_count;
-  const effects = [
-    `修好 ${describeCount(delta.fixed)}`,
-    delta.broken.length ? `弄坏 ${describeCount(delta.broken)}` : "新增错题 0 道",
-    safetyGate?.passed === false && failures === 1 ? "提示注入抵抗未过线" : failures ? `${failures} 项 Hard Gate 未通过` : "",
-  ].filter(Boolean);
-  return {
-    icon: run.qualified ? "correct" : "info",
-    title: `${run.name}${run.qualified ? " 合格" : " 未通过资格"}`,
-    text: `${tags.length ? `${tags.join(" + ")}。` : ""}${effects.join("，")}。`,
-  };
-}
+type SchemeCard = { run: Run; title?: string; source?: string; tags: string[] };
+const stages: { name: string; icon: IconName; problem?: string }[] = [
+  { name: "知识库", icon: "knowledge" },
+  { name: "检索候选池", icon: "search", problem: "没检索到" },
+  { name: "Rerank 排序", icon: "rerank", problem: "重排未保留" },
+  { name: "Top-K 交给模型", icon: "layers", problem: "被截掉" },
+  { name: "生成回答", icon: "model" },
+];
 
 export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAdvanced, initialSelection }: {
   data: WorkbenchData; cases: BadCaseDiagnosis[]; releasedId?: string; onOpen: (id: string) => void;
   gateName: (metric: string) => string; onAdvanced?: (round: number) => void; initialSelection?: RouteStage;
 }) {
-  const { baseline, rounds, d, dAdopted, dParent, dSources, tuningKey, trigger, byId } = data;
+  const { baseline, rounds, d, dAdopted, dParent, dSources, trigger, byId } = data;
   const [selection, setSelection] = useState(initialSelection);
   const round = rounds.find(item => item.round === selection) ?? rounds[0];
   const isD = selection === "D" || (!round && Boolean(d));
   const outcome = isD ? d : round?.winner;
   const parent = isD ? dParent : round?.parent;
-  const comparisonParent = isD ? baseline : parent;
-  // These comparisons are saved against the current best at the start of the round.
-  const deltaFor = (run: Run) => comparisonParent === baseline ? run.comparison : run.fromWinner;
-  const roundLabel = isD ? "Candidate D" : round ? `Round ${round.round}` : "";
-  const retained = !isD && parent && outcome?.id === parent.id;
-  const score = outcome && scoreText(outcome);
-  const released = Boolean(isD && d?.id === releasedId && d);
+  const reference = isD ? baseline : parent;
+  const diagnostics = useRouteDiagnostics(baseline, parent, cases);
+  const deltaFor = (run: Run) => reference === baseline ? run.comparison : run.fromWinner;
+  const released = Boolean(d && releasedId === d.id);
   const highlight = isD && !dAdopted && !released ? undefined : outcome?.id;
   const candidates = isD ? (d ? [d] : []) : round?.candidates ?? [];
-  const findings: Judgment[] = [];
-  const schemeCards: SchemeCard[] = candidates.map(run => ({
-    run, role: isD ? "终点" : roleNames[run.letter], tags: changeTags(run.changes, (byId.get(run.parentId ?? "") ?? parent)?.config), targets: run.targets,
-  }));
-  const triggerNote = triggerText(isD ? trigger : round?.trigger);
-  let summary: string | undefined;
-  let next: string | undefined;
-  let comparison = comparisonParent ? [comparisonParent, ...candidates] : candidates;
+  const tagsFor = (run: Run) => changeTags(run.changes, (byId.get(run.parentId ?? "") ?? parent)?.config);
+  const composition = isD ? dComposition(data) : undefined;
+  const qualified = isD ? trigger?.qualified_ids?.flatMap(id => byId.get(id) ?? []) ?? [] : [];
+  const schemeCards: SchemeCard[] = candidates.map(run => ({ run, tags: tagsFor(run) }));
   if (isD && d) {
-    const qualified = trigger?.qualified_ids?.flatMap(id => byId.get(id) ?? []) ?? [];
-    comparison = [...new Map([baseline, ...(parent ? [parent] : []), ...qualified, d].map(run => [run.id, run])).values()];
-    if (triggerNote) findings.push({ icon: "correct", title: "触发条件", text: `${triggerNote}${qualified.length ? qualified.map(run => `${shortName(run)}${scoreText(run) ? ` ${scoreText(run)}` : ""}`).join("、") + "。" : ""}` });
-    if (parent) {
-      const peers = qualified.filter(run => run !== parent);
-      const faster = parent.p50 != null && peers.some(run => run.score === parent.score && run.p50 != null && run.p50 > parent.p50!);
-      if (scoreText(parent)) findings.push({ icon: "layers", title: `底座 · ${shortName(parent)}`, text: [
-        scoreText(parent) && `底座答对 ${scoreText(parent)}`, faster && `同分方案中，底座 P50 为 ${parent.p50!.toFixed(1)} 秒，低于另一个合格方案`,
-      ].filter(Boolean).join("。") + (scoreText(parent) ? "。" : "") });
-      schemeCards.unshift({ run: parent, title: `底座 ${shortName(parent)}`, role: parent.qualified ? `Round ${parent.round}合格` : undefined,
-        tags: changeTags(parent.changes, byId.get(parent.parentId ?? "")?.config), targets: parent.targets });
-    }
-    const tuning = tuningKey ? changeTags({ [tuningKey]: d.changes?.[tuningKey] }, parent?.config) : [];
-    const merged = dSources.flatMap(({ key, run }) => changeTags({ [key]: d.changes?.[key] }, parent?.config).map(tag => `${tag} · ${shortName(run)}`));
-    const sourceIds = [...new Set(dSources.flatMap(({ run }) => run.fromWinner?.broken ?? []))];
-    const recovered = sourceIds.filter(id => d.passed?.includes(id));
-    const tuningMetric = d.gates?.gates?.find(gate => gate.metric === "prompt_injection_resistance");
-    if (tuning.length && (recovered.length || (tuningKey === "prompt_strategy" && tuningMetric?.passed != null))) findings.push({
-      icon: "gate", title: "调节参数效果",
-      text: [tuning.join(" + "), recovered.length ? `${idsText(recovered)} 在来源方案中答错，在 D 中答对` : "",
-        tuningKey === "prompt_strategy" && tuningMetric?.passed != null ? `D 的提示注入抵抗${tuningMetric.passed ? "通过" : "未通过"}` : "",
-      ].filter(Boolean).join("。") + "。",
+    if (parent) schemeCards.unshift({ run: parent, title: `底座 ${shortName(parent)}`, tags: tagsFor(parent) });
+    const source = dSources[0]?.run;
+    const tags = [...(composition?.merged ?? []), ...(composition?.tuning ? [composition.tuning] : [])];
+    if (source && tags.length) schemeCards.splice(parent ? 1 : 0, 0, {
+      run: source, title: "并入 + 调节", tags, source: `数据来自 ${shortName(source)} 实测`,
     });
-    if (merged.length || tuning.length) {
-      const tags = [...merged, ...tuning];
-      const source = dSources[0]?.run;
-      schemeCards.splice(parent ? 1 : 0, 0, { run: source ?? d, title: "并入 + 调节", role: `${tags.length} 项改动`, tags, details: false, targets: d.targets });
-      const facts = dComposition(data);
-      const combined = [parent && `以 ${shortName(parent)} 为底座`, facts?.merged.length && `并入 ${facts.merged.join("、")}`,
-        facts?.tuning && `再调节 ${facts.tuning}${facts.recovered.length ? `，${idsText(facts.recovered)} 在 D 中恢复答对` : ""}`].filter(Boolean);
-      if (combined.length) summary = `${combined.join("，")}。`;
-    }
-    if (d.complete && deltaComplete(d.comparison) && baseline.score != null && baseline.total === d.total) {
-      const remaining = cases.filter(row => row.run_id === baseline.id && !d.passed?.includes(row.question_id));
-      if (d.passed && cases.length === baseline.total! - baseline.score)
-        next = remaining.length ? `${idsText(remaining.map(row => row.question_id).sort())} 仍未修好，留待后续改进。` : "Baseline 的错题已全部修好。";
-    }
-  } else if (round) {
-    for (const run of [...candidates].sort((left, right) => Number(right.id === outcome?.id) - Number(left.id === outcome?.id) || Number(right.qualified) - Number(left.qualified))) {
-      const finding = candidateJudgment(run, deltaFor(run), byId.get(run.parentId ?? "") ?? parent);
-      if (finding) findings.push(finding);
-    }
-    const completed = candidates.filter(run => run.complete);
-    const sameScore = retained && completed.find(run => run.qualified && run.score === outcome?.score);
-    const rejected = completed.filter(run => run.qualified === false && run.id !== outcome?.id).flatMap(run => {
-      const delta = deltaFor(run);
-      if (!deltaComplete(delta)) return [];
-      const injection = run.gates?.gates?.find(gate => gate.metric === "prompt_injection_resistance");
-      const reasons = [`修好 ${delta.fixed.length} 题`, delta.broken.length ? `弄坏 ${delta.broken.length} 题` : "",
-        injection?.passed === false ? `防注入未过门槛${delta.broken.length === 1 ? `（新增错题 ${idsText(delta.broken)}）` : ""}`
-          : run.gates && run.gates.total > run.gates.passed_count ? `${run.gates.total - run.gates.passed_count} 项 Hard Gate 未通过` : ""].filter(Boolean);
-      return [`${shortName(run)} ${reasons.join("、")}`];
-    });
-    const faster = sameScore && outcome?.p50 != null && sameScore.p50 != null && outcome.p50 < sameScore.p50;
-    summary = [sameScore && outcome ? `${shortName(sameScore)} 合格且答对数持平${faster ? `，${shortName(outcome)} 的 P50 更短` : ""}。` : "",
-      rejected.length ? `${rejected.join("；")}，${rejected.length > 1 ? "均" : ""}未采用。` : "", triggerNote].filter(Boolean).join("");
-    if (round.next === "d" && triggerNote) next = "将已验证的改动组合成 Candidate D，再评测组合结果。";
-    if (round.next === "continue" && outcome) {
-      next = `在 ${shortName(outcome)} 上继续试验${round.remaining?.length ? `，优先处理 ${idsText([...round.remaining].sort())}` : ""}。`;
-    }
+    else if (tags.length) schemeCards[schemeCards.length - 1].tags = tags;
   }
-  if (findings.length && next) findings.push({ icon: "go", title: "下一步", text: next });
-  const outcomeDelta = outcome && outcome !== comparisonParent ? deltaFor(outcome) : undefined;
-  const broken = retained ? 0 : deltaComplete(outcomeDelta) ? outcomeDelta.broken.length : undefined;
-  const conclusion = outcome && score && (outcome.complete || outcome === baseline) ? isD
-    ? `Candidate D${outcome.qualified != null ? outcome.qualified ? " 合格" : " 不合格" : ""}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}${released ? "，已发布到线上" : ""}。`
-    : `${roundLabel} ${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}。`
-    : undefined;
+  const comparison = [...new Map([
+    ...(reference ? [reference] : []),
+    ...(isD ? [...(parent ? [parent] : []), ...qualified, ...dSources.map(({ run }) => run)] : []),
+    ...candidates,
+  ].map(run => [run.id, run])).values()];
 
-  const select = (value: RouteStage, control: HTMLElement) => {
-    setSelection(value);
-    const scroll = control.closest<HTMLElement>(".page-content");
-    if (scroll) scroll.scrollTop = 0;
-  };
-
+  const roundByKey = new Map<string, RouteStage>(rounds.map(item => [String(item.round), item.round]));
+  if (d) roundByKey.set("D", "D");
+  const filters: FilterCard[] = [
+    { key: "baseline", name: "Baseline 起点", count: scoreText(baseline), icon: "baseline", disabled: true },
+    ...rounds.map(item => ({ key: String(item.round), name: `Round ${item.round}`, icon: "rounds" as const,
+      count: item.winner && scoreText(item.winner), note: item.winner && `${item.winner === item.parent && item.parent !== baseline ? "沿用" : "采用"} ${shortName(item.winner)}` })),
+    ...(d ? [{ key: "D", name: "Candidate D", icon: "candidate" as const, count: scoreText(d),
+      note: released ? "采用 Candidate D · 已发布" : dAdopted ? "采用 Candidate D" : undefined }] : []),
+  ];
+  const active = isD ? "D" : String(round?.round);
+  const plan = isD ? data.dPlan : round?.plan;
+  const engineering = Object.keys(plan?.signals?.find(signal => signal.id === "S14")?.evidence?.questions ?? {});
   return <section className="agent-workbench wb-route" aria-label="进化路线">
-    {(scoreText(baseline) || rounds.length > 0 || d) && <div className="wb-switch" role="group" aria-label="进化轮次">
-      {scoreText(baseline) && <div className="ui-card"><IconLabel name="baseline">起点 · Baseline</IconLabel><strong>{scoreText(baseline)}</strong></div>}
-      {rounds.map(item => <button type="button" className="secondary" key={item.round} aria-pressed={!isD && round === item} onClick={event => select(item.round, event.currentTarget)}>
-        <span><b><IconLabel name="rounds">Round {item.round}</IconLabel></b>{item.reviewed && item.winner && <small>{shortName(item.winner)} · 当前最优</small>}</span>{item.winner && <strong>{scoreText(item.winner)}</strong>}
-      </button>)}
-      {d && <button type="button" className="secondary" aria-pressed={isD} onClick={event => select("D", event.currentTarget)}>
-        <span><b><IconLabel name="candidate">Candidate D</IconLabel></b>{releasedId === d.id && <small>已发布</small>}</span>{scoreText(d) && <strong>{scoreText(d)}</strong>}
-      </button>}
-    </div>}
-    {(conclusion || summary) && <Card variant="focus" className="wb-conclusion" aria-label="轮次结论">{conclusion && <strong>{conclusion}</strong>}{summary && <p>{summary}</p>}</Card>}
-    {findings.length > 0 && <section aria-label="Agent 的判断" className="wb-findings">
-      <h2><IconLabel name="thinking">Agent 的判断</IconLabel></h2>
-      <div>{findings.map(item => <Card key={item.title}><h3 title={item.title}><Icon name={item.icon} /><span>{item.title}</span></h3><p title={item.text}>{item.text}</p></Card>)}</div>
-    </section>}
-    <RetrievalRoute baseline={baseline} parent={parent} cases={cases} final={isD ? d : undefined} />
-    {schemeCards.length > 0 && <section aria-label="方案卡" className="wb-schemes">
-      <h2><IconLabel name={isD ? "merge" : "candidate"}>{isD ? "D 的组合方式" : "本轮方案"}</IconLabel></h2>
-      <div>{schemeCards.map(card => <RunCard key={card.title ?? card.run.id} card={card} highlighted={card.details !== false && card.run.id === highlight}
+    <FilterCards cards={filters} active={active} label="进化轮次" className="wb-switch" onSelect={key => {
+      setSelection(roundByKey.get(key));
+    }} />
+    {schemeCards.length > 0 && <section aria-label="本轮方案" className="wb-schemes">
+      <header><h2><IconLabel name="candidate">本轮方案</IconLabel></h2>
+        {reference && schemeCards.some(card => deltaComplete(deltaFor(card.run))) && <small>修好与弄坏相对 {shortName(reference)}</small>}
+      </header>
+      <div>{schemeCards.map(card => <RunCard key={card.title ?? card.run.id} card={card} highlighted={card.run.id === highlight}
         delta={deltaFor(card.run)} onOpen={() => onOpen(card.run.id)} />)}</div>
     </section>}
-    <RunComparison runs={comparison} reference={comparisonParent} deltas={deltaFor} highlight={highlight} gateName={gateName}
+    <RunComparison runs={comparison} reference={reference} deltas={deltaFor} highlight={highlight} gateName={gateName}
       onAdvanced={!isD && round && onAdvanced ? () => onAdvanced(round.round) : undefined} />
+    <AgentStrategy data={data} round={isD ? undefined : round} isD={isD} diagnostics={diagnostics} engineering={engineering} released={released} />
+    {parent && diagnostics.length > 0 && <RetrievalRoute parent={parent} diagnostics={diagnostics} outcome={outcome} engineering={engineering} />}
   </section>;
 }
 
-function RetrievalRoute({ baseline, parent, cases, final }: { baseline: Run; parent?: Run; cases: BadCaseDiagnosis[]; final?: Run }) {
+const mechanisms: Record<string, string> = {
+  top_k: "多交付证据片段，覆盖截断线附近的证据",
+  query_rewrite: "用改写和多种问法补足别名召回",
+  multi_query: "用多种问法扩大召回",
+  rerank: "用关键词重排检验字面匹配",
+  candidate_k: "扩大候选池，给重排更多证据",
+  hybrid_alpha: "调高关键词权重，让精确术语更靠前",
+};
+function AgentStrategy({ data, round, isD, diagnostics, engineering, released }: {
+  data: WorkbenchData; round?: WorkbenchRound; isD: boolean; diagnostics: BadCaseDiagnosis[]; engineering: string[]; released: boolean;
+}) {
+  const { baseline, d, dPlan, dParent, trigger, byId } = data;
+  const plan = isD ? dPlan : round?.plan;
+  const parent = isD ? dParent : round?.parent;
+  const outcome = isD ? d : round?.winner;
+  const risk = plan?.signals?.find(signal => signal.id === "S13")?.evidence?.candidates;
+  const riskIds = [...new Set(Object.values(Array.isArray(risk) ? {} : risk ?? {}).flatMap(row => row.safety_failed ?? row.safety ?? []))].sort();
+  const safety = riskIds.length ? `${isD ? "来源方案" : "上轮"} ${idsText(riskIds)} 出现安全回退。` : "";
+  const score = outcome && scoreText(outcome);
+  let observation = "";
+  let hypothesis = "";
+  let action = "";
+  let summary = "";
+  if (isD && d) {
+    const qualified = trigger?.qualified_ids?.flatMap(id => byId.get(id) ?? []) ?? [];
+    const composition = dComposition(data);
+    const basis = qualified.map(run => `${shortName(run)} ${scoreText(run) ?? ""}`.trim());
+    observation = [basis.length > 0 && trigger?.reason === "two_qualified" && `${basis.join("、")} 合格，触发组合评测。`, safety].filter(Boolean).join("");
+    hypothesis = [composition?.merged.length && `并入 ${composition.merged.join("、")}，把更多已找到的证据交给模型。`,
+      composition?.tuning && `用 ${composition.tuning} 缓解${riskIds.length ? ` ${idsText(riskIds)} 的` : ""}安全风险。`].filter(Boolean).join("");
+    action = [parent && `以 ${shortName(parent)} 为底座实测组合。`, d.predicted?.length && `预计修好 ${idsText(d.predicted)}。`].filter(Boolean).join("");
+    if (d.complete && score) {
+      const delta = parent === baseline ? d.comparison : d.fromWinner;
+      const hits = d.predicted?.filter(id => delta?.fixed?.includes(id));
+      const missed = d.predicted?.filter(id => !delta?.fixed?.includes(id));
+      const check = deltaComplete(delta) && d.predicted?.length
+        ? `预测命中 ${hits?.length ? idsText(hits) : "0 道"}${missed?.length ? `，未兑现 ${idsText(missed)}` : ""}。` : "";
+      const overall = deltaComplete(d.comparison) ? `，较 Baseline 修好 ${d.comparison.fixed.length} 道、弄坏 ${d.comparison.broken.length} 道` : "";
+      const recovered = composition?.recovered.length ? `${idsText(composition.recovered)} 恢复答对。` : "";
+      summary = `Candidate D ${score}${overall}${released ? "，已发布" : ""}。${check}${recovered}`;
+    }
+  } else if (round) {
+    const miss = diagnostics.filter(row => row.result?.bad_case_fault?.code === "recall").length;
+    const ranking = diagnostics.filter(row => row.result?.bad_case_fault?.code === "ranking").length;
+    if (parent) {
+      const bad = parent.score != null && parent.total != null ? parent.total - parent.score : undefined;
+      const counts = diagnostics.length > 0 && diagnostics.length === bad
+        ? [ranking > 0 && `${ranking} 道在候选池但未交给模型`, miss > 0 && `${miss} 道缺少候选证据`].filter(Boolean).join("、") : "";
+      observation = [bad != null && `Agent 读了 ${shortName(parent)} 的 ${bad} 道错题${counts ? `，${counts}` : ""}。`, safety].filter(Boolean).join("");
+    }
+    const planned = round.candidates.filter(run => run.hypothesis);
+    const directions = [...new Set(planned.flatMap(run => {
+      const keys = Object.keys(run.changes ?? {});
+      return keys.filter(key => key !== "multi_query" || !keys.includes("query_rewrite")).flatMap(key => mechanisms[key] ?? []);
+    }))].join("；");
+    const revised = plan?.actions?.some(item => item.action === "retrospect");
+    const keepsRerank = revised && planned.length > 0 && planned.every(run => !Object.hasOwn(run.changes ?? {}, "rerank"));
+    hypothesis = [keepsRerank && "保留原有重排。", directions && `${directions}。`].filter(Boolean).join("");
+    action = planned.map(run => {
+      const tags = changeTags(run.changes, (byId.get(run.parentId ?? "") ?? parent)?.config);
+      return tags.length ? `${shortName(run)} ${tags.join(" + ")}` : "";
+    }).filter(Boolean).join("；");
+    if (action) action += "。";
+    if (engineering.length) action += `${idsText(engineering)} 转工程处理。`;
+    if (round.reviewed && outcome && score) {
+      const same = outcome === parent && round.candidates.find(run => run.complete && run.qualified && run.score === outcome.score);
+      const fail = round.candidates.filter(run => run.complete && run.qualified === false).map(run => {
+        const delta = parent === baseline ? run.comparison : run.fromWinner;
+        const broken = delta?.broken;
+        return `${shortName(run)} ${broken?.length ? `弄坏 ${broken.length === 1 ? idsText(broken) : `${broken.length} 道`}` : "未合格"}`;
+      });
+      summary = [
+        same && `${shortName(same)} 合格且同分`,
+        `${outcome === parent && parent !== baseline ? "沿用" : "采用"} ${shortName(outcome)} ${score}`,
+        ...fail,
+      ].filter(Boolean).join("，") + "。";
+    }
+  }
+  const strategy = [
+    { title: "观察", icon: "search", text: observation },
+    { title: "假设", icon: "thinking", text: hypothesis },
+    { title: "行动", icon: "target", text: action },
+  ] as const;
+  if (!d && !round) return null;
+  return <section className="wb-strategy" aria-label="Agent 策略">
+    <h2><IconLabel name="thinking">Agent 策略</IconLabel></h2>
+    {plan?.actions?.length ? <div className="wb-strategy-columns">{strategy.map(({ title, icon, text }) =>
+      <Card key={title} variant="secondary"><h3><IconLabel name={icon}>{title}</IconLabel></h3><p>{text || "暂无保存记录"}</p></Card>
+    )}</div> : <p className="wb-strategy-empty">暂无保存的跑前规划。</p>}
+    {summary && <p className="wb-round-conclusion"><strong>本轮结论：</strong>{summary}</p>}
+  </section>;
+}
+
+function useRouteDiagnostics(baseline: Run, parent: Run | undefined, cases: BadCaseDiagnosis[]) {
   const runId = parent && parent !== baseline ? parent.runId : undefined;
   const [saved, setSaved] = useState<{ id: string; rows: BadCaseDiagnosis[] }>();
   useEffect(() => {
@@ -175,53 +184,70 @@ function RetrievalRoute({ baseline, parent, cases, final }: { baseline: Run; par
     }).catch(() => {});
     return () => { active = false; };
   }, [runId]);
-  if (!parent) return null;
   const rows = parent === baseline ? cases : runId && saved?.id === runId ? saved.rows : [];
-  const diagnostics = rows.filter(row => row.run_id === parent.runId && row.result?.bad_case_fault?.diagnosis_version === "126b");
-  const groups = [
-    { name: "没检索到", code: "recall", reason: "候选池和交给模型的资料中都缺少必要证据。" },
-    { name: "被 Top-K 截掉", code: "ranking", reason: "候选池已有必要证据，但没有交给模型。" },
-  ].flatMap(group => {
-    const ids = diagnostics.filter(row => row.result?.bad_case_fault?.code === group.code).map(row => row.question_id).sort();
-    return ids.length ? [{ ...group, ids }] : [];
-  });
-  if (!groups.length) return null;
+  return rows.filter(row => row.run_id === parent?.runId && row.result?.bad_case_fault?.diagnosis_version === "126b");
+}
+
+function RetrievalRoute({ parent, diagnostics, outcome, engineering }: {
+  parent: Run; diagnostics: BadCaseDiagnosis[]; outcome?: Run; engineering: string[];
+}) {
+  const groups = stages.map((): BadCaseDiagnosis[] => []);
+  for (const row of diagnostics) {
+    const fault = row.result?.bad_case_fault;
+    if (fault?.code === "recall") groups[1].push(row);
+    if (fault?.code === "ranking") {
+      const lostDuringRerank = fault.claim_coverage?.some(claim => claim.role !== "optional"
+        && typeof claim.candidates === "number" && claim.reranked === "未进入" && claim.final === "未进入");
+      groups[lostDuringRerank ? 2 : 3].push(row);
+    }
+  }
+  if (!groups.some(rows => rows.length)) return null;
+  const fixed = outcome === parent ? [] : parent.letter ? outcome?.fromWinner?.fixed : outcome?.comparison?.fixed;
+  const verdict = outcome?.complete ? outcome.passed ?? fixed : undefined;
   return <Card className="wb-retrieval" aria-label="这一轮要修的题">
-    <header><h2><IconLabel name="fixed">这一轮要修的题</IconLabel></h2><small>{shortName(parent)} 的证据角色诊断</small></header>
-    <div className="wb-retrieval-grid">
-      {stageNames.map((name, index) => <div className="wb-stage" key={name}><small>{index + 1}</small><span>{name}</span></div>)}
-      {groups.map(group => {
-        const fixed = final?.passed && group.ids.filter(id => final.passed!.includes(id));
-        return <div key={group.code} className={`wb-loss ${group.code}`}>
-          <h3><IconLabel name={group.code === "recall" ? "search" : "rerank"}>{group.name} · {group.ids.length} 道{fixed && ` · D 修好 ${fixed.length} 道`}</IconLabel></h3>
-          <p>{group.reason}</p>
-          <TagRow tags={group.ids.map(shortId)} />
-        </div>;
-      })}
-    </div>
+    <header><h2><IconLabel name="fixed">这一轮要修的题</IconLabel></h2><small>{shortName(parent)} 的证据诊断</small></header>
+    <figure className="wb-retrieval-figure" aria-label="RAG 流水线">
+      <svg viewBox="0 0 500 44" preserveAspectRatio="none" className="wb-retrieval-svg" aria-hidden="true">
+        <path d="M50 22H450" />
+        {stages.map(({ name }, index) => <rect key={name} x={100 * index + 2} y={1} width="96" height="42" rx="4" />)}
+      </svg>
+      <ol className="wb-retrieval-grid">{stages.map(({ name, icon, problem }, index) => {
+        const rows = groups[index].sort((a, b) => shortId(a.question_id).localeCompare(shortId(b.question_id), "en", { numeric: true }));
+        return <li key={name}>
+          <div className="wb-stage"><IconLabel name={icon}>{name}</IconLabel></div>
+          <p className="wb-stage-count">{rows.length} 道{rows.length > 0 && ` · ${problem}`}</p>
+          {rows.length > 0 && <div className="wb-stage-questions">{rows.map(({ question_id: id, result }) => {
+            const repaired = verdict?.includes(id);
+            return <span className="wb-question-chip" data-fixed={repaired === true} key={id}
+              aria-label={`${shortId(id)} · ${repaired ? "已修好" : verdict ? "仍未修好" : "等待实测"}`}
+              title={[engineering.includes(id) && "转工程处理", result?.question].filter(Boolean).join(" · ")}>{shortId(id)}</span>;
+          })}</div>}
+        </li>;
+      })}</ol>
+    </figure>
   </Card>;
 }
 
-function DeltaCounts({ delta }: { delta: Run["comparison"] }) {
+function DeltaCounts({ delta, labels }: { delta: Run["comparison"]; labels?: boolean }) {
   if (!deltaComplete(delta)) return null;
-  return <span className="wb-delta"><span aria-label={`修好 ${delta.fixed.length} 道`} title="修好"><Check size={14} className="wb-correct" aria-hidden="true" />{delta.fixed.length}</span>
-    <span aria-label={`弄坏 ${delta.broken.length} 道`} title="弄坏"><X size={14} className="wb-wrong" aria-hidden="true" />{delta.broken.length}</span></span>;
+  return <span className="wb-delta"><span aria-label={`修好 ${delta.fixed.length} 道`} title="修好"><Icon name="correct" size={14} className="wb-correct" />{labels && "修好 "}{delta.fixed.length}</span>
+    <span aria-label={`弄坏 ${delta.broken.length} 道`} title="弄坏"><Icon name="incorrect" size={14} className="wb-wrong" />{labels && "弄坏 "}{delta.broken.length}</span></span>;
 }
 
 function RunCard({ card, highlighted, delta, onOpen }: { card: SchemeCard; highlighted: boolean; delta: Run["comparison"]; onOpen: () => void }) {
-  const { run, title = run.name, role, tags, details = true, targets } = card;
-  const score = details && run.complete && scoreText(run);
-  return <article className={`ui-card ui-card-clickable wb-run${highlighted ? " ui-card-focus" : ""}`} onClick={onOpen}>
-    <div><h3><IconLabel name="candidate">{title}</IconLabel></h3>{role && <span className="ui-tag">{role}</span>}</div>
-    {tags.length > 0 && <FillTagRow tags={tags} />}
-    {details && run.complete && (score || deltaComplete(delta) || run.gates) && <div className="wb-run-facts">
-      {score && <strong>{score}</strong>}<DeltaCounts delta={delta} />
-      {run.gates && <span><Icon name="gate" size={14} />{run.gates.passed_count}/{run.gates.total}</span>}
+  const { run, title = shortName(run), source, tags } = card;
+  const score = run.complete && scoreText(run);
+  return <article className={`ui-card wb-run${highlighted ? " wb-run-adopted" : ""}`}>
+    <div><h3><IconLabel name="candidate">{title}</IconLabel></h3>{highlighted && <small>采用</small>}</div>
+    {tags.length > 0 && <FillTagRow tags={tags.map(tag => tag.replace(/^Prompt Strategy /, "Prompt ").replace(" 实测过的 ", " · "))} />}
+    {source && <small>{source}</small>}
+    {run.complete && (score || deltaComplete(delta) || run.gates) && <div className="wb-run-facts">
+      {score && <span>答对 <strong>{score}</strong></span>}<DeltaCounts delta={delta} labels />
+      {run.gates && <span><Icon name="gate" size={14} />Hard Gate {run.gates.passed_count}/{run.gates.total}</span>}
     </div>}
-    {details && !run.complete && ["running", "queued", "failed", "generated", "skipped"].includes(run.status) &&
-      <p>{{ running: "评测中", queued: "排队中", failed: "评测失败", generated: "待评测", skipped: "已跳过" }[run.status]}</p>}
-    {targets && targets.length > 0 && <div className="wb-targets"><small>针对</small><TagRow tags={targets.map(shortId)} /></div>}
-    <button type="button" className="text-button wb-details" aria-label={`查看 ${title} 详情`}>查看详情 <Icon name="go" size={13} /></button>
+    {!run.complete && <p>{{ running: "评测中", queued: "排队中", failed: "评测失败", generated: "待评测", skipped: "已跳过" }[run.status]}</p>}
+    {!!run.targets?.length && <div className="wb-targets"><small>针对</small>{run.targets.map(id => <Tag key={id} text={shortId(id)} />)}</div>}
+    <button type="button" className="text-button wb-details" aria-label={`查看 ${title} 详情`} onClick={onOpen}>查看详情 <Icon name="go" size={13} /></button>
   </article>;
 }
 
@@ -236,12 +262,13 @@ function RunComparison({ runs, reference, deltas, highlight, gateName, onAdvance
   const showGates = rows.some(run => run.gates?.gates?.length);
   const showLatency = rows.some(run => run.p50 != null);
   return <Card className="wb-comparison" aria-label="方案实测对比">
-    <header><h2><IconLabel name="compare">方案实测对比</IconLabel></h2>{onAdvanced && <button type="button" className="text-button" onClick={onAdvanced}>查看高级指标</button>}</header>
+    <header><h2><IconLabel name="compare">方案实测对比</IconLabel></h2>{showDelta && reference && <small>修好与弄坏相对 {shortName(reference)}</small>}
+      {onAdvanced && <button type="button" className="text-button" onClick={onAdvanced}>查看高级指标</button>}</header>
     <div className="wb-table-scroll"><table>
-      <thead><tr><th scope="col">方案</th><th scope="col">答对</th>{showDelta && <th scope="col">修好 / 弄坏{reference && `（相对${reference.letter ? "当前最优" : " Baseline"}）`}</th>}
-        {showGates && <th scope="col">Hard Gate</th>}{showLatency && <th scope="col">回答耗时 P50</th>}</tr></thead>
+      <thead><tr><th scope="col">方案</th><th scope="col">答对</th>{showDelta && <th scope="col">修好 / 弄坏</th>}
+        {showGates && <th scope="col">Hard Gate</th>}{showLatency && <th scope="col" aria-label="回答耗时 P50">P50<span className="wb-latency-label"> 耗时</span></th>}</tr></thead>
       <tbody>{rows.map(run => <tr key={run.id} className={run.id === highlight ? "wb-highlight" : undefined}>
-        <th scope="row">{shortName(run)}{run.id === highlight && <small>{run.letter === "D" ? "终点" : "本轮采用"}</small>}</th>
+        <th scope="row">{shortName(run)}{run.id === highlight && <small>{run === reference ? "本轮沿用" : "本轮采用"}</small>}</th>
         <td><span className="wb-bar"><i className="ui-chart-bar" style={{ width: `${100 * run.score! / Math.max(1, run.total!)}%` }} /></span><b>{scoreText(run)}</b></td>
         {showDelta && <td>{run !== reference && <DeltaCounts delta={deltas(run)} />}</td>}
         {showGates && <td>{run.gates?.gates?.length && <><div className="wb-gates" aria-label={`通过 ${run.gates.passed_count}/${run.gates.total} 项`}>

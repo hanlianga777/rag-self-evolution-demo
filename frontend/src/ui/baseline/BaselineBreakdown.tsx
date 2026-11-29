@@ -23,7 +23,7 @@ export function BaselineBreakdown({ categories, onOpen }: { categories: Category
         <h3>{category.label} <strong className="ui-num">{category.correct}/{category.total}</strong></h3>
         <div className="baseline-question-cells" style={{ "--question-columns": Math.min(10, Math.max(1, Math.ceil(category.total / 2))) } as CSSProperties}>
           {category.questions.map(item => <HoverCard key={item.id} content={<><strong>{item.label}</strong><p>{item.question}</p></>}>
-            <button type="button" className="baseline-question ui-num" data-verdict={item.verdict}
+            <button type="button" className="baseline-question ui-question-dot ui-num" data-verdict={item.verdict}
               aria-label={`${item.label} · ${item.verdict === "PASS" ? "答对" : "答错"} · ${item.question}`} onClick={() => onOpen(item.id)}>
               {item.verdict === "FAIL" ? item.label : null}
             </button>

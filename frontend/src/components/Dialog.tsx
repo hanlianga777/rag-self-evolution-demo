@@ -1,4 +1,4 @@
-import { FullTextContext, TagRow, type StatusKind } from "../ui/Primitives";
+import { FillTagRow, FullTextContext, TagRow, type StatusKind } from "../ui/Primitives";
 import { statusNames } from "../presentation/terms";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, X } from "lucide-react";
@@ -26,6 +26,7 @@ type DrawerShellProps = {
   origin?: string;
   identity?: { id?: string; category?: string; status?: StatusKind };
   headerTags?: string[];
+  configurationTags?: string[];
   headerBadge?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -35,7 +36,7 @@ type DrawerShellProps = {
   stack?: boolean;
 };
 
-export function DrawerShell({ open, onOpenChange, title, titleIcon, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey, stack = false }: DrawerShellProps) {
+export function DrawerShell({ open, onOpenChange, title, titleIcon, titleTooltip, children, origin, identity, headerTags, configurationTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey, stack = false }: DrawerShellProps) {
   const parent = useContext(DrawerContext);
   const stacked = stack && !!parent;
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
@@ -91,7 +92,7 @@ export function DrawerShell({ open, onOpenChange, title, titleIcon, titleTooltip
           onChangeCapture={() => { if (guardEdits && editDirty === undefined) setDirty(true); }}>
           <header className="drawer-head">
             <div className="drawer-heading">
-              {!headerTags && <nav aria-label="详情路径">
+              {!headerTags && !configurationTags && <nav aria-label="详情路径">
                 <button type="button" className="text-button drawer-back" onClick={() => changeOpen(false)}>
                   <ChevronLeft size={14} aria-hidden="true" />{backLabel}
                 </button>
@@ -100,6 +101,7 @@ export function DrawerShell({ open, onOpenChange, title, titleIcon, titleTooltip
               <Dialog.Description className="sr-only">详情内容，可按 Esc 关闭。</Dialog.Description>
               {identityParts.length > 0 && <TagRow className="drawer-identity" tags={identityParts} />}
               {headerTags && <TagRow className="drawer-identity" tags={headerTags} />}
+              {!!configurationTags?.length && <FillTagRow className="drawer-identity" tags={configurationTags} />}
             </div>
             {headerBadge}
             <Dialog.Close className="icon-button" aria-label="关闭"><X size={18} /></Dialog.Close>

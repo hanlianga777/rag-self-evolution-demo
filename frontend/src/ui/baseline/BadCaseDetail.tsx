@@ -1,5 +1,6 @@
 import { Icon, IconLabel } from "../icons";
 import { ClampText } from "../ClampText";
+import { TagRow } from "../Primitives";
 import { CaseAnswer, savedReferenceAnswer } from "../../components/CaseAnswer";
 import { businessVerdict } from "../../components/EvaluationDiagnosis";
 import { baselineFaultTitle, baselineQuestionSubtype, productQuestionLabel } from "../../components/ProductDiagnostics";
@@ -74,7 +75,7 @@ export function BadCaseDetail({ item, question, topK }: { item: Row; question: R
         {verdict && <Icon name={verdict === "PASS" ? "correct" : "incorrect"} className={verdict === "PASS" ? "gate-pass" : "gate-fail"}
           label={verdict === "PASS" ? "答对" : "答错"} />}
       </h3>
-      <div className="baseline-case-tags">{tags.map((tag, index) => <span key={index} className="ui-tag" title={tag}>{tag}</span>)}</div>
+      <TagRow className="baseline-case-tags" tags={tags} />
       <CaseAnswer text={item.question || question.question || "题目未记录"} />
     </section>
     <section className="baseline-card baseline-case-answer">

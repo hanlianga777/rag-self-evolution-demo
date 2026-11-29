@@ -8,7 +8,10 @@ export type GateResult = { metric: string; passed?: boolean; actual?: number; th
 export type BadCaseDiagnosis = {
   run_id: string;
   question_id: string;
-  result?: { question?: string; bad_case_fault?: { diagnosis_version?: string; code?: string } };
+  result?: { question?: string; bad_case_fault?: {
+    diagnosis_version?: string; code?: string;
+    claim_coverage?: { role?: string; candidates?: number | string; reranked?: number | string; final?: number | string }[];
+  } };
 };
 type Delta = { fixed?: string[]; broken?: string[] };
 export type Run = {
@@ -31,11 +34,19 @@ export type Run = {
   changes?: Record<string, unknown>;
   targets?: string[];
   predicted?: string[];
+  hypothesis?: string;
   status: string;
 };
 export type DTrigger = { reason?: string; qualified_ids?: string[] };
 export type RouteStage = number | "D";
 type RoundAnalysis = { boundaries?: Record<string, { reason?: string }>; actions?: { action: string; reason?: string }[] };
+type RoundPlan = {
+  actions?: RoundAnalysis["actions"];
+  signals?: { id: string; evidence?: {
+    questions?: Record<string, unknown>;
+    candidates?: Record<string, { safety?: string[]; safety_failed?: string[] }> | unknown[];
+  } }[];
+};
 export type WorkbenchRound = {
   round: number;
   candidates: Run[];
@@ -46,6 +57,7 @@ export type WorkbenchRound = {
   remaining?: string[];
   trigger?: DTrigger;
   analysis?: RoundAnalysis;
+  plan?: RoundPlan;
 };
 
 export const scoreText = (run: Run) => run.score == null || run.total == null ? undefined : `${run.score}/${run.total}`;
@@ -95,6 +107,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
       changes: row?.changes ?? reasoning?.changed_parameters ?? reasoning?.changes,
       targets: Array.isArray(targets) ? targets.filter((id: unknown) => typeof id === "string") : undefined,
       predicted: Array.isArray(reasoning?.predicted_fixed_question_ids) ? reasoning.predicted_fixed_question_ids.filter((id: unknown) => typeof id === "string") : undefined,
+      hypothesis: typeof reasoning?.hypothesis === "string" ? reasoning.hypothesis : undefined,
     };
   });
   const byId = new Map([baseline, ...runs].map(run => [run.id, run]));
@@ -110,7 +123,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
       winner: byId.get(winnerId) ?? (review && !winnerId ? baseline : undefined),
       reviewed: Boolean(review || winnerId),
       next: review?.next, remaining: review?.remaining_tools && typeof review.remaining_tools === "object" ? Object.keys(review.remaining_tools) : undefined,
-      trigger: review?.d_trigger, analysis: review,
+      trigger: review?.d_trigger, analysis: review, plan: strategy?.rounds?.[round]?.plan,
     };
   });
   const d = model.d ? byId.get(model.d.id) : undefined;
@@ -123,6 +136,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
   const tuningKey = reasoning?.tuning?.parameter;
   const dAdopted = d && (strategy?.final?.winner_id === d.id || entries.get(d.id)?.labels?.promoted === true);
   return { baseline, runs, rounds, byId, d, dAdopted, dParent, dSources, tuningKey: typeof tuningKey === "string" ? tuningKey : undefined,
+    dPlan: (d && strategy?.rounds?.[d.round]?.d) as RoundPlan | undefined,
     trigger: (reasoning?.d_trigger ?? rounds.find(round => round.round === d?.round)?.trigger) as DTrigger | undefined,
     budget: model.budget, ledger };
 }

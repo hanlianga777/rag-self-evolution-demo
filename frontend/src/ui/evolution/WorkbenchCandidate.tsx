@@ -1,6 +1,5 @@
 import { IconLabel } from "../icons";
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
 import { errorMessage } from "../../api";
 import { detailJson } from "../../preload";
 import { presentationText } from "../../display";
@@ -96,14 +95,15 @@ export function WorkbenchCandidate({ data, run, cases, released, onClose, onComp
     return unknown;
   };
   return <DrawerShell open onOpenChange={open => !open && onClose()} title={run.letter === "D" ? run.name : shortName(run)}
-    headerTags={tags} headerBadge={<span className={`wb-candidate-badge${run.complete && run.qualified ? " is-qualified" : ""}`}>{badge}{released && " · 已发布"}</span>}
+    titleIcon="candidate" configurationTags={tags.map(tag => tag.replace(/^Prompt Strategy /, "Prompt "))}
+    headerBadge={<span className={`wb-candidate-badge${run.complete && run.qualified ? " is-qualified" : ""}`}>{badge}{released && " · 已发布"}</span>}
     className="workbench-drawer wb-candidate-drawer">
     <div className="wb-candidate-body">
       <Card variant="focus" aria-label="方案结论"><dl className="wb-candidate-facts">
-        <div><dt>答对</dt><dd>{score && baseline.complete && baseline.score != null && baseline.total === run.total && <small>{baseline.score} → </small>}{score ?? "—"}</dd></div>
-        <div><dt>相对上一版{previous && ` · ${shortName(previous)}`}</dt><dd>{previousScore}</dd></div>
-        <div><dt>新增错题</dt><dd>{run.complete && deltaComplete(run.comparison) ? run.comparison.broken.length : "—"}</dd></div>
-        <div><dt>Hard Gate</dt><dd>{gateTotal ?? "—"}</dd></div>
+        <div><dt><IconLabel name="correct">答对</IconLabel></dt><dd>{score && baseline.complete && baseline.score != null && baseline.total === run.total && <small>{baseline.score} → </small>}{score ?? "—"}</dd></div>
+        <div><dt><IconLabel name="compare">相对 {previous ? shortName(previous) : "上一版"}</IconLabel></dt><dd>{previousScore}</dd></div>
+        <div><dt><IconLabel name="bad">新增错题</IconLabel></dt><dd>{run.complete && deltaComplete(run.comparison) ? run.comparison.broken.length : "—"}</dd></div>
+        <div><dt><IconLabel name="gate">Hard Gate</IconLabel></dt><dd>{gateTotal ?? "—"}</dd></div>
       </dl></Card>
       <Card><h3><IconLabel name="thinking">Agent 为什么这样做</IconLabel></h3><div className="wb-candidate-reasons">{reasons(data, run, changeTags(run.changes, parent?.config), parent, cases).map(([label, text]) =>
         <div key={label}><b>{label}</b><p>{text ?? unknown}</p></div>)}</div></Card>
@@ -169,16 +169,18 @@ function CandidateQuestions({ baseline, run, onCompare }: { baseline: Run; run: 
     {rows.length ? <>
       {complete && <div className="wb-question-groups">{[1, 3, 2].map(tone => {
         const ids = rows.filter(row => changeIndex(row) === tone).map(row => shortId(row.question_id));
-        return <section key={tone}><div><span>{changes[tone]}</span><strong>{ids.length}</strong></div>
-          {ids.length ? <div className="wb-question-tags" tabIndex={0} aria-label={`${changes[tone]}题号`}>
+        return <section key={tone}><div><IconLabel name={tone === 1 ? "fixed" : "bad"}>{changes[tone]}</IconLabel><strong>{ids.length}</strong></div>
+          {ids.length ? <div className="wb-question-tags" aria-label={`${changes[tone]}题号`}>
             {ids.map((id, index) => <Tag key={`${id}-${index}`} text={id} />)}</div> : <small>无</small>}</section>;
       })}</div>}
       <div className="wb-question-grid">{rows.map(row => {
         const tone = changeIndex(row);
         const id = shortId(row.question_id);
-        return <button key={row.question_id} type="button" data-tone={tone} aria-pressed={row === selected} aria-label={`${id} ${changes[tone]}`}
+        return <button key={row.question_id} type="button" className="ui-question-dot" data-tone={tone}
+          data-verdict={row.passed === true ? "PASS" : row.passed === false ? "FAIL" : undefined}
+          aria-pressed={row === selected} aria-label={`${id} ${changes[tone]}`}
           title={presentationText(row.question ?? id)} onClick={() => { setCompare({}); setSelection(row.question_id); }}>
-          {tone === 1 && <Check size={12} aria-hidden="true" />}{(tone === 2 || tone === 3) && <X size={12} aria-hidden="true" />}{id}</button>;
+          {tone !== 0 && id}</button>;
       })}</div>
       {selected && <div className="wb-question-selected">
         <b>{shortId(selected.question_id)}</b><span title={presentationText(selected.question ?? "")}>{presentationText(selected.question ?? "题干未采集")}</span>

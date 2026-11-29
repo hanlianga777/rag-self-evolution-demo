@@ -130,6 +130,25 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
 .ui-tag { display: inline-block; flex: none; min-width: 0; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--ui-page); color: var(--ui-ink); font-size: var(--ui-fs-meta); font-weight: 400; line-height: 22px; }
 .ui-tag[data-last] { flex-shrink: 1; }
 .ui-tag[data-overflow] { display: none; }
+button.ui-question-dot {
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-height:0;
+  aspect-ratio:1;
+  padding:0;
+  border:1.5px solid transparent;
+  border-radius:6px;
+  background:#E5E5EA;
+  color:var(--ui-accent);
+  font-size:clamp(9px, 1vw, 11px);
+  font-weight:600;
+  transition:box-shadow var(--ui-t-card) var(--ui-ease), translate var(--ui-t-card) var(--ui-ease);
+}
+button.ui-question-dot[data-verdict="FAIL"] { background:var(--ui-surface); border-color:var(--ui-accent); }
+button.ui-question-dot:is(:hover,:focus-visible) { box-shadow:var(--ui-shadow-2); translate:0 -1px; }
+button.ui-question-dot:focus-visible { outline:2px solid var(--ui-accent); outline-offset:2px; }
+
 .ui-result-icon { flex: none; color: var(--ui-muted); }
 .ui-result-icon.correct { color: var(--ui-green); }
 .ui-result-icon.incorrect { color: var(--ui-red); }

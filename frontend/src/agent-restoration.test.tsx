@@ -14,6 +14,7 @@ async function mount(value: any = data) { vi.stubGlobal("fetch", vi.fn(async () 
 async function click(label: string) { await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === label)!.click()); }
 
 it("renders the terminal workbench from structured facts and keeps saved rationale off-screen", async () => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
   const [a, b, c] = candidates.map(candidate => ({ ...candidate, status: "evaluated",
     result: { evaluation_complete: true, total: 50, bad_case_count: 5, qualification: { qualified: true } },
   }));
@@ -39,22 +40,29 @@ it("renders the terminal workbench from structured facts and keeps saved rationa
   await mount({ ...data, overview: { production: { provenance: "published", snapshot: { candidate_id: d.id } } },
     evaluation: { ...data.evaluation, result: { total: 50, bad_case_count: 8 } },
     optimization: { ...data.optimization, candidates: [a, b, c, d], recommendation: { recommended_candidate: d.id },
-      result: { decision_contract_version: "128a", strategy126c: { rounds: { 1: { review: { d_trigger: trigger, winner_id: a.id } } },
+      result: { decision_contract_version: "128a", strategy126c: { rounds: { 1: {
+        review: { d_trigger: trigger, winner_id: a.id },
+        d: { actions: [{ action: "mitigate", reason: "组合提案已保存" }] },
+      } },
         final: { winner_id: d.id, d_outcome: "promoted" } },
         optimization_cycle: { status: "completed", phase: "published" },
       },
     },
   });
   expect(document.querySelector(".wb-summary")?.textContent).toContain("42 → 47/50");
-  expect(document.querySelector(".wb-summary")?.textContent).toContain("0/12 次");
+  expect(document.querySelector(".wb-summary")?.textContent).toContain("实测方案1 轮 · 4 个");
   await click("进化路线");
   expect(document.querySelectorAll(".wb-switch > *")).toHaveLength(3);
+  expect(document.querySelector<HTMLButtonElement>(".ui-filter-cards button:first-child")?.disabled).toBe(true);
   expect(document.querySelectorAll(".wb-schemes article")).toHaveLength(3);
+  expect(document.querySelector('[aria-label="Agent 策略"]')?.textContent).toContain("暂无保存的跑前规划");
+  const headings = [...document.querySelectorAll(".wb-route h2")].map(node => node.textContent);
+  expect(headings).toEqual(["本轮方案", "方案实测对比", "Agent 策略"]);
   expect(document.querySelector(".wb-retrieval")).toBeNull();
   await act(async () => document.querySelector<HTMLButtonElement>(".wb-switch button:last-child")!.click());
   expect(document.querySelectorAll(".wb-schemes article")).toHaveLength(3);
   const text = document.querySelector(".wb-route")?.textContent;
-  for (const part of ["R1-A", "R1-B", "触发条件", "底座", "调节参数效果", "Q02", "已发布"])
+  for (const part of ["R1-A", "R1-B", "观察", "假设", "行动", "本轮结论", "Q02", "已发布"])
     expect(text).toContain(part);
   expect(text).not.toMatch(/S10|自由文本|保留主线送证据/);
   await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="查看 Candidate D 详情"]')!.click());

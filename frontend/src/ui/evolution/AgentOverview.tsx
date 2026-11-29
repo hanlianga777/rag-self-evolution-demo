@@ -3,6 +3,7 @@ import { pipelineValue } from "../../display";
 import { QualificationVersions } from "../../components/AgentStrategySummary";
 import { storyText, recommendationOf, recommendationReason } from "../../components/EvolutionStory";
 import { CountUp } from "../CountUp";
+import { HoverCard } from "../HoverCard";
 import { Icon, IconLabel, type IconName } from "../icons";
 import { Card, ResultIcon } from "../Primitives";
 import { AgentStats } from "../overview/OverviewSummary";
@@ -83,7 +84,11 @@ function RepairGroups({ data, chosen, ids, byQuestion }: { data: WorkbenchData; 
         <h3><IconLabel name="bad">仍未修好 · {remaining.length} 道</IconLabel></h3>
         <ul>{remaining.map(id => {
           const note = remainingAnalysis(data.rounds, id);
-          return <li key={id}><strong>{shortId(id)}</strong><span>{note || "复盘未记录"}</span></li>;
+          return <li key={id}><strong>{shortId(id)}</strong><div>
+            {note.original ? <HoverCard content={<p>{note.original}</p>}><span tabIndex={0}>{note.problem}</span></HoverCard>
+              : <span>复盘未记录</span>}
+            {note.direction && <span className="wb-open-next">下一步：{note.direction}</span>}
+          </div></li>;
         })}</ul>
       </Card>}
     </div>
@@ -92,7 +97,7 @@ function RepairGroups({ data, chosen, ids, byQuestion }: { data: WorkbenchData; 
 
 function remainingAnalysis(rounds: WorkbenchRound[], id: string) {
   const questionNumber = shortId(id).match(/^Q(\d+)$/)?.[1];
-  if (!questionNumber) return;
+  if (!questionNumber) return {};
   const reviews = [...rounds].reverse().map(round => round.analysis);
   const reason = reviews.find(review => review?.boundaries?.[id]?.reason)?.boundaries?.[id]?.reason;
   const savedNote = reviews.flatMap(review => review?.actions ?? [])
@@ -100,8 +105,11 @@ function remainingAnalysis(rounds: WorkbenchRound[], id: string) {
     .flatMap(action => action.reason!.split(/(?:CSV-|Q)(?=\d{1,3}(?:[：:]|\s|的))/))
     .find(part => new RegExp(`^${questionNumber}(?:[：:]|\\s|的).+建议`).test(part));
   const direction = savedNote?.split("建议").at(-1)?.split(/[。；]/)[0]?.split("，或").at(-1)?.replace(/，属.+$/, "").trim();
-  const problem = reason?.replace(/（DOC-[^）]+）/g, "").replace(/在候选第 \d+ 位，重排第/g, "排在重排第").replace(/在候选第 \d+ 位，重排记录里无此证据，/g, "在重排结果中缺失，").replace(/未进入 Final/g, "未交给模型").replace(/候选池和 Final 均缺少/g, "候选池没有找到");
-  return [problem, direction && `建议${direction}。`].filter(Boolean).join("");
+  const rank = reason?.match(/重排第\s*(\d+)\s*位/)?.[1];
+  const problem = rank ? `证据排第 ${rank} 位，没交给模型`
+    : reason?.includes("重排记录里无此证据") ? "重排未保留关键证据"
+    : reason?.includes("候选池和 Final 均缺少") ? "候选池没找到关键证据" : "查看保存的根因";
+  return { problem, direction, original: reason };
 }
 
 function OverviewRoute({ data, published, onRoute }: { data: WorkbenchData; published?: Run; onRoute: (stage: RouteStage) => void }) {
@@ -134,7 +142,7 @@ function OverviewRoute({ data, published, onRoute }: { data: WorkbenchData; publ
       })}
       {d?.complete && <li>{node("Candidate D", "candidate", sources.length > 0 && <span className="wb-route-composition">{sources.map((source, index) =>
         <span key={source}>{index > 0 && "+ "}{source}{index < sources.length - 1 ? " " : ""}</span>)}</span>, scoreText(d), "D")}</li>}
-      {published && <li>{node("已发布", "release", undefined, undefined, published.letter === "D" ? "D" : published.round)}</li>}
+      {published && <li>{node("已发布", "release", "线上运行 · 可回滚到 Baseline", undefined, published.letter === "D" ? "D" : published.round)}</li>}
     </ol>
   </section>;
 }
