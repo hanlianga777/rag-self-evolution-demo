@@ -1395,6 +1395,3 @@ button { border-radius:8px; }
 .versions-page .ui-rel-actions .text-button:hover:not(:disabled) { color:var(--ui-ink); }
 
 .drawer .generation-progress:empty { display: none; }
-
-.golden-source-list { display: flex; flex-wrap: wrap; gap: 4px; }
-.golden-source-list .ui-tag { height: auto; white-space: normal; overflow: visible; text-align: left; }

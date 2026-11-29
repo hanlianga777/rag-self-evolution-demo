@@ -3,7 +3,6 @@ import { usePageTab } from "../usePageTab";
 import { HoverCard } from "../ui/HoverCard";
 import { Icon, IconLabel } from "../ui/icons";
 import { GoldenPipeline } from "../components/GoldenPipeline";
-import { readableSourceName } from "../components/ComparisonAnswer";
 import { DataTable } from "../components/DataTable";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +12,7 @@ import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { displayText, presentationText, isMachineQualified, localShortTime } from "../display";
 import { useOperation } from "../operation";
 import { BusinessImportPanel, CurrentCoveragePreview } from "./BusinessImportPanel";
-import { FrozenQuestionDetails, goldenQuality, questionSources } from "./FrozenQuestionDetails";
+import { FrozenQuestionDetails, goldenQuality } from "./FrozenQuestionDetails";
 import { FrozenGoldenPaper, useFrozenPaper } from "./FrozenGoldenPaper";
 import { CandidateWorkspace } from "./CandidateWorkspace";
 import { PricePauseNotice } from "../components/RuntimeSettings";
@@ -292,7 +291,7 @@ export function GovernancePage({ data }: { data: any }) {
     actions={showingFrozenPaper && tab === "run" && exportRunId && <a className="secondary" href={apiUrl(`/api/governance/generation-runs/${encodeURIComponent(exportRunId)}/export?format=csv`)} download>导出考卷</a>}
     tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
 
-    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} baselineId={data.workspace?.current_baseline_id} />}
+    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} />}
     {frozenPaper.error && <p className="error-notice" role="alert">{frozenPaper.error} <button className="text-button" onClick={frozenPaper.retry}>重试</button></p>}
 
     {!showingFrozenPaper && <>
@@ -337,28 +336,11 @@ export function GovernancePage({ data }: { data: any }) {
         {([['markdown', 'Markdown'], ['csv', 'CSV'], ['json', '结构化文件']] as const).map(([format, label]) => historyExportable ? <a className="secondary ui-action-sm" key={format} href={apiUrl(`/api/governance/generation-runs/${historyRunId}/export?format=${format}`)} download>导出 {label}</a> : <HoverCard key={format} content={!historyRunId ? "没有关联的工作集，无法导出。" : "题目尚未齐全，无法导出。"}><span tabIndex={0}><button className="secondary ui-action-sm" disabled>导出 {label}</button></span></HoverCard>)}
 
       </div>}><div className="snapshot-version-preview">{(historyError || historyCandidates.error) ? <p role="alert">{historyError || historyCandidates.error}</p> : historyComplete ? <QuestionTable rows={historyDisplayRows} onDetail={row => { setHistoryOpen(false); void openPoolDetail(row); }} /> : <LoadingSkeleton label="正在读取选中版本" />}</div></Section>}
-      <Section title="历史 Candidate（未验证）"><section><h3 className="disclosure-heading">{historical.length} 道历史 {displayText("Candidate")}</h3><p className="muted">仅供追溯，不参与当前 Golden、Baseline 或发布判断。</p><QuestionTable rows={historical.length <= 200 ? historical : historical.slice(historyPage * 200, historyPage * 200 + 200)} onDetail={row => setSelectedId(row.id)} />{historical.length > 200 && <div className="history-pagination"><button className="secondary" disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>{historyPage + 1} / {Math.max(1, Math.ceil(historical.length / 200))}</span><button className="secondary" disabled={(historyPage + 1) * 200 >= historical.length} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}</section></Section>
+      <Section title="历史 Candidate（未验证）"><section><h3 className="disclosure-heading">{historical.length} 道历史 {displayText("Candidate")}</h3><p className="muted">仅供追溯。</p><QuestionTable rows={historical.length <= 200 ? historical : historical.slice(historyPage * 200, historyPage * 200 + 200)} onDetail={row => setSelectedId(row.id)} />{historical.length > 200 && <div className="history-pagination"><button className="secondary" disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>上一页</button><span>{historyPage + 1} / {Math.max(1, Math.ceil(historical.length / 200))}</span><button className="secondary" disabled={(historyPage + 1) * 200 >= historical.length} onClick={() => setHistoryPage(page => page + 1)}>下一页</button></div>}</section></Section>
     </div></DrawerShell>
     <DrawerShell guardEdits editDirty={candidateDirty} contentKey={candidateContentKey} open={!!selected} onOpenChange={open => { if (!open) { poolTicket.current++; setSelectedId(null); } }} title={frozen ? "冻结题详情" : "候选题审核"} identity={selected && {id: selected.slot, category: displayText(selected.test_category)}} className={`candidate-workspace${frozen ? " frozen-question-workspace" : ""}`}>{detailStatus ? <div className="drawer-body">{detailStatus.startsWith("正在读取") ? <LoadingSkeleton label={detailStatus} /> : <p role="alert">{detailStatus}</p>}</div> : frozen ? selected ? <FrozenQuestionDetails row={selected} showSource={new Set(current.map(row => row.raw?.source)).size > 1} busy={busy} onRun={questionAction} /> : null : <CandidateWorkspace key={candidateContentKey} row={selected} peers={current} revision={revisions.find(item => item.question_ids?.includes(selected?.id))} rerunSlot={qualityRerun?.slots?.[selected?.slot]} busy={busy} readOnly={partial || !currentIds.includes(selected?.id || "")} readOnlyReason={!currentIds.includes(selected?.id || "") ? "来源候选题只读；匹配 Profile 与 覆盖规划 题位 后创建待审核副本。" : undefined} onRun={questionAction} onReview={reviewAction} onRefresh={refreshAfterMutation} operation={operation} onDirtyChange={setCandidateDirty} />}</DrawerShell>
     <DrawerShell open={runErrorOpen} onOpenChange={setRunErrorOpen} title="题目处理情况"><div className="drawer-body"><Section title="哪些题未完成"><p>{errorSlot || '本次处理'} 尚未形成可供审核的题目，不能当作有效测试结果。</p></Section><Section title="卡在哪一步"><p>{stageName[qualityRerun?.slots?.[qualityRerun?.slot]?.failed_stage || qualityRerun?.stage || workRun?.artifacts?.hard_validation?.failed_stage || workRun?.status] || '处理阶段未核实'}尚未通过。</p></Section><Section title="接下来怎么做"><p>回到题目列表补齐失败题；已完成的题目继续保留。</p></Section></div></DrawerShell>
   </PageShell>;
-}
-
-const tableSourceNames: Record<string, string> = {
-  "KIRA B 50 操作说明": "KIRA 操作说明",
-  "B2 用户手册": "B2 用户手册",
-  "B2 电池与充电器使用说明": "B2 电池说明",
-  "B2 遥控器使用说明": "B2 遥控器说明",
-};
-const tableSources = (summary?: string) => summary?.split(/[；;]/).map(source => source.split(" · ").map(part => tableSourceNames[readableSourceName(part)] || readableSourceName(part)).join(" · ").replace(/第\s*(\d+(?:[–—−-]\d+)?)\s*页/g, "p$1"));
-
-function TableSourceList({ summary }: { summary: string }) {
-  const sources = tableSources(presentationText(summary))?.filter(source => source !== "保存记录缺少来源" && source !== "—");
-  if (!sources?.length) return <>—</>;
-  return <div className="golden-source-list">{sources.map((source, index) => {
-    const [name, ...location] = source.split(" · ");
-    return <span className="ui-tag" key={index}>{name}{location.length > 0 && <> <span className="comparison-source-pages">· {location.join(" · ")}</span></>}</span>;
-  })}</div>;
 }
 
 export function QuestionTable({ rows, onDetail, paging, resetKey, coveragePlan }: { rows: Candidate[]; onDetail: (row: Candidate) => void; paging?: any; resetKey?: string; coveragePlan?: any }) {
@@ -367,10 +349,9 @@ export function QuestionTable({ rows, onDetail, paging, resetKey, coveragePlan }
     {label:'主题簇',width:90,style:'muted',value:(row:Candidate)=>questionClassification(row, coveragePlan).topic},
     {label:'负向子类',width:86,style:'muted',value:(row:Candidate)=>questionClassification(row).negative},
     {label:'考查环节',width:86,style:'muted',value:(row:Candidate)=>questionClassification(row).stage},
-    {label:'出处',width:160,style:'muted',value:(row:Candidate)=><TableSourceList summary={row.source_summary || questionSources(row)} />},
     {label:'出题方式',width:76,style:'muted',value:(row:Candidate)=>row.raw?.generation_method || row.generation_method || '未记录'},
     {label:'Probe',width:65,style:'num',value:(row:Candidate)=>goldenQuality(row, 'probe')},
     {label:'QC',width:54,style:'num',value:(row:Candidate)=>goldenQuality(row, 'qc')},
   ];
-  return <ScrollablePagedTable className="review-table" resetKey={resetKey} loading={paging?.loading} hasMore={paging?.hasMore} onMore={paging?.loadMore}><DataTable><colgroup><col style={{width:60}}/><col style={{width:60}}/><col/>{optional.map(column=><col key={column.label} style={{width:column.width}}/>)}<col style={{width:32}}/></colgroup><thead><tr><th>题号</th><th>题型</th><th>问题</th>{optional.map(column=><th key={column.label} className={column.style}>{column.label}{qualityHelp(column.label)}</th>)}<th aria-label="打开详情"/></tr></thead><tbody>{rows.slice(0, paging?.visibleCount ?? rows.length).map(row => <tr key={row.id} tabIndex={0} role="button" aria-label={`${row.slot || "题目"} · ${presentationText(row.question || "")}`} {...hover(row.failed ? [] : [`/api/governance/questions/${row.id}`])} onClick={() => onDetail(row)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onDetail(row); } }}><td className="id">{row.slot || row.raw?.coverage_slot || "—"}</td><td className="muted">{({positive:"正向",ablation:"消融",negative:"负向"} as Record<string,string>)[row.test_category] || displayText(row.test_category || (row.failed ? "生成失败" : "类型未记录"))}</td><td><TruncatedText lines={1}>{presentationText(row.question || "")}</TruncatedText></td>{optional.map(column=><td key={column.label} className={column.style}>{column.label === "出处" ? <HoverCard content={row.source_summary || questionSources(row)}><span>{column.value(row) ?? "未记录"}</span></HoverCard> : <TruncatedText lines={1}>{column.value(row) ?? "未记录"}</TruncatedText>}</td>)}<td><span className="ui-row-go"><Icon name="go" size={15}/></span></td></tr>)}{!rows.length && !paging?.loading && !paging?.error && <tr><td colSpan={4+optional.length} className="empty-state">还没有符合筛选条件的题目。<p>题目完成生成与校验后会显示在这里。</p></td></tr>}</tbody></DataTable></ScrollablePagedTable>;
+  return <ScrollablePagedTable className="review-table" resetKey={resetKey} loading={paging?.loading} hasMore={paging?.hasMore} onMore={paging?.loadMore}><DataTable><colgroup><col style={{width:60}}/><col style={{width:60}}/><col/>{optional.map(column=><col key={column.label} style={{width:column.width}}/>)}<col style={{width:32}}/></colgroup><thead><tr><th>题号</th><th>题型</th><th>问题</th>{optional.map(column=><th key={column.label} className={column.style}>{column.label}{qualityHelp(column.label)}</th>)}<th aria-label="打开详情"/></tr></thead><tbody>{rows.slice(0, paging?.visibleCount ?? rows.length).map(row => <tr key={row.id} tabIndex={0} role="button" aria-label={`${row.slot || "题目"} · ${presentationText(row.question || "")}`} {...hover(row.failed ? [] : [`/api/governance/questions/${row.id}`])} onClick={() => onDetail(row)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onDetail(row); } }}><td className="id">{row.slot || row.raw?.coverage_slot || "—"}</td><td className="muted">{({positive:"正向",ablation:"消融",negative:"负向"} as Record<string,string>)[row.test_category] || displayText(row.test_category || (row.failed ? "生成失败" : "类型未记录"))}</td><td><TruncatedText lines={1}>{presentationText(row.question || "")}</TruncatedText></td>{optional.map(column=><td key={column.label} className={column.style}><TruncatedText lines={1}>{column.value(row) ?? "未记录"}</TruncatedText></td>)}<td><span className="ui-row-go"><Icon name="go" size={15}/></span></td></tr>)}{!rows.length && !paging?.loading && !paging?.error && <tr><td colSpan={4+optional.length} className="empty-state">还没有符合筛选条件的题目。<p>题目完成生成与校验后会显示在这里。</p></td></tr>}</tbody></DataTable></ScrollablePagedTable>;
 }

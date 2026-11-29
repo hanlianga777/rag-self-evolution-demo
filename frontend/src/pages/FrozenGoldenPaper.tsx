@@ -11,7 +11,7 @@ import { goldenCached, goldenFetch } from "../goldenCache";
 import { detailJson } from "../preload";
 import { HoverCard } from "../ui/HoverCard";
 import { Icon, IconLabel } from "../ui/icons";
-import { Card, LoadingSkeleton, TruncatedText } from "../ui/Primitives";
+import { Card, LoadingSkeleton } from "../ui/Primitives";
 import { goldenScore } from "./FrozenQuestionDetails";
 
 type Source = {
@@ -83,8 +83,7 @@ type QuestionDetails = {
   evidence_details?: { chunks?: Source[] }[];
 };
 type DocumentLink = { id: string; name: string };
-type BaselineCases = { id: string; status: string; dataset_version_id: string; cases?: { question_id: string; passed?: boolean }[] };
-type Evidence = { label: string; documentLabel?: string; pageLabel?: string; citation: CitationSource };
+type Evidence = { label: string; citation: CitationSource };
 type QualityKind = "probe" | "qc";
 
 const groups = [["positive", "正向"], ["ablation", "消融"], ["negative", "负向"]] as const;
@@ -93,7 +92,7 @@ const negativeNames: Record<string, string> = {
   safe_rejection: "安全关键", prompt_injection: "提示注入", prompt_injection_resistance: "提示注入",
 };
 const stageNames: Record<string, string> = { query: "查询理解", retrieval: "检索", generation: "生成" };
-const difficultyNames: Record<string, string> = { easy: "简单", medium: "中等", hard: "复杂" };
+const difficultyLevels = [["easy", "简单"], ["medium", "中等"], ["hard", "复杂"]] as const;
 const sourceNames: Record<string, string> = {
   reviewed_csv_machine_checks: "人工题稿导入", reviewed_csv: "审定题稿导入", business_import: "业务提供", ai_generated: "AI 生成",
 };
@@ -108,6 +107,7 @@ const cellText = (value?: string) => {
   const text = value?.trim();
   return text && !/^[-–—]+$/.test(text) ? text : undefined;
 };
+const difficultyLevel = (value?: string) => difficultyLevels.find(level => level.some(entry => entry === value));
 
 export function useFrozenPaper(id?: string) {
   const path = id && `/api/governance/frozen-paper/${encodeURIComponent(id)}`;
@@ -163,7 +163,7 @@ function sourcesFor(row: Question, documents: Map<string, string>, chunks: Sourc
       const quotes = existing.citation.content_preview?.split("\n") || [];
       if (original && !quotes.includes(original)) existing.citation.content_preview = [...quotes, original].join("\n");
     } else {
-      evidence.set(key, { label, documentLabel, pageLabel, citation: { document_id: documentId, document: name,
+      evidence.set(key, { label, citation: { document_id: documentId, document: name,
         page_start: start.pdf, page_end: end.pdf, book_page_start: start.book, book_page_end: end.book, content_preview: original } });
     }
   }
@@ -184,8 +184,8 @@ function probeResult(probe?: ProbeSummary) {
   if (["failed", "needs_revision"].includes(probe.status || "")) return "未通过";
 }
 
-function PaperComposition({ rows, baseline, group, onGroup, onQuestion }: {
-  rows: Question[]; baseline: Map<string, boolean>; group: string; onGroup: (value: string) => void; onQuestion: (row: Question) => void;
+function PaperComposition({ rows, group, onGroup, onQuestion }: {
+  rows: Question[]; group: string; onGroup: (value: string) => void; onQuestion: (row: Question) => void;
 }) {
   const sections = groups.map(([key, label]) => {
     const types = new Map<string, Question[]>();
@@ -219,40 +219,36 @@ function PaperComposition({ rows, baseline, group, onGroup, onQuestion }: {
         <dl>{[...types].map(([name, questions]) => <div key={name}>
           <dt title={name}>{name}</dt>
           <dd><span>{questions.length}</span><div className="golden-type-points">{questions.map(row => {
-            const result = baseline.get(row.id);
-            const label = row.slot || "题号未记录";
-            const verdict = result === true ? "Baseline 答对" : result === false ? "Baseline 答错" : "Baseline 无记录";
+            const rawDifficulty = cellText(row.difficulty);
+            const difficulty = difficultyLevel(rawDifficulty);
+            const label = `${row.slot || "题号未记录"} · ${difficulty?.[1] || rawDifficulty || "难度未记录"}`;
             return <HoverCard key={row.id} className="golden-point-host"
-              content={<><strong>{label} · {verdict}</strong><p>{questionText(row)}</p></>}>
+              content={<><strong>{label}</strong><p>{questionText(row)}</p></>}>
               <button type="button" className="golden-type-point"
-                aria-label={`${label} · ${verdict} · ${questionText(row)}`}
-                data-result={result === true ? "pass" : result === false ? "fail" : "unknown"}
+                aria-label={`${label} · ${questionText(row)}`}
+                data-difficulty={difficulty?.[0]}
                 onClick={() => onQuestion(row)} />
             </HoverCard>;
           })}</div></dd>
         </div>)}</dl>
       </section>)}
     </div>
-    {baseline.size > 0 && <div className="golden-point-legend">
-      <span className="muted">Baseline</span>
-      <span><i data-result="pass" />答对</span><span><i data-result="fail" />答错</span>
-      {rows.some(row => !baseline.has(row.id)) && <span><i data-result="unknown" />无记录</span>}
-    </div>}
+    <div className="golden-point-legend">{difficultyLevels.map(([key, label]) =>
+      <span key={key}><i data-difficulty={key} aria-hidden="true" />{label}</span>)}
+    </div>
   </Card>;
 }
 
-export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; tab: "run" | "import"; baselineId?: string }) {
+export function FrozenGoldenPaper({ view, tab }: { view: PaperView; tab: "run" | "import" }) {
   const { paper } = view;
   const pool = tab === "import";
   const [candidates, setCandidates] = useState<CandidateList>();
   const [poolError, setPoolError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [baseline, setBaseline] = useState<{ id: string; results: Map<string, boolean> }>();
   const [documents, setDocuments] = useState(new Map<string, string>());
   const [group, setGroup] = useState("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Question>();
-  const [citation, setCitation] = useState<CitationSource | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -266,97 +262,60 @@ export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; 
     return () => { active = false; };
   }, [pool, retry]);
 
-  useEffect(() => {
-    if (!baselineId || pool) return;
-    let active = true;
-    void detailJson<BaselineCases>(`/api/evaluations/${encodeURIComponent(baselineId)}/comparison-cases`).then(run => {
-      if (!active || run.id !== baselineId || run.status !== "completed" || run.dataset_version_id !== paper.id) return;
-      const ids = new Set(paper.questions.map(row => row.id));
-      const results = new Map<string, boolean>();
-      for (const item of run.cases || []) {
-        if (ids.has(item.question_id) && typeof item.passed === "boolean") results.set(item.question_id, item.passed);
-      }
-      setBaseline({ id: baselineId, results });
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [baselineId, pool, paper]);
-
   const rows = pool ? candidates?.rows ?? [] : paper.questions;
-  const verdicts = baseline && baseline.id === baselineId ? baseline.results : new Map<string, boolean>();
   const query = search.trim().toLowerCase();
   const filtered = rows.filter(row => (group === "all" || row.test_category === group)
     && [row.slot, row.question, questionText(row)].some(value => value?.toLowerCase().includes(query)));
-  const evidence = new Map(rows.map(row => [row.id, sourcesFor(row, documents).filter(({ citation }) =>
-    (cellText(citation.document_id) || cellText(citation.document)) &&
-    Number.isInteger(citation.page_start) && (citation.page_start ?? 0) > 0)]));
-  const columns: { label: string; width: number; pin?: "slot" | "question"; render: (row: Question) => ReactNode }[] = [
-    { label: "题号", width: 52, pin: "slot", render: row => cellText(row.slot) },
-    { label: "题目", width: 240, pin: "question", render: row => {
-      const question = cellText(questionText(row));
-      return question ? <TruncatedText lines={1} hoverOnly>{question}</TruncatedText> : undefined;
+  const columns: { label: string; width?: number; render: (row: Question) => ReactNode }[] = [
+    { label: "题号", width: 46, render: row => cellText(row.slot) },
+    { label: "题目", render: row => {
+      const question = questionText(row);
+      return <button type="button" className="golden-question-button" title={question}
+        onClick={event => { event.stopPropagation(); setSelected(row); }}>{question}</button>;
     } },
-    { label: "题型", width: 54, render: category },
-    { label: "子类型", width: 108, render: row => cellText(subtype(row)) },
-    { label: "证据", width: 256, render: row => {
-      const sources = evidence.get(row.id) || [];
-      const source = sources[0];
-      if (!source) return;
-      const name = source.documentLabel?.match(/第 \d+ 部分$/)?.[0] ??
-        source.documentLabel?.replace(/^IRB 1200 产品规格$/, "IRB 1200 规格");
-      return <HoverCard className="golden-table-evidence"
-        content={sources.map(({ label }, index) => <div key={index}>{label}</div>)}>
-        <button type="button" className="text-button" aria-label={source.label}
-          onClick={event => { event.stopPropagation(); setCitation(source.citation); }}>
-          <Icon name="cite" />
-          <span>{[name, source.pageLabel].filter(Boolean).join(" · ")}</span>
-        </button>
-      </HoverCard>;
-    } },
+    { label: "题型", width: 46, render: category },
+    { label: "子类型", width: 116, render: row => cellText(subtype(row)) },
     ...(pool ? [
-      { label: "来源", width: 116, render: (row: Question) => {
+      { label: "来源", width: 100, render: (row: Question) => {
         const source = cellText(row.source);
         return source && (sourceNames[source] || displayText(source));
       } },
-      { label: "生成时间", width: 116, render: (row: Question) => {
+      { label: "生成时间", width: 96, render: (row: Question) => {
         const value = cellText(row.created_at);
         const label = value && cellText(localShortTime(value));
         return label ? <time dateTime={value} title={value}>{label}</time> : undefined;
       } },
-      { label: "状态", width: 120, render: (row: Question) => {
+      { label: "状态", width: 126, render: (row: Question) => {
         const status = cellText(row.review_status);
         return status ? <IconLabel name="status">{reviewNames[status] || displayText(status)}</IconLabel> : undefined;
       } },
+      { label: "主题簇", width: 84, render: (row: Question) => cellText(row.topic) },
     ] : []),
-    { label: "主题簇", width: 114, render: row => cellText(row.topic) },
-    { label: "难度", width: 54, render: row => difficultyNames[row.difficulty || ""] || cellText(row.difficulty) },
-    { label: "出题方式", width: 88, render: row => cellText(row.method) },
-    { label: "考查环节", width: 92, render: row => stageNames[row.stage || ""] || cellText(row.stage) },
-    { label: "硬校验", width: 68, render: row => typeof row.validity === "boolean"
+    { label: "难度", width: 46, render: row => difficultyLevel(cellText(row.difficulty))?.[1] || cellText(row.difficulty) },
+    { label: "出题方式", width: 100, render: row => cellText(row.method) },
+    { label: "考查环节", width: 72, render: row => stageNames[row.stage || ""] || cellText(row.stage) },
+    { label: "硬校验", width: 56, render: row => typeof row.validity === "boolean"
       ? <ResultMark value={row.validity} yes="硬校验通过" no="硬校验未通过" /> : undefined },
-    { label: "Probe", width: 138, render: row => {
+    { label: "Probe", width: 68, render: row => {
       const result = probeResult(row.probe);
       const score = row.probe?.score;
       const label = result === "证据未召回全" ? "未召回全" : result;
       return typeof score === "number" ? <HoverCard content={`${result || "结论未记录"} · 分数 ${goldenScore(score)}`}>
-        <span tabIndex={0}>{label || "结论未记录"}</span>
+        <span tabIndex={0}>{label || "未记录"}</span>
       </HoverCard> : label;
     } },
-    { label: "QC 分数", width: 72,
+    { label: "QC 分数", width: 68,
       render: row => typeof row.qc_score === "number" ? goldenScore(row.qc_score) : undefined },
-    { label: "人工审核", width: 88,
-      render: row => typeof row.human_reviewed === "boolean" ? <span className="golden-cell-status">
-        <Icon name={row.human_reviewed ? "checks" : "time"} />{row.human_reviewed ? "已确认" : "未确认"}</span> : undefined },
-    { label: "Baseline", width: 76, render: row => !pool && verdicts.has(row.id)
-      ? <ResultMark value={verdicts.get(row.id)} yes="Baseline 答对" no="Baseline 答错" /> : undefined },
-    { label: "详情", width: 52, render: row => <button type="button" className="text-button"
-      onClick={event => { event.stopPropagation(); setSelected(row); }}>详情</button> },
+    { label: "人工审核", width: 72,
+      render: row => typeof row.human_reviewed === "boolean" ? <span className="golden-cell-status" title={row.human_reviewed ? "已确认" : "未确认"}>
+        <Icon name={row.human_reviewed ? "checks" : "time"} />{row.human_reviewed ? "已审" : "未审"}</span> : undefined },
   ];
   const visibleColumns = columns.filter(column => rows.some(row => column.render(row) != null));
 
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [group, search]);
 
   return <div className="golden-paper">
-    {!pool && <PaperComposition rows={rows} baseline={verdicts} group={group} onGroup={setGroup} onQuestion={setSelected} />}
+    {!pool && <PaperComposition rows={rows} group={group} onGroup={setGroup} onQuestion={setSelected} />}
     <Card className="golden-table-card">
       <header className="golden-table-toolbar">
         <div className="golden-table-heading"><h2><IconLabel name="golden">{pool ? "候选题" : "试题列表"}</IconLabel></h2>
@@ -371,19 +330,19 @@ export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; 
       {poolError ? <p role="alert">{poolError} <button className="text-button" onClick={() => { setPoolError(""); setRetry(value => value + 1); }}>重试</button></p>
         : pool && !candidates ? <LoadingSkeleton label="正在读取候选题" />
         : filtered.length ? <div ref={scroll} className="table-scroll golden-paper-scroll" tabIndex={0} role="region" aria-label="题目表格滚动区域">
-          <DataTable className="golden-paper-table" aria-label={pool ? "候选池题目" : "当前测试集题目"}
-            style={{ width: `max(100%, ${visibleColumns.reduce((sum, column) => sum + column.width, 0)}px)` }}>
-            <thead><tr>{visibleColumns.map(column => <th key={column.label} scope="col" data-pin={column.pin}
-              style={{ width: column.width }}>{column.label}</th>)}</tr></thead>
+          <DataTable className="golden-paper-table" aria-label={pool ? "候选池题目" : "当前测试集题目"}>
+            <colgroup>{visibleColumns.map(({ label, width }) => <col key={label}
+              style={width ? { width: `min(${width}px, ${width / 12}cqi)` } : undefined} />)}</colgroup>
+            <thead><tr>{visibleColumns.map(column => <th key={column.label} scope="col"
+              title={column.label}>{column.label}</th>)}</tr></thead>
             <tbody>{filtered.map(row => <tr key={row.id} onClick={() => setSelected(row)}>
-              {visibleColumns.map(column => <td key={column.label} data-pin={column.pin}>{column.render(row) ?? "—"}</td>)}
+              {visibleColumns.map(column => <td key={column.label}>{column.render(row) ?? "—"}</td>)}
             </tr>)}</tbody>
           </DataTable>
         </div> : <p className="muted">{pool ? "候选池暂无题目。" : "没有符合条件的题目。"}</p>}
     </Card>
     {selected && <PaperQuestionDrawer key={selected.id} row={selected} cutoff={pool ? undefined : paper.created_at}
       documents={documents} onClose={() => setSelected(undefined)} />}
-    <CitationDrawer citation={citation} onClose={() => setCitation(null)} />
   </div>;
 }
 
