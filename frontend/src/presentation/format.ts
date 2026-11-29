@@ -2,6 +2,10 @@ export function spaceHanNumbers(text: string): string {
   return text.replace(/(\p{Script=Han})(?=\d)|(\d)(?=\p{Script=Han})/gu, "$& ");
 }
 
+export function formatUncertainty(text: string): string {
+  return text.replaceAll("未知", "未确认");
+}
+
 const empty = {
   missing: "—",
   not_applicable: "—",

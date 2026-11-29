@@ -37,6 +37,11 @@ describe("getJson", () => {
     await expect(getJson("/api/missing", fetcher)).rejects.toThrow("Not found");
   });
 
+  it("formats uncertainty in errors shown to the user", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "历史组合请求结果未知，请先核对已保存记录" }), { status: 409 }));
+    await expect(getJson("/api/monitoring", fetcher)).rejects.toThrow("历史组合请求结果未确认，请先核对已保存记录");
+  });
+
   it("renders structured validation failures as readable messages", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: [{ loc: ["body", "question"], msg: "Question is required" }] }), { status: 422 }));
     await expect(getJson("/api/preview", fetcher)).rejects.toThrow("question: Question is required");

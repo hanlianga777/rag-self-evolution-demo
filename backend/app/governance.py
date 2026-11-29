@@ -4437,6 +4437,14 @@ class GovernanceStore:
             rows = connection.execute("SELECT * FROM monitoring_events ORDER BY created_at DESC").fetchall()
         return [{**dict(row), "bad_case": bool(row["bad_case"]), "determinable": bool(row["determinable"]), "metrics": _load(row["metrics_json"], None), "source": _load(row["source_json"], {})} for row in rows]
 
+    def monitoring_candidate_pool_count(self):
+        with self.connection() as connection:
+            return connection.execute("""
+                SELECT COUNT(*) FROM questions AS question
+                JOIN monitoring_events AS event ON event.id = json_extract(question.raw_json, '$.monitoring_event_id')
+                WHERE question.stage IN ('candidate', 'golden')
+            """).fetchone()[0]
+
     def assess_monitoring_event(self, event_id: str, *, bad_case: bool, severity: str, reason: str | None = None, label: str | None = None):
         if severity not in {"ordinary", "critical"}:
             raise ValueError("Unsupported monitoring severity")

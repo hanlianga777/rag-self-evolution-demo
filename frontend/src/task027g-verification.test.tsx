@@ -66,12 +66,20 @@ it('uses the saved Agent threshold and omits the daily chart', async () => {
  expect(document.querySelector<HTMLButtonElement>('.monitoring-agent .monitoring-start')?.disabled).toBe(true);
 });
 
-it('shows the empty marking state inside the loop and leaves untracked candidate lineage unknown', async () => {
+it('shows zero and explains when there are no saved questions from online feedback', async () => {
  location.hash='#verification?tab=monitoring';
  await mount(<VerificationPage data={{monitoring:{events:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);
  expect(document.querySelector('.monitoring-marked .ui-body-muted')?.textContent).toBe('暂无');
- expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');
+ expect(document.querySelector('.monitoring-pool strong')?.parentElement?.textContent).toBe('0 道');
+ expect(document.querySelector('.monitoring-pool .ui-body-muted')?.textContent).toBe('尚无线上问题回流');
  expect(document.querySelector('.monitoring-bars')).toBeNull();
+});
+
+it('shows the saved candidate count independently of human markings', async () => {
+ location.hash='#verification?tab=monitoring';
+ await mount(<VerificationPage data={{monitoring:{events:[],candidate_pool_count:2}}}/>);
+ expect(document.querySelector('.monitoring-pool strong')?.parentElement?.textContent).toBe('2 道');
+ expect(document.querySelector('.monitoring-pool .ui-body-muted')).toBeNull();
 });
 
 it('assesses the exact saved live answer and reads its request version', async () => {

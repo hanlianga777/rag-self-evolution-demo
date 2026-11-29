@@ -1,4 +1,5 @@
 import { StatusBadge, type StatusKind } from "../ui/Primitives";
+import { presentationText } from "../display";
 
 export type CompareRow = { label: string; values: (number | string | null)[]; better?: "higher" | "lower"; unit?: string; digits?: number; primary?: boolean };
 
@@ -12,7 +13,7 @@ export function CompareTable({ columns, rows, highlight = [] }: { columns: { nam
     return <tr key={row.label}>
       <th scope="row">{row.label}</th>
       {row.values.map((value, index) => {
-        const text = value === null || value === undefined ? "—" : typeof value === "number" ? `${row.digits != null ? row.unit === "%" ? Number(value.toFixed(row.digits)) : value.toFixed(row.digits) : value}${row.unit ?? ""}` : value;
+        const text = value === null || value === undefined ? "—" : typeof value === "number" ? `${row.digits != null ? row.unit === "%" ? Number(value.toFixed(row.digits)) : value.toFixed(row.digits) : value}${row.unit ?? ""}` : presentationText(value);
         const isBest = best !== null && nums[index] === best && known.filter(v => v === best).length < known.length;
         return <td key={index} className={`ui-num${highlight.includes(index) ? " hl" : ""}${isBest ? " best" : ""}`}>{text}</td>;
       })}

@@ -122,7 +122,7 @@ it('shows the saved unknown-charge reason when A cannot resume',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>new Response('{}')));
  const candidate={id:'a',status:'failed',config:{},reasoning:{candidate_label:'A'},resume_plan:{can_resume:false,reason:'需先对账：历史请求执行结果未知'}};
  await render(<EvolutionPage data={{evaluation,optimization:{id:'exp',candidates:[candidate]}}}/>);await click('进化路线');await click('继续 Sandbox');
- expect(document.querySelector('[role="alert"]')?.textContent).toContain('需先对账');
+ expect(document.querySelector('[role="alert"]')?.textContent).toContain('需先对账：历史请求执行结果未确认');
  expect(document.activeElement).toBe(document.querySelector('[role="alert"]'));
  expect(document.querySelector('[role="dialog"]')).toBeNull();
 });

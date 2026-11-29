@@ -1,5 +1,6 @@
 import type { AppData, Page } from "./types";
 import { preloadHistory } from "./listPreload";
+import { formatUncertainty } from "./presentation/format";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8010";
 
@@ -8,14 +9,14 @@ type Fetcher = typeof fetch;
 export function apiUrl(path: string): string { return `${API_BASE}${path}`; }
 
 export function requestError(detail: unknown, status: number): string {
-  if (typeof detail === "string") return detail;
-  if (detail && typeof detail === "object" && "message" in detail && typeof detail.message === "string") return detail.message;
-  if (Array.isArray(detail)) return detail.map(item => `${item.loc?.slice(1).join(".") || "输入"}: ${item.msg}`).join("；");
+  if (typeof detail === "string") return formatUncertainty(detail);
+  if (detail && typeof detail === "object" && "message" in detail && typeof detail.message === "string") return formatUncertainty(detail.message);
+  if (Array.isArray(detail)) return formatUncertainty(detail.map(item => `${item.loc?.slice(1).join(".") || "输入"}: ${item.msg}`).join("；"));
   return `请求失败（${status}），请重试`;
 }
 
 export function errorMessage(reason: unknown): string {
-  return reason instanceof Error ? reason.message : "请求失败，请重试";
+  return reason instanceof Error ? formatUncertainty(reason.message) : "请求失败，请重试";
 }
 
 const readCaches = new WeakMap<Fetcher, { pending: Map<string, Promise<any>>; values: Map<string, { value: any; at: number }>; token: { version?: string } }>();

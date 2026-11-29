@@ -40,6 +40,6 @@ it('keeps saved marked problems separate from unmarked questions and old experim
  expect(document.querySelector('.monitoring-issues')?.textContent).toContain('保存的线上问题');
  expect(document.querySelector('.monitoring-issues')?.textContent).not.toContain('待标注问题');
  expect(document.querySelector('.monitoring-next-inputs')).toBeNull();
- expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');
+ expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('0');
  expect(JSON.stringify(optimization)).toBe(before);
 });

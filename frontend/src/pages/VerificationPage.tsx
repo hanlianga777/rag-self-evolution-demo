@@ -134,6 +134,7 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
   const examples = !data.workspace?.requires_new_golden && !data.workspace?.requires_new_baseline && !data.workspace?.baseline_unavailable_reason && data.workspace?.current_baseline_id === exampleBaselineId ? frozenChatExamples(exampleSource, data.workspace?.current_golden_id) : [];
   const examplesLoading = !!exampleBaselineId && exampleBaseline?.status === "completed" && !exampleSource && exampleFailureId !== exampleBaselineId;
   const markedEvents = (onlineEvents || []).filter((event: any) => event.determinable && event.bad_case);
+  const candidatePoolCount = monitoring.candidate_pool_count ?? 0;
   const hasMarkedSeverity = markedEvents.some((event: any) => event.severity === "ordinary" || event.severity === "critical");
   const hasMarkedReason = markedEvents.some((event: any) => event.metrics?.human_assessment?.reason);
   const stats = [
@@ -155,9 +156,9 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
     </Section>
     <Section title={<IconLabel name="loop">线上问题闭环</IconLabel>}>
       <ol className="monitoring-loop">
-        <li><h3><IconLabel name="verify">线上问答</IconLabel></h3><p>{onlineEvents ? <><strong>{onlineEvents.length}</strong> 条</> : "未知"}</p></li>
+        <li><h3><IconLabel name="verify">线上问答</IconLabel></h3><p>{onlineEvents ? <><strong>{onlineEvents.length}</strong> 条</> : "记录未读取"}</p></li>
         <li className="monitoring-marked"><h3><IconLabel name="checks">人工标注</IconLabel></h3>
-          <p>{onlineEvents ? <><strong>{markedEvents.length}</strong> 条被标为有问题</> : "未知"}</p>
+          <p>{onlineEvents ? <><strong>{markedEvents.length}</strong> 条被标为有问题</> : "记录未读取"}</p>
           {onlineEvents && !markedEvents.length && <p className="ui-body-muted">暂无</p>}
         </li>
         <li className="monitoring-agent">
@@ -165,7 +166,7 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
         {progress ? <>
           <p className="monitoring-agent-progress">已累计 <strong>{progress.problem_count} / {progress.threshold}</strong></p>
           <p className="ui-body-muted">最近 {progress.window} 条已判定问答中，达到 {progress.threshold} 条问题或出现严重安全问题时，提醒人工启动。</p>
-        </> : <p>累计进度未知</p>}
+        </> : <p>尚无累计进度记录</p>}
         <div className="monitoring-triggers">{triggers.map((row: any) => <div key={row.id}>
           <div className="muted-prose"><TruncatedText lines={2}>{row.reason === "safety_critical_bad_case" ? "已记录严重安全问题" : /^recent_\d+_bad_cases>=\d+$/.test(row.reason || "") ? "已达到问题标注阈值" : narrativeText(row.reason || "原因未采集")}</TruncatedText></div>
           <Status value={row.status === "human_confirmed" ? "已人工确认" : row.status}/>
@@ -180,7 +181,10 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
           {canStartAgent ? "启动此上下文 Agent · Round 1" : "启动监控 Agent"}
         </button>
         </li>
-        <li className="monitoring-pool"><h3><IconLabel name="golden">进入考卷候选池</IconLabel></h3><p><strong>未知</strong></p><p className="ui-body-muted">候选题缺少线上反馈来源记录。</p></li>
+        <li className="monitoring-pool"><h3><IconLabel name="golden">进入考卷候选池</IconLabel></h3>
+          <p><strong>{candidatePoolCount}</strong> 道</p>
+          {candidatePoolCount === 0 && <p className="ui-body-muted">尚无线上问题回流</p>}
+        </li>
       </ol>
     </Section>
     {error && <p className="error-notice" role="alert">{error}</p>}

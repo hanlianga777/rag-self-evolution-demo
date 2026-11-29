@@ -174,12 +174,15 @@ function DocumentIndex({ detail, document, status }: { detail: Detail; document:
     ["重叠", config?.overlap_tokens ?? index?.chunk_overlap_tokens]] as const;
   const chunkSizes = sizes.filter(([, size]) => size != null).map(([name, size]) => `${name} ${size}`).join(" / ");
   const embedding = index?.embedding_model || config?.embedding_model;
+  const parser = config?.parser ? [config.parser, config.parser_mode].filter(Boolean).join(" ") : detail.parser || document.parser;
+  const chunkStrategy = chunkSizes || detail.chunk_strategy || document.chunk_strategy;
+  const vectorIndex = index?.dimension != null ? index.vector_index : undefined;
   return <Card className="document-index"><dl>
-    <dt>版面解析</dt><dd>{config?.parser ? [config.parser, config.parser_mode].filter(Boolean).join(" ") : detail.parser || document.parser || "未知"}</dd>
-    <dt>分块方式</dt><dd>{chunkSizes || detail.chunk_strategy || document.chunk_strategy || "未知"}</dd>
-    <dt>Embedding</dt><dd>{embedding || "未知"}{index?.dimension != null && ` · ${index.dimension} 维`}</dd>
-    <dt>向量索引</dt><dd>{index?.dimension != null && index.vector_index ? index.vector_index : "未知"}</dd>
+    <dt>版面解析</dt><dd>{displayText(parser || "未记录")}</dd>
+    <dt>分块方式</dt><dd>{displayText(chunkStrategy || "未记录")}</dd>
+    <dt>Embedding</dt><dd>{displayText(embedding || "未记录")}{index?.dimension != null && ` · ${index.dimension} 维`}</dd>
+    <dt>向量索引</dt><dd>{displayText(vectorIndex || "未记录")}</dd>
     <dt>关键词检索</dt><dd>BM25（检索时计算）</dd>
-    <dt>索引状态</dt><dd>{status ? <Status value={status} /> : "未知"}</dd>
+    <dt>索引状态</dt><dd>{status ? <Status value={status} /> : "未记录"}</dd>
   </dl></Card>;
 }

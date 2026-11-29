@@ -43,6 +43,21 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(monitoring['agent_progress'], {'window':20,'threshold':4,'problem_count':1})
         self.assertEqual(self.store.monitoring_events()[0]['metrics']['human_assessment']['label'], 'minor_issue')
 
+    def test_monitoring_counts_only_saved_candidate_lineage(self):
+        event = self.store.record_monitoring_event(question='线上问题', answer='回答', bad_case=False, severity='ordinary', determinable=False)
+        self.assertEqual(self.client.get('/api/monitoring').json()['candidate_pool_count'], 0)
+        with self.store.connection() as db:
+            db.executemany("""INSERT INTO questions (id,stage,legacy_question_type,test_category,review_status,probe_status,qc_status,question,evidence_json,raw_json,created_at,updated_at)
+                VALUES (?,?,'v1_mini','positive','pending','pending','pending','线上问题','[]',?,'now','now')""", [
+                ('linked', 'candidate', json.dumps({'monitoring_event_id': event['id']})),
+                ('same_text', 'candidate', '{}'),
+                ('orphan', 'candidate', '{"monitoring_event_id":"missing"}'),
+                ('superseded', 'superseded', json.dumps({'monitoring_event_id': event['id']})),
+            ])
+        monitoring = self.client.get('/api/monitoring?page=2&limit=1').json()
+        self.assertEqual(monitoring['events'], [])
+        self.assertEqual(monitoring['candidate_pool_count'], 1)
+
     def test_stream_delivers_generation_deltas_and_records_one_final_answer(self):
         def answer(question,*,on_token=None):
             on_token('甲');on_token('乙')

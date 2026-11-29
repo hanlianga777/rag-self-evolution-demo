@@ -41,5 +41,5 @@ it('compares a pending release against current Production rather than unrelated 
 it('shows the real feedback chain with a compact empty state and no pretend monitoring rows',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({events:[],triggers:[]}))));
  await mount(<VerificationPage data={{monitoring:{events:[],triggers:[]}}} onOpenCitation={()=>{}} onOpenDocument={()=>{}}/>);await click('Monitoring');
- expect(document.querySelectorAll('.monitoring-loop li')).toHaveLength(4);expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');expect(document.querySelector('.monitoring-table')).toBeNull();expect(document.querySelector('.feedback-empty')?.textContent).toContain('暂无线上问答记录');expect((fetch as any).mock.calls.every(([,init]:any)=>!init?.method || init.method==='GET')).toBe(true);
+ expect(document.querySelectorAll('.monitoring-loop li')).toHaveLength(4);expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('0');expect(document.querySelector('.monitoring-table')).toBeNull();expect(document.querySelector('.feedback-empty')?.textContent).toContain('暂无线上问答记录');expect((fetch as any).mock.calls.every(([,init]:any)=>!init?.method || init.method==='GET')).toBe(true);
 });

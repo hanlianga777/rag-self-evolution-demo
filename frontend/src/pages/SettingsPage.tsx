@@ -7,6 +7,7 @@ import { DrawerShell } from "../components/Dialog";
 import { searchSpaceHelp } from "../components/PipelineFields";
 import { DataTable } from "../components/DataTable";
 import { schemeName } from "../components/EvolutionStory";
+import { displayText } from "../display";
 
 import { ParamGrid, type ParamGroup } from "../ui/settings/ParamGrid";
 import { HoverCard } from "../ui/HoverCard";
@@ -98,9 +99,10 @@ export function SettingsPage({ data }: { data: any }) {
     {error && <p className="error-notice" role="alert">{error}</p>}
     {!pipeline && !error ? <LoadingSkeleton label="正在读取 Pipeline 配置" /> : <>
     <Section title="技术选型" action={<span className="muted">固定，不参与调参</span>}>
-      <dl className="frozen-facts">{facts.map(([name, icon, value]) => <div key={name}>
-        <dt><Icon name={icon} />{name}</dt><dd title={value || undefined}>{value || "未知"}</dd>
-      </div>)}</dl>
+      <dl className="frozen-facts">{facts.map(([name, icon, value]) => {
+        const text = value ? displayText(value) : "未记录";
+        return <div key={name}><dt><Icon name={icon} />{name}</dt><dd title={value ? text : undefined}>{text}</dd></div>;
+      })}</dl>
     </Section>
     <Section title="Agent 可调参数" action={<span className="muted">{parameterRows.length} 项</span>}>
       {!pipeline?.baseline_config && <p className="muted">新 Baseline 待评测，草稿从默认配置起步。</p>}

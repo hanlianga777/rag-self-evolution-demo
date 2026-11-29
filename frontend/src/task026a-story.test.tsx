@@ -47,7 +47,7 @@ it('shows the online monitoring loop without inferring pool entries from previou
  await mount(<VerificationPage data={{evaluation:{id:'base'},optimization:exp(),monitoring:{events:[]}}}/>);
  expect(document.querySelectorAll('.monitoring-loop li')).toHaveLength(4);
  expect(document.querySelector('.monitoring-stats')?.textContent).toContain('人工标注的 Bad Case0');
- expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('未知');
+ expect(document.querySelector('.monitoring-pool strong')?.textContent).toBe('0');
  expect(document.querySelector('.monitoring-next-inputs')).toBeNull();
  expect(document.querySelector('.feedback-empty')?.textContent).toBe('暂无线上问答记录。');
  expect((fetch as any).mock.calls.every(([,init]:any[])=>!init?.method||init.method==='GET')).toBe(true);

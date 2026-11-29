@@ -1919,7 +1919,9 @@ def monitoring(page: int = Query(1, ge=1), limit: int = Query(50, ge=1, le=50)):
     event_ids={e['id'] for e in events};triggers={}
     for trigger in store.optimization_triggers():
         if trigger['event_id'] in event_ids:triggers.setdefault(trigger['event_id'],trigger)
-    return {"events": events, "triggers": list(triggers.values()), "agent_progress": monitoring_agent_progress(all_events), "recommendation": {"status": "needs_human_review" if confirmed else "insufficient_signal", "event_ids": [e['id'] for e in confirmed], "reason": "已有人工判定QA失败，建议核对影响与兼容回滚范围；不自动回滚" if confirmed else "已有QA信号不足以建议回滚；不产生额外监测或Judge调用"}, **store.current_baseline_identity()}
+    return {"events": events, "triggers": list(triggers.values()), "agent_progress": monitoring_agent_progress(all_events),
+            "candidate_pool_count": store.monitoring_candidate_pool_count(),
+            "recommendation": {"status": "needs_human_review" if confirmed else "insufficient_signal", "event_ids": [e['id'] for e in confirmed], "reason": "已有人工判定QA失败，建议核对影响与兼容回滚范围；不自动回滚" if confirmed else "已有QA信号不足以建议回滚；不产生额外监测或Judge调用"}, **store.current_baseline_identity()}
 
 
 @app.post("/api/monitoring/events", status_code=201, dependencies=[Depends(require_trusted_origin)])

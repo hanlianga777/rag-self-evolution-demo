@@ -14,7 +14,7 @@ export function GateBar({ gate, before }: { gate: GateResult; before?: GateResul
   const { metric, actual, threshold, operator } = gate;
   const speed = metric.startsWith("latency_");
   const name = speed ? metric.includes("p50") ? "P50" : "P99" : gateNames[metric] ?? metric;
-  const limit = numeric(threshold) ? `${operator === "<=" ? "≤" : operator === ">=" ? "≥" : ""}${gateValueText(threshold, metric)}` : "未知";
+  const limit = numeric(threshold) ? `${operator === "<=" ? "≤" : operator === ">=" ? "≥" : ""}${gateValueText(threshold, metric)}` : "未记录";
   const maximum = speed ? Math.max(actual ?? 0, (threshold ?? 0) * 1.2, 1) : 100;
   const position = (value: number) => `${Math.max(0, Math.min(100, value / maximum * 100))}%`;
   const text = gateValueText(actual, metric);
