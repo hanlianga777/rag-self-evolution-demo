@@ -43,10 +43,10 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
  const rootFaults=useRootCauses || rows.some(row=>caseData(row).bad_case_fault);
  const cases=businessDiagnosisRows(rows).filter(row=>rootFaults || !['延迟','性能问题'].includes(caseData(row).diagnostic_view?.diagnosis_category));
  const layerDefinitions: (Pick<LayerCard, 'key' | 'name' | 'icon'> & {labels:string[]})[] = [
-  {key:'retrieval',name:'检索层',labels:['检索层问题','检索失败','检索噪声'],icon:'layers' as const},
-  {key:'generation',name:'生成层',labels:['生成层问题','回答问题','过度拒答'],icon:'verify' as const},
+  {key:'retrieval',name:'检索层',labels:['检索层问题','检索失败','检索噪声'],icon:'search' as const},
+  {key:'generation',name:'生成层',labels:['生成层问题','回答问题','过度拒答'],icon:'model' as const},
   {key:'safety',name:'安全边界',labels:['安全边界问题','安全边界'],icon:'gate' as const},
-  {key:'performance',name:'性能',labels:[],icon:'time' as const},
+  {key:'performance',name:'性能',labels:[],icon:'p50' as const},
  ];
  const layerKey=(row:Row)=>rootFaults ? caseData(row).bad_case_fault?.layer : layerDefinitions.find(layer=>layer.labels.includes(caseData(row).diagnostic_view?.diagnosis_category))?.key;
  const layerNames: Record<string,string>={retrieval:'检索层',generation:'生成层',safety:'安全边界'};
@@ -93,9 +93,8 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
    <p className="baseline-highlight">{summary}</p>
    {plot.some(row => row.claim) ? <EvidenceRankPlot rows={plot} topK={topK}/> : <p className="baseline-empty">暂无保存的关键证据排名。</p>}
    <section className="baseline-card">
-    <div className="baseline-case-filters" role="group" aria-label="Bad Case 分类">
-     {[{ key: "all", name: "全部", count: cases.length }, ...layers].map(layer => <button key={layer.key} type="button"
-       aria-pressed={selected === layer.key} disabled={!layer.count} onClick={() => setSelected(layer.key)}>{layer.name} {layer.count}</button>)}
+    <div role="group" aria-label="Bad Case 分类">
+      <BadCaseLayers total={cases.length} layers={layers} active={selected} onSelect={setSelected}/>
     </div>
     <div className="baseline-case-table-scroll diagnosis-list"><DataTable aria-label="Bad Case 诊断">
      <colgroup><col className="case-id"/><col/><col className="case-type"/><col className="case-cause"/><col className="case-severity"/><col className="case-basis"/><col className="case-action"/></colgroup>

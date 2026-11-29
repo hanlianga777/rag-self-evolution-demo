@@ -1,16 +1,18 @@
 import { Children, createContext, useContext, useEffect, useLayoutEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronDown, Minus, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { ClampText } from "./ClampText";
 import { displayText } from "../display";
 import { HoverCard } from "./HoverCard";
 import { statusNames, type StatusKind } from "../presentation/terms";
+import { Icon, IconLabel, cardIcon } from "./icons";
+import { CountUp } from "./CountUp";
 export type { StatusKind } from "../presentation/terms";
 
 export function Tag({ text }: { text: string }) {
   return <span className="ui-tag" title={text}><span>{text}</span></span>;
 }
 
-export function TagRow({ tags, className = "" }: { tags: string[]; className?: string }) {
+export function TagRow({ tags, className = "", fill = false }: { tags: string[]; className?: string; fill?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = row.current;
@@ -18,40 +20,44 @@ export function TagRow({ tags, className = "" }: { tags: string[]; className?: s
     const fit = () => {
       if (!element.clientWidth) return;
       const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0;
-      let remaining = element.clientWidth;
-      let clipped = false;
-      const labels = element.querySelectorAll<HTMLElement>(".ui-tag");
+      const even = fill && tags.length >= 2 && tags.length <= 4;
+      const labels = Array.from(element.querySelectorAll<HTMLElement>(".ui-tag"));
+      const widthOf = (child: HTMLElement) => {
+        const style = getComputedStyle(child);
+        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const text = child.firstElementChild!;
+        const full = text.getBoundingClientRect().width + padding;
+        const sixth = Array.from((text.textContent || "").matchAll(/\S/gu))[5];
+        if (!sixth || !text.firstChild) return { full, minimum: full };
+        const prefix = document.createRange();
+        prefix.setStart(text.firstChild, 0);
+        prefix.setEnd(text.firstChild, sixth.index + sixth[0].length);
+        const canvas = document.createElement("canvas").getContext("2d");
+        if (canvas) canvas.font = style.font;
+        const ellipsis = canvas?.measureText("…").width ?? parseFloat(style.fontSize);
+        return { full, minimum: Math.min(full, prefix.getBoundingClientRect().width + padding + ellipsis) };
+      };
       for (const child of labels) {
         child.removeAttribute("data-overflow");
         child.removeAttribute("data-last");
       }
-      for (const child of labels) {
-        if (clipped) {
-          child.setAttribute("data-overflow", "");
-          continue;
+      const widths = labels.map(widthOf);
+      let remaining = element.clientWidth;
+      let clipped = false;
+      if (even) {
+        const ranked = labels.map((child, index) => ({ child, ...widths[index] })).sort((a, b) => b.minimum - a.minimum);
+        while (ranked.length && ranked[0].minimum > (remaining - gap * (ranked.length - 1)) / ranked.length) {
+          ranked.shift()!.child.setAttribute("data-overflow", "");
         }
-        const text = child.firstElementChild!;
-        const style = getComputedStyle(child);
-        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-        const width = text.getBoundingClientRect().width + padding;
-        if (width > remaining) {
+        return;
+      }
+      for (const [index, child] of labels.entries()) {
+        const { full, minimum } = widths[index];
+        if (clipped || full > remaining) {
+          child.setAttribute(!clipped && minimum <= remaining ? "data-last" : "data-overflow", "");
           clipped = true;
-          const value = text.textContent || "";
-          const sixth = Array.from(value.matchAll(/\S/gu))[5];
-          if (!sixth || !text.firstChild) {
-            child.setAttribute("data-overflow", "");
-            continue;
-          }
-          const prefix = document.createRange();
-          prefix.setStart(text.firstChild, 0);
-          prefix.setEnd(text.firstChild, sixth.index + sixth[0].length);
-          const canvas = document.createElement("canvas").getContext("2d");
-          if (canvas) canvas.font = style.font;
-          const ellipsis = canvas?.measureText("…").width ?? parseFloat(style.fontSize);
-          const fits = prefix.getBoundingClientRect().width + padding + ellipsis <= remaining;
-          child.setAttribute(fits ? "data-last" : "data-overflow", "");
         }
-        remaining -= width + gap;
+        remaining -= full + gap;
       }
     };
     fit();
@@ -59,27 +65,31 @@ export function TagRow({ tags, className = "" }: { tags: string[]; className?: s
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [tags]);
-  return <div ref={row} className={`ui-tag-row ${className}`.trim()} title={tags.join(" · ")}>
+  }, [tags, fill]);
+  return <div ref={row} className={`ui-tag-row${fill && tags.length >= 2 && tags.length <= 4 ? " ui-tag-fill" : ""} ${className}`.trim()} title={tags.join(" · ")}>
     {tags.map((text, index) => <Tag key={index} text={text} />)}
   </div>;
+}
+
+export function FillTagRow({ tags, className }: { tags: string[]; className?: string }) {
+  return <TagRow tags={tags} className={className} fill />;
 }
 
 export function Card({ variant = "normal", className = "", children, ...props }: ComponentProps<"section"> & {
   variant?: "normal" | "focus" | "secondary";
 }) {
-  return <section {...props} className={`ui-card ui-card-${variant} ${className}`.trim()}>{children}</section>;
+  return <section {...props} className={`ui-card ui-card-${variant}${props.onClick ? " ui-card-clickable" : ""} ${className}`.trim()}>{children}</section>;
 }
 
 const resultIcons = {
-  correct: { icon: Check, label: "答对" },
-  incorrect: { icon: X, label: "答错" },
-  unchanged: { icon: Minus, label: "无变化" },
-};
+  correct: { icon: "correct", label: "答对" },
+  incorrect: { icon: "incorrect", label: "答错" },
+  unchanged: { icon: "unchanged", label: "无变化" },
+} as const;
 
 export function ResultIcon({ result, decorative = false }: { result: keyof typeof resultIcons; decorative?: boolean }) {
-  const { icon: Icon, label } = resultIcons[result];
-  return <Icon size={14} className={`ui-result-icon ${result}`} role={decorative ? undefined : "img"} aria-label={decorative ? undefined : label} aria-hidden={decorative || undefined} />;
+  const { icon, label } = resultIcons[result];
+  return <Icon name={icon} label={decorative ? undefined : label} className={`ui-result-icon ${result}`} />;
 }
 
 /* ------------------------------------------------------------------
@@ -87,20 +97,21 @@ export function ResultIcon({ result, decorative = false }: { result: keyof typeo
  * ------------------------------------------------------------------ */
 export type Direction = "higher" | "lower";
 
-export function StatTransition({ from, to, unit, better = "higher", digits, delta = false, deltaUnit, className = "" }: {
-  from: number | null | undefined; to: number | null | undefined; unit?: string; better?: Direction; digits?: number; delta?: boolean; deltaUnit?: string; className?: string;
+export function StatTransition({ from, to, unit, better = "higher", digits, animate = false, delta = false, deltaUnit, className = "" }: {
+  from: number | null | undefined; to: number | null | undefined; unit?: string; better?: Direction; digits?: number; animate?: boolean; delta?: boolean; deltaUnit?: string; className?: string;
 }) {
   const usable = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value);
   const fmt = (value: number) => digits == null ? String(value) : value.toFixed(digits);
+  const display = (value: number) => animate && digits == null ? <CountUp value={value} /> : fmt(value);
   const known = usable(from) && usable(to);
   const diff = known ? to - from : 0;
   const improved = known && diff !== 0 && (better === "higher" ? diff > 0 : diff < 0);
   const worse = known && diff !== 0 && !improved;
   return <span className={`ui-transition ${className}`.trim()}>
-    {usable(from) && <span className="from">{fmt(from)}</span>}
+    {usable(from) && <span className="from">{display(from)}</span>}
     {usable(from) && !usable(to) && unit && <span className="unit">{unit}</span>}
     {known && <span className="arrow" aria-hidden="true">→</span>}
-    {usable(to) ? <span className={`to${improved ? " better" : ""}`}>{fmt(to)}{unit && <span className="unit">{unit}</span>}</span> :
+    {usable(to) ? <span className={`to${improved ? " better" : ""}`}>{display(to)}{unit && <span className="unit">{unit}</span>}</span> :
       <span className="transition-missing" aria-label="未记录">—</span>}
     {delta && known && <DeltaChip value={diff} digits={digits} unit={deltaUnit ?? unit} tone={improved ? "good" : worse ? "bad" : "flat"} />}
   </span>;
@@ -120,8 +131,14 @@ const statusTones: Record<StatusKind, string> = {
 };
 
 export function StatusBadge({ kind }: { kind: StatusKind }) {
-  const verdict = kind === "correct" || kind === "incorrect";
-  return <span className={`ui-status ${statusTones[kind]}${verdict ? " has-result" : ""}`} title={statusNames[kind]}>{verdict && <ResultIcon result={kind} decorative />}{statusNames[kind]}</span>;
+  const tone = statusTones[kind];
+  const verdict = tone === "good" || tone === "bad";
+  const icon = kind === "running" ? "status" : kind === "paused" ? "pause" : kind.startsWith("recommended") ? "recommend"
+    : kind.includes("release") ? "release" : kind === "completed" ? "report" : "time";
+  return <span className={`ui-status ${tone} has-icon${verdict ? " has-result" : ""}`} title={statusNames[kind]}>
+    {verdict ? <ResultIcon result={tone === "good" ? "correct" : "incorrect"} decorative /> : <Icon name={icon} />}
+    {statusNames[kind]}
+  </span>;
 }
 
 /* ------------------------------------------------------------------
@@ -156,7 +173,7 @@ export function ParamChip({ label, from, to, keyParam = false, keyLabel = "本�
 }
 
 export function Metric({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
-  return <div className="metric"><span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}</div>;
+  return <div className="metric"><span><IconLabel name={cardIcon(label)}>{label}</IconLabel></span><strong>{value}</strong>{note && <small>{note}</small>}</div>;
 }
 
 export function LoadingSkeleton({ label }: { label: string }) {
@@ -165,7 +182,7 @@ export function LoadingSkeleton({ label }: { label: string }) {
 
 export function Section({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   const inDrawer = useContext(FullTextContext);
-  return <section className={`panel${inDrawer ? " drawer-section" : ""}`}><div className="section-head"><h2 title={typeof title === "string" ? title : undefined}>{title}</h2>{action}</div>{children}</section>;
+  return <section className={`panel${inDrawer ? " drawer-section" : ""}`}><div className="section-head"><h2 title={typeof title === "string" ? title : undefined}>{typeof title === "string" ? <IconLabel name={cardIcon(title)}>{title}</IconLabel> : title}</h2>{action}</div>{children}</section>;
 }
 
 export function Status({ value }: { value: string }) {
@@ -175,7 +192,7 @@ export function Status({ value }: { value: string }) {
 }
 
 export function TableVerdict({ value, pass = statusNames.correct, fail = statusNames.incorrect }: { value: boolean | null | undefined; pass?: string; fail?: string }) {
-  return typeof value === "boolean" ? <span className={`ui-verdict ${value ? "ok" : "bad"}`}>{value ? pass : fail}</span> : <span className="muted">未判定</span>;
+  return typeof value === "boolean" ? <span className={`ui-verdict ${value ? "ok" : "bad"}`}><ResultIcon result={value ? "correct" : "incorrect"} decorative />{value ? pass : fail}</span> : <span className="muted">未判定</span>;
 }
 
 export const FullTextContext = createContext(false);

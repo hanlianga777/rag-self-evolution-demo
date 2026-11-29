@@ -41,11 +41,11 @@ it('plots saved rounds and adopted candidates and shows the earliest observed re
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => root.render(<OverviewPage data={data} navigate={() => {}} />));
   const chart = document.querySelector('[aria-label="Candidate 答对题数"]')!;
-  expect(chart.textContent).toContain('第 7 轮');
+  expect(chart.textContent).toContain('Round 7');
   const points = [...chart.querySelectorAll<HTMLElement>('.ui-ovs-point')];
-  expect(points.map(node => node.getAttribute('title'))).toEqual([
-    'Baseline · 1 题', '第 2 轮 A · 2 题 · 不合格', '第 7 轮 B · 3 题 · 合格 · 已采用',
-    '第 7 轮 C · 3 题 · 合格', '第 8 轮 A · 4 题 · 不合格', 'Candidate D · 4 题 · 合格 · 已采用',
+  expect(points.map(node => node.getAttribute('aria-label'))).toEqual([
+    'Baseline · 1 题', 'Round 2 A · 2 题 · 不合格', 'Round 7 B · 3 题 · 合格 · 已采用',
+    'Round 7 C · 3 题 · 合格', 'Round 8 A · 4 题 · 不合格', 'Candidate D · 4 题 · 合格 · 已采用',
   ]);
   const path = chart.querySelector('polyline')?.getAttribute('points')?.split(' ');
   expect(path).toHaveLength(5);

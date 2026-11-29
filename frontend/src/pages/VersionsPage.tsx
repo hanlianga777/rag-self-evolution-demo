@@ -1,3 +1,4 @@
+import { Icon, IconLabel } from "../ui/icons";
 import { currentQualification } from '../candidateQualification';
 import { evaluatedCandidate, QualificationVersions } from '../components/AgentStrategySummary';
 import { agentDisplayText } from "../display";
@@ -109,11 +110,11 @@ export function VersionsPage({ data }: { data: any }) {
   return <PageShell className="page versions-page" page="versions">
     {error && <p className="error-notice" role="alert">{error}</p>}
     {currentVersion ? <Card variant="focus" className="release-current" aria-label="当前线上">
-      <div><span className="release-running"><i />当前线上</span><h2>{currentName} · {versionName(currentVersion)}</h2></div>
+      <div><span className="release-running"><Icon name="status" />当前线上</span><h2>{currentName} · {versionName(currentVersion)}</h2></div>
       <dl>
-        <div><dt>答对</dt><dd>{score(currentResult)}</dd></div>
-        <div><dt>{currentVersion.provenance === "bootstrap" ? "记录时间" : "发布时间"}</dt><dd>{releaseDate(currentVersion)}</dd></div>
-        <div><dt>回滚点</dt><dd>{previousName || "—"}</dd></div>
+        <div><dt><IconLabel name="correct">答对</IconLabel></dt><dd>{score(currentResult)}</dd></div>
+        <div><dt><IconLabel name="time">{currentVersion.provenance === "bootstrap" ? "记录时间" : "发布时间"}</IconLabel></dt><dd>{releaseDate(currentVersion)}</dd></div>
+        <div><dt><IconLabel name="loop">回滚点</IconLabel></dt><dd>{previousName || "—"}</dd></div>
       </dl>
     </Card> : <StoryEmpty title="暂无线上版本">发布后可在这里查看线上配置。</StoryEmpty>}
 
@@ -152,7 +153,7 @@ export function VersionsPage({ data }: { data: any }) {
     </Section>}
 
     <Card className="release-history">
-      <h2>版本记录</h2>
+      <h2><IconLabel name="release">版本记录</IconLabel></h2>
       {versions.length ? <>
         {versions.length > 200 && <div className="review-batch">
           <button disabled={historyPage === 1} onClick={() => setHistoryPage(historyPage - 1)}>上一页</button>
@@ -165,7 +166,7 @@ export function VersionsPage({ data }: { data: any }) {
             <td><strong>{versionName(version)}</strong></td>
             <td>{sourceName(version, candidates)}</td>
             <td>{score(versionResult(version, data.evaluation))}</td>
-            <td>{version.status === "active" ? <span className="release-running"><i />运行中</span>
+            <td>{version.status === "active" ? <span className="release-running"><Icon name="status" />运行中</span>
               : version.id === previousVersion?.id ? "回滚点" : <Status value={version.status || "未记录"} />}</td>
             <td>{releaseDate(version)}</td>
             <td><div className="release-history-actions">

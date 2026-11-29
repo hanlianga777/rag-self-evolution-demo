@@ -14,7 +14,7 @@ export const parameterDescriptions: Record<string, string> = {
   multi_query: "生成几种问法分别检索再合并",
   hyde: "先写一段假设答案，再拿它去检索",
   query_decompose: "把包含多件事的问题拆开检索",
-  candidate_k: "第一轮召回多少段资料供排序",
+  candidate_k: "首次召回多少段资料供排序",
   hybrid_search: "语义检索与 BM25 关键词检索并用",
   hybrid_alpha: "混合检索中语义分数所占的比重",
   rerank: "用排序模型按相关程度重新排列资料",

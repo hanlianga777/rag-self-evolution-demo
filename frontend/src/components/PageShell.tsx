@@ -1,6 +1,7 @@
 import { createContext, useEffect, useRef, type ReactNode } from "react";
 import { pagePurpose } from "../helpText";
 import type { Page } from "../types";
+import { useSelectionIndicator } from "../ui/selectionIndicator";
 import { IconTile, type IconName } from "../ui/icons";
 
 export const PageNavigationContext = createContext("");
@@ -21,10 +22,12 @@ export function PageShell({ page, className = "page", actions, tabs, resetKey, c
   page: Page; className?: string; actions?: ReactNode; tabs?: ReactNode; resetKey?: string; children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useSelectionIndicator(header, ".tabs", "button.active, button.selected", tabs);
   useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [resetKey]);
   const { title, icon } = pageHeadings[page];
   return <PageNavigationContext.Provider value={`${page}:${resetKey ?? ""}`}><div className={`${className} page-shell`}>
-    <header className="page-shell-header">
+    <header className="page-shell-header" ref={header}>
       <div className="page-title">
         <div className="page-heading">
           <h1><IconTile name={icon} /><span title={title}>{title}</span></h1>

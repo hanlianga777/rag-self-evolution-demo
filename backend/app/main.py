@@ -47,7 +47,7 @@ from .agent_coverage import plan_coverage, complete_coverage
 from .knowledge_pipeline import AlibabaProvider
 from .evaluation_stage import perform_stage
 from .independent_case_review import independent_case_notes
-from .read_view import read_view, evaluation_display
+from .read_view import read_view, evaluation_display, agent_round_display, round_display_text
 from .display_summaries import register_routes as register_display_summary_routes
 
 # Fingerprint loaded objects, not source files that may have changed under a live process.
@@ -1841,8 +1841,8 @@ def optimization(light: bool = False, planning: bool = False, active_only: bool 
             'data_source':'real','recommendation':store.recommendation(experiment['id']),**identity})
         if planning:
             result.update(coverage_plan=coverage, bad_cases=[case_list_row(row,light=True) for row in rows])
-        return result
-    return {**experiment_resume_view(experiment), "coverage_plan":coverage, "data_source": "real", "recommendation": store.recommendation(experiment["id"]), **identity}
+        return agent_round_display(result)
+    return agent_round_display({**experiment_resume_view(experiment), "coverage_plan":coverage, "data_source": "real", "recommendation": store.recommendation(experiment["id"]), **identity})
 
 
 @app.get("/api/versions")
@@ -1982,7 +1982,7 @@ def run_experiments(payload: ExperimentRequest | None = None):
             return store.experiment(run_id)
         return OptimizationAgent(store, ai_service.provider, runtime=ai_service).generate(completed["id"], payload.trigger_id if payload else None)
     except ValueError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
+        raise HTTPException(status_code=409, detail=round_display_text(str(error))) from error
 
 
 class InheritRoundsRequest(BaseModel):
@@ -1995,7 +1995,7 @@ def inherit_experiment_rounds(run_id: str, payload: InheritRoundsRequest):
         new_id = store.inherit_strategy_rounds(run_id, payload.rounds)
         return light_value(store.experiment(new_id, light=True))
     except ValueError as error:
-        raise HTTPException(409, str(error)) from error
+        raise HTTPException(409, round_display_text(str(error))) from error
 
 
 @app.get("/api/experiments/{run_id}")
@@ -2004,7 +2004,7 @@ def experiment(run_id: str, light: bool = False):
     result = store.experiment(run_id,light=light)
     if result is None:
         raise HTTPException(status_code=404, detail="Experiment not found")
-    result = {**store.with_agent_trace_strategies(result), 'recommendation': store.recommendation(run_id)}
+    result = agent_round_display({**store.with_agent_trace_strategies(result), 'recommendation': store.recommendation(run_id)})
     if light:
         return {key:value for key,value in light_value(result).items() if key in {'id','status','baseline_run_id','result','candidates','evaluation_budget','rounds','recommendation'}}
     return result
@@ -2029,7 +2029,7 @@ def experiment_round_trace(run_id: str, round_number: int):
     if saved is None:
         return {"status": "not_saved"}
     return {"status": "saved", "id": saved["id"], "created_at": saved["created_at"],
-            "result": json.loads(saved["result_json"])}
+            "result": agent_round_display(json.loads(saved["result_json"]))}
 
 
 class CoveragePlanRequest(BaseModel):
@@ -2559,11 +2559,44 @@ def preview_stream(payload: PreviewRequest):
 @app.api_route("/api/source-pdf", methods=["GET", "HEAD"])
 def source_pdf(name: str):
     from .corpus import DOCUMENTS_DIR
-    root = DOCUMENTS_DIR.resolve()
+    path = local_source_pdf(DOCUMENTS_DIR, name)
+    return FileResponse(path, media_type="application/pdf")
+
+
+def local_source_pdf(directory: Path, name: str) -> Path:
+    root = directory.resolve()
     path = (root / name).resolve()
     if Path(name).name != name or not path.is_relative_to(root) or path.suffix.lower() != ".pdf" or not path.is_file():
         raise HTTPException(status_code=404, detail="说明书 PDF 不存在")
-    return FileResponse(path, media_type="application/pdf")
+    return path
+
+
+@app.get("/api/source-page")
+def source_page(page: Annotated[int, Query(ge=1)], document_id: str = "", name: str = ""):
+    import pymupdf
+
+    with CORPUS_LOCK:
+        documents = corpus.documents()
+        document = next((item for item in documents if document_id and item["id"] == document_id), None)
+        if document and name and document.get("name") != name:
+            raise HTTPException(status_code=404, detail="引用文档与本地记录不一致")
+        if not document and name:
+            matches = [item for item in documents if item.get("name") == name]
+            if len(matches) == 1:
+                document = matches[0]
+        source_name = document.get("name") if document else name
+        directory = UPLOADS_DIR if document and document.get("storage") == "uploads" else DOCUMENTS_DIR
+        path = local_source_pdf(directory, source_name or "")
+        try:
+            with pymupdf.open(path) as pdf:
+                if page > len(pdf):
+                    raise HTTPException(status_code=404, detail="PDF 未记录该页")
+                source = pdf[page - 1]
+                zoom = min(2, 1600 / max(source.rect.width, source.rect.height))
+                image = source.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).tobytes("png")
+        except (OSError, ValueError, RuntimeError) as error:
+            raise HTTPException(status_code=422, detail="本地 PDF 无法渲染") from error
+    return Response(image, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/release-review")

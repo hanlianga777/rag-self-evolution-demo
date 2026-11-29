@@ -14,17 +14,16 @@ import { apiUrl, getJson, invalidateReads } from "../api";
 import { useHoverPrefetch } from "../preload";
 import { goldenCached, goldenFetch } from "../goldenCache";
 import { displayText } from "../display";
-import type { Citation } from "../types";
 
 type CorpusOperation = { id: string; status: string; stage: string; completed: number; total: number; error?: string };
 const isCorpusActive = (status?: string) => status === "running" || status === "recovering" || status === "retry_wait";
 const stageName: Record<string, string> = { queued: "排队", validate: "校验文件", build: "准备索引", parse: "解析 PDF", chunk: "生成 Parent / Child", coverage: "K-means 覆盖规划", embedding: "生成 Embedding", index: "更新索引", activate: "切换当前 Corpus", golden: "保存知识库状态", completed: "已完成", failed: "更新失败" };
 
-export function KnowledgePage({ data, openedDocument, onOpenedDocument, onChanged }: { data: any; openedDocument?: { name?: string; citation?: Citation }; onOpenedDocument?: () => void; onChanged?: () => void }) {
+export function KnowledgePage({ data, onChanged }: { data: any; onChanged?: () => void }) {
   const knowledgeScope = JSON.stringify([data.workspace?.current_corpus_fingerprint, data.documents]);
   const retainedPipeline = goldenCached<any>(knowledgeScope, "/api/pipeline");
   const firstKnowledge = data.overview?.knowledge;
-  const [selected, setSelected] = useState<{ document: any; citation?: Citation }>();
+  const [selected, setSelected] = useState<{ document: any }>();
   const [browserOpen, setBrowserOpen] = useState(false);
   const [knowledge, setKnowledge] = useState<any>(retainedPipeline?.knowledge || firstKnowledge || {});
   const documentVersion = JSON.stringify(data.documents || []), previousDocuments = useRef(documentVersion);
@@ -56,9 +55,8 @@ export function KnowledgePage({ data, openedDocument, onOpenedDocument, onChange
   const documents = allDocuments.filter((doc: any) => [doc.name, readableSourceName(doc.name)]
     .some(name => name.toLowerCase().includes(search)));
   const documentPagination = useLocalPage<any>(documents, query);
-  const open = (document: any, citation?: Citation) => setSelected({ document, citation });
+  const open = (document: any) => setSelected({ document });
 
-  useEffect(() => { if (!openedDocument) return; const document = allDocuments.find((item: any) => item.id === openedDocument.citation?.document_id || item.name === openedDocument.name); if (document) open(document, openedDocument.citation); onOpenedDocument?.(); }, [openedDocument]);
   useEffect(() => {
     if (!operation?.id || !isCorpusActive(operation.status)) return;
     let cancelled = false;
@@ -110,8 +108,8 @@ export function KnowledgePage({ data, openedDocument, onOpenedDocument, onChange
 
     <Section title={<IconLabel name="doc">文档列表</IconLabel>} action={<div className="header-actions"><label className="search"><Search size={15} /><input aria-label="搜索文档" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索文档" /></label></div>}><LocalPagination {...documentPagination}/><div className="table-scroll"><DataTable><thead><tr><th>文档名</th><th>文档类别</th><th className="num">页数</th><th className="num">Parent 数</th><th className="num">Child 数</th><th>解析状态</th><th>索引状态</th><th>操作</th></tr></thead><tbody>{documentPagination.rows.map((doc: any) => <tr key={doc.id} {...hover([`/api/documents/${doc.id}`])} role="button" tabIndex={0} onClick={() => open(doc)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); open(doc); } }}><td><button className="text-button detail-button" onClick={event => { event.stopPropagation(); open(doc); }}><FileText size={15} /><span className="document-name" title={doc.name}>{readableSourceName(doc.name)}</span></button></td><td>{documentCategory(doc)}</td><td className="num">{doc.pages ?? "待解析"}</td><td className="num">{doc.parent_chunks ?? "—"}</td><td className="num">{doc.chunks}</td><td className="muted">{doc.parse_status ? displayText(doc.parse_status) : doc.status === "Indexed" ? "已解析" : doc.status ? displayText(doc.status) : "待解析"}</td><td><Status value={doc.index_status || doc.status || "—"} /></td><td><div className="header-actions"><button className="secondary small" onClick={event => { event.stopPropagation(); open(doc); }}>查看</button><button className="text-button quiet-danger document-delete" disabled={busy} onClick={event => { event.stopPropagation(); setModelAction({ title: `确认删除 ${doc.name}`, url: `/api/documents/${doc.id}`, method: "DELETE" }); }} onKeyDown={event => event.stopPropagation()}>删除</button></div></td></tr>)}{!documents.length && <tr><td colSpan={8}><EmptyState title="还没有匹配的文档">添加 PDF 文档后可查看解析和索引结果。</EmptyState></td></tr>}</tbody></DataTable></div></Section>
 
-    {selected && <DocumentDrawer key={JSON.stringify([selected.document.id, selected.citation?.page_start, knowledge.identity?.corpus_snapshot_id])}
-      document={selected.document} category={documentCategory(selected.document)} initialPage={selected.citation?.page_start}
+    {selected && <DocumentDrawer key={JSON.stringify([selected.document.id, knowledge.identity?.corpus_snapshot_id])}
+      document={selected.document} category={documentCategory(selected.document)}
       onClose={() => setSelected(undefined)} />}
   </PageShell>;
 }
@@ -135,6 +133,6 @@ function KnowledgeSummary({ documents }: { documents: DocumentCounts[] }) {
     ["平均每个 Parent", parents && children != null ? `${(children / parents).toFixed(1)} 个 Child` : "—"],
   ];
   return <section className="knowledge-summary" aria-label="知识库汇总">
-    {values.map(([label, value]) => <Card key={label}><dl><dt>{label}</dt><dd>{value}</dd></dl></Card>)}
+    {values.map(([label, value]) => <Card key={label}><dl><dt><IconLabel name={label === "文档" ? "doc" : "chunk"}>{label}</IconLabel></dt><dd>{value}</dd></dl></Card>)}
   </section>;
 }

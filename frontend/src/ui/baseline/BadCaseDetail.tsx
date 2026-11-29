@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { useEffect, useState } from "react";
 import { ArrowRight, CircleCheck, CircleX } from "lucide-react";
 import { getJson } from "../../api";
@@ -80,15 +81,15 @@ export function BadCaseDetail({ item, question, run, experiment }: { item: Row; 
   const final = item.programmatic_metrics?.retrieval_trace?.final ?? item.retrieved_chunks;
   return <div className="bad-case-drawer-layout">
     <section className="baseline-card">
-      <h3>问题</h3><CaseAnswer text={item.question || question.question || "题目未记录"}/>
+      <h3><IconLabel name="verify">问题</IconLabel></h3><CaseAnswer text={item.question || question.question || "题目未记录"}/>
     </section>
     <section className="baseline-highlight">
-      <h3>根因</h3><p>{root.text}</p>
+      <h3><IconLabel name="search">根因</IconLabel></h3><p>{root.text}</p>
       {root.chain.length > 0 && <ol className="bad-case-chain" aria-label="证据链路">{root.chain.map((step, index) =>
         <li key={step}>{index > 0 && <ArrowRight size={12} aria-hidden="true"/>}<span>{step}</span></li>)}</ol>}
     </section>
     {claims.length > 0 ? <section className="baseline-card">
-      <h3>答对这道题需要的事实</h3>
+      <h3><IconLabel name="cite">答对这道题需要的事实</IconLabel></h3>
       <table className="bad-case-facts"><thead><tr><th>事实</th><th>作用</th><th>是否交给模型</th></tr></thead>
         <tbody>{claims.map(claim => <tr key={claim.claim_id}>
           <td>{claim.claim}</td><td>{roles[claim.role || ""] || "未记录"}</td>
@@ -98,10 +99,10 @@ export function BadCaseDetail({ item, question, run, experiment }: { item: Row; 
       </table>
     </section> : <p className="baseline-empty">暂无保存的证据角色记录。</p>}
     <section className="baseline-card bad-case-answer-grid">
-      <div><h3>Baseline 的回答</h3><div className="bad-case-saved-answer" role="region" tabIndex={0} aria-label="Baseline 的回答">
+      <div><h3><IconLabel name="baseline">Baseline 的回答</IconLabel></h3><div className="bad-case-saved-answer" role="region" tabIndex={0} aria-label="Baseline 的回答">
         <CaseAnswer text={item.model_answer || "回答未记录"} final={Array.isArray(final) ? final : []}/>
       </div></div>
-      <div><h3>判分</h3>
+      <div><h3><IconLabel name="checks">判分</IconLabel></h3>
         {scores.length > 0 && <dl>{scores.map(key => <div key={key}><dt>{RUBRIC_NAMES[key]}</dt><dd>{result[key]}</dd></div>)}</dl>}
         <p>{summary.text}</p>
       </div>

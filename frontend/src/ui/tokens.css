@@ -1,6 +1,7 @@
 /* 概览页设计变量，以及共享页面样式使用的兼容变量。 */
 :root {
   --drawer-width: 800px;
+  --ui-z-drawer: 100;
   --text-title: 22px;
   --text-subtitle: var(--ui-fs-body);
   --text-table: var(--ui-fs-body);
@@ -74,7 +75,9 @@
   --ui-shadow-float: 0 8px 28px rgb(var(--ui-shadow-rgb) / 22%);
   --ui-ease: cubic-bezier(.2, .8, .2, 1);
   --ui-t-fast: 120ms;
-  --ui-t-switch: 150ms;
+  --ui-t-card: 160ms;
+  --ui-t-switch: 200ms;
+  --ui-t-chart: 400ms;
   --ui-t-drawer: 240ms;
   --overlay: rgb(var(--ui-shadow-rgb) / 28%);
   --ui-fs-section: 15px;
@@ -106,7 +109,7 @@
   --ui-dark-panel-ink: var(--ui-ink);
   --ui-neutral-mark: #e6eaf2;
   --ui-dark-panel-muted: var(--ui-muted);
-  --ui-chart-neutral: #d1d1d6;
+  --ui-chart-neutral: #d2d2d7;
   --ui-dark-panel-faint: var(--ui-muted);
   --ui-dark-panel-good: #b9f0d8;
   --ui-dark-panel-bad: #ffd2c6;

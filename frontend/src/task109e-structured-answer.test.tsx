@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CaseAnswer } from './components/CaseAnswer';
 import { ComparisonAnswer } from './components/ComparisonAnswer';
-import { CitationViewer } from './components/CitationViewer';
+import { CitationDrawer } from './components/CitationDrawer';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
@@ -16,19 +16,15 @@ afterEach(() => { act(() => root.unmount()); document.body.innerHTML = ''; });
 
 const part = { document: 'ABB_IRB1300_第4部分_p553-736.pdf', document_id: 'part-4', chunk_id: 'c4', page_start: 12, parent_page_start: 10, parent_page_end: 13, section_path: '维修' };
 
-it('forwards the saved document identity and page when opening a citation in Knowledge', async () => {
-  const open = vi.fn();
-  const citation = { ...part, score: 0.8, content_preview: "核对型号" };
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
-  try {
-    await act(async () => { render(<CitationViewer citation={citation} onClose={vi.fn()} onOpenDocument={open} />); });
-    const link = [...document.querySelectorAll('button')].find(button => button.textContent === '在知识库查看');
-    expect(link).toBeDefined();
-    act(() => link!.click());
-    expect(open).toHaveBeenCalledWith(citation);
-  } finally {
-    vi.unstubAllGlobals();
-  }
+it('requests the saved local PDF page and leaves the matching passage above the image', () => {
+  const citation = { ...part, book_page_start: 564, content_preview: "核对型号" };
+  render(<CitationDrawer citation={citation} onClose={vi.fn()} />);
+  const image = document.querySelector<HTMLImageElement>('.citation-page-image')!;
+  const url = new URL(image.src);
+  expect(url.pathname).toBe('/api/source-page');
+  expect(Object.fromEntries(url.searchParams)).toEqual({ document_id: 'part-4', name: part.document, page: '12' });
+  expect(document.querySelector('.citation-body')?.textContent).toContain('第 564 页');
+  expect(document.querySelector('.citation-quote')?.textContent).toContain('核对型号');
 });
 
 it('preserves the original numbering and opens the source in Final order with book and local PDF pages', () => {

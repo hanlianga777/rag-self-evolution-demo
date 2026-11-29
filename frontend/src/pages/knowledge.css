@@ -59,7 +59,7 @@
 .knowledge-summary dl { margin: 0; }
 .knowledge-summary dt { color: var(--ui-muted); font-size: var(--ui-fs-meta); }
 .knowledge-summary dd { margin: 3px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.knowledge-topic-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.knowledge-topic-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
 .knowledge-topic-grid li { display: grid; align-content: start; gap: 2px; border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); padding: 8px 10px; }
 .knowledge-topic-grid strong { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .knowledge-topic-grid small { color: var(--ui-muted); }
@@ -78,8 +78,8 @@
 .document-tab-content { padding: 18px 24px 28px; }
 .document-tab-content > .ui-card { padding: 14px 16px; }
 .document-pdf-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.document-chunks { display: grid; grid-template-columns: minmax(0, 245px) minmax(0, 1fr); gap: 12px; align-items: start; }
-.document-parent-list { padding: 8px; display: grid; gap: 4px; max-height: calc(100dvh - 180px); overflow: auto; }
+.document-chunks { display: grid; grid-template-columns: minmax(0, 245px) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.document-parent-list { padding: 8px; display: grid; align-content: start; gap: 4px; max-height: calc(100dvh - 180px); overflow: auto; }
 .document-parent-list button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; padding: 7px 9px; text-align: left; white-space: normal; }
 .document-parent-list button[aria-pressed="true"] { background: var(--ui-accent-tint); border: var(--ui-selected-border); }
 .document-parent-list button > span:first-child, .document-children header { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }

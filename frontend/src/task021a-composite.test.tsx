@@ -22,6 +22,6 @@ it('places saved reviews after the round they assess without inventing missing l
  const review=(text:string)=>({plans:[],baseline_remaining_assessment:text,conclusions:[{id:'L1',conclusion:text}]});
  mount(<EvolutionRoute evaluation={{config:{}}} badCases={[]} experiment={{candidates:[1,2,3].map(round=>({id:`R${round}-A`,reasoning:{candidate_label:'A',round}})),result:{prior_round_reviews:{'2':{status:'saved',review:review('首轮认识')},'3':{status:'saved',review:review('第二轮认识')},'4':{status:'not_saved'}}}}}/>);
  const rounds=document.querySelectorAll('.route-round');
- expect(rounds[0].textContent).toContain('首轮认识');expect(rounds[0].textContent).not.toContain('第二轮认识');
- expect(rounds[1].textContent).toContain('第二轮认识');expect(rounds[2].querySelector('.route-review')).toBeNull();
+ expect(rounds[0].textContent).toContain('首轮认识');expect(rounds[0].textContent).not.toContain('Round 2 认识');
+ expect(rounds[1].textContent).toContain('Round 2 认识');expect(rounds[2].querySelector('.route-review')).toBeNull();
 });

@@ -46,7 +46,8 @@ it('opens report cases in place and keeps rerun confirmation in the metrics titl
   expect(document.querySelector('.ui-blb-conclusion')).toBeNull();
   await click('Bad Case 诊断');
   expect(document.body.textContent).not.toContain('进入 Agent 处理');
-  expect(document.querySelector('.baseline-case-filters')?.textContent).toContain('检索层 1');
+  const retrieval = [...document.querySelectorAll('.ui-filter-cards button')].find(card => card.textContent?.includes('检索层'));
+  expect(retrieval?.querySelector('strong')?.textContent).toBe('1');
   expect(JSON.stringify(run)).toBe(original);
 });
 

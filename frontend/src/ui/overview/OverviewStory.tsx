@@ -1,5 +1,6 @@
 import { ClampText } from "../ClampText";
-import { Icon } from "../icons";
+import { ChartPlot } from "../ChartPlot";
+import { Icon, IconLabel } from "../icons";
 import { Card, TagRow } from "../Primitives";
 import { configChanges } from "../../components/comparisonData";
 
@@ -50,7 +51,7 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
   if (baseline == null || !entries.length) return <Card variant="secondary" className="ui-ovs-empty">暂无可对照的实验轮次记录。</Card>;
   const adoptions = roundAdoptions(entries);
   const rounds = adoptions.map(({ round }) => round);
-  const columns = ["Baseline", ...rounds.map(round => `第 ${round} 轮`)];
+  const columns = ["Baseline", ...rounds.map(round => `Round ${round}`)];
   if (entries.some(row => candidateLetter(row) === "D")) columns.push("Candidate D");
   const lane = (column: number) => 100 * (column + 0.5) / columns.length;
   const points = [
@@ -77,6 +78,11 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
     const offset = carryAtThisScore ? (peers.indexOf(point) + 1) * separation : (peers.indexOf(point) - (peers.length - 1) / 2) * separation;
     return { ...point, x: lane(point.column) + offset, y: y(point.value) };
   });
+  const chartPoints = positioned.map(point => {
+    const label = point.dot ? columns[point.column] : `${columns[point.column]} ${point.label}`;
+    const qualification = point.qualified == null ? "" : point.qualified ? " · 合格" : " · 不合格";
+    return { ...point, text: `${label} · ${point.value} 题${qualification}${point.column && point.adopted ? " · 已采用" : ""}` };
+  });
   const retained: { x: number; y: number }[] = [];
   const adopted = [positioned[0], ...adoptions.map(({ winner }, index) => {
     const column = index + 1;
@@ -91,19 +97,14 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
     <div className="ui-ovs-chart-scroll">
       <div className="ui-ovs-axes" style={{ minWidth: columns.length * 67 }}>
         <div className="ui-ovs-y">{ticks.map(tick => <span key={tick} style={{ top: `${y(tick)}%` }}>{tick}</span>)}</div>
-        <div className="ui-ovs-plot">
+        <ChartPlot className="ui-ovs-plot" points={chartPoints}>
           {ticks.map(tick => <i key={tick} className="ui-ovs-gridline" style={{ top: `${y(tick)}%` }} />)}
-          {adopted.includes(" ") && <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={adopted} fill="none" vectorEffect="non-scaling-stroke" /></svg>}
+          {adopted.includes(" ") && <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline className="ui-chart-line" points={adopted} fill="none" vectorEffect="non-scaling-stroke" /></svg>}
           {retained.map(point => <i key={point.x} className="ui-ovs-retained" style={{ left: `${point.x}%`, top: `${point.y}%` }} aria-hidden="true" />)}
-          {positioned.map(point => {
-            const label = point.dot ? columns[point.column] : `${columns[point.column]} ${point.label}`;
-            const qualification = point.qualified == null ? "" : point.qualified ? " · 合格" : " · 不合格";
-            const description = `${label} · ${point.value} 题${qualification}${point.column && point.adopted ? " · 已采用" : ""}`;
-            return <span key={point.id} role="img" aria-label={description} title={description}
-              className={`ui-ovs-point ${point.dot} ${point.qualified ? "qualified" : ""}`}
-              style={{ left: `${point.x}%`, top: `${point.y}%` }}><i />{point.column ? point.label : ""}</span>;
-          })}
-        </div>
+          {chartPoints.map(point => <span key={point.id} role="img" aria-label={point.text}
+            className={`ui-ovs-point ${point.dot} ${point.qualified ? "qualified" : ""}`}
+            style={{ left: `${point.x}%`, top: `${point.y}%` }}><i />{point.column ? point.label : ""}</span>)}
+        </ChartPlot>
         <div className="ui-ovs-x">{columns.map((label, index) => <span key={label} style={{ left: `${lane(index)}%` }}>{label}</span>)}</div>
       </div>
     </div>
@@ -117,11 +118,11 @@ export function OverviewStory({ baseline, ledger, fixed, remaining, onOpenFixed,
 }) {
   return <div className="ui-ovs">
     <Card className="ui-ovs-card" aria-label="每一轮试了什么、采用了什么">
-      <header><h3>每一轮试了什么、采用了什么</h3><button type="button" className="text-button" onClick={onOpenRoute}>查看进化路线</button></header>
+      <header><h3><IconLabel name="rounds">每一轮试了什么、采用了什么</IconLabel></h3><button type="button" className="text-button" onClick={onOpenRoute}>查看进化路线</button></header>
       <CandidateChart baseline={baseline} ledger={ledger} />
     </Card>
     <Card className="ui-ovs-card" aria-label="修好的题目">
-      <header><h3>修好的题目</h3>{remaining != null && <span className="ui-ovs-remaining">仍未修好{remaining.length ? remaining.map(id =>
+      <header><h3><IconLabel name="fixed">修好的题目</IconLabel></h3>{remaining != null && <span className="ui-ovs-remaining">仍未修好{remaining.length ? remaining.map(id =>
         <button type="button" className="ui-tag" key={id} onClick={() => onOpenFixed(id)}>{id}</button>) : " · 无"}</span>}</header>
       {fixed.length ? <ul className="ui-ovs-fixed">{fixed.map(item => <li key={item.id}>
         <button type="button" onClick={() => onOpenFixed(item.id)} aria-label={`查看 ${item.id} 的 Before/After`}>

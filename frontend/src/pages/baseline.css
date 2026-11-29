@@ -1,18 +1,5 @@
-/* —— Bad Case 归因卡片（兼筛选） —— */
-.ui-bcl { display: grid; grid-template-columns: 120px repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.ui-bcl > button { display: grid; grid-template-rows: minmax(18px, auto) auto 1fr; align-content: start; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); background: var(--ui-surface); font: inherit; color: inherit; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; min-width: 0; }
-.ui-bcl > button:hover:not(:disabled) { border-color: var(--ui-faint); }
-.ui-bcl > button.on { border-color: var(--ui-accent); background: var(--ui-accent-tint); }
-.ui-bcl > button:disabled { cursor: default; background: transparent; }
-.ui-bcl > button strong { font-size: var(--ui-fs-key); font-weight: 600; color: var(--ui-ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
-.ui-bcl > button.empty strong, .ui-bcl > button.empty .ui-bcl-head { color: var(--ui-faint); }
-.ui-bcl-k { font-size: var(--ui-fs-meta); color: var(--ui-muted); }
-.ui-bcl-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: var(--ui-fs-meta); color: var(--ui-ink-2); }
-.ui-bcl-head em { font-style: normal; font-size: var(--ui-fs-meta); color: var(--ui-muted); }
-.ui-bcl-m { font-size: var(--ui-fs-meta); color: var(--ui-muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.page-shell .ui-bcl > button, .page-shell .ui-bcl > button * { font-weight: 400; }
-.page-shell .ui-bcl > button strong { font-weight: 700; }
-@media (max-width: 1100px) { .ui-bcl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Bad Case keeps its narrower “全部” card on wide screens. */
+.ui-bcl { margin-bottom: 16px; }
 
 .diagnosis-subtype { display:inline; margin-inline-start:4px; color:var(--ui-muted); font-size:var(--ui-fs-meta); }
 .severity-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; background:var(--ui-risk-dot); }
@@ -27,12 +14,12 @@
 }
 .baseline-card :is(h2,h3), .baseline-highlight h3 { margin:0; font-size:15px; font-weight:600; }
 .baseline-card-head { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
-.baseline-highlight { background:var(--ui-accent-tint); border:1px solid var(--ui-accent); border-radius:var(--ui-r-card); padding:14px 22px; margin:0; }
+.baseline-highlight { background:var(--ui-surface); border:1px solid var(--ui-rule); border-radius:var(--ui-r-card); padding:14px 22px; margin:0; }
 .baseline-empty { margin:0; padding:12px 16px; border:var(--ui-secondary-border); border-radius:var(--ui-r-card); color:var(--ui-muted); }
 
 .evaluation-page.evaluation-report .page-content > .ui-bl { margin-bottom:14px; }
 .evaluation-page.evaluation-report .baseline-report { gap:14px; overflow:visible; }
-.evaluation-page .ui-bl { padding:18px 22px; gap:16px; box-shadow:none; }
+.evaluation-page .ui-bl { padding:18px 22px; gap:16px; }
 .evaluation-page .ui-bl-grid { gap:20px; }
 .evaluation-page .ui-bl-cell { border:0; padding:0; gap:4px; }
 .evaluation-page .ui-bl-cell > strong { font-size:20px; font-weight:600; line-height:1.25; }
@@ -40,11 +27,11 @@
 .evaluation-page .ui-bl-bar { height:10px; }
 .evaluation-page .ui-bl-legend { flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:16px; scrollbar-width:thin; }
 .evaluation-page .ui-bl-legend i { background:var(--stage-color); height:8px; width:8px; border-radius:2px; }
-.ui-blb { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:14px; }
+.ui-blb { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:14px; }
 .ui-blb-cats { list-style:none; margin:8px 0 0; padding:0; }
 .ui-blb-cats li { display:grid; grid-template-columns:56px minmax(0,1fr) 52px; align-items:center; gap:12px; height:36px; border-top:1px solid var(--ui-rule-2); }
 .ui-blb-bar { display:block; height:8px; border-radius:4px; background:var(--ui-rule-2); overflow:hidden; }
-.ui-blb-bar i { display:block; height:100%; border-radius:inherit; background:var(--ui-ink); }
+.ui-blb-bar i { display:block; height:100%; border-radius:inherit; background:var(--ui-chart-neutral); }
 .ui-blb-bar i.low { background:var(--ui-accent); }
 .ui-blb-val { text-align:right; white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums; }
 .evaluation-page .baseline-more { padding:0; min-width:0; }
@@ -88,7 +75,7 @@
 .baseline-gate-table .gate-detail-button { min-height:0; padding:0; color:var(--ui-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
 .baseline-gate-table .gate-detail-button:hover { color:var(--ui-accent); }
 .ui-hg-bar { position:relative; height:6px; border-radius:3px; background:var(--ui-rule-2); }
-.ui-hg-bar i { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:var(--ui-ink); }
+.ui-hg-bar i { position:absolute; inset:0 auto 0 0; border-radius:inherit; background:var(--ui-chart-neutral); }
 .ui-hg-bar i.tight { background:var(--ui-accent); }
 .ui-hg-bar b { position:absolute; top:-4px; width:2px; height:14px; background:var(--ui-muted); transform:translateX(-50%); }
 .gate-status { display:flex; justify-content:flex-end; align-items:center; white-space:nowrap; }
@@ -116,9 +103,6 @@
 .rank-point.coincident.rank-reranked { top:68%; }
 .rank-track span { position:absolute; inset:0 10px; display:flex; align-items:center; justify-content:center; color:var(--ui-muted); font-size:12px; }
 .rank-note { font-size:12px; color:var(--ui-muted); }
-.baseline-case-filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
-.evaluation-page .baseline-case-filters button { padding:0 10px; min-height:30px; border:1px solid var(--ui-rule); border-radius:10px; font-size:12px; white-space:nowrap; }
-.evaluation-page .baseline-case-filters button[aria-pressed=true] { background:var(--ui-accent-tint); border-color:var(--ui-accent); color:var(--ui-accent); }
 .baseline-case-table-scroll { overflow-x:auto; }
 .baseline-case-table-scroll table { width:100%; table-layout:fixed; border-collapse:collapse; min-width:740px; font-size:13px; }
 .baseline-case-table-scroll :is(th,td) { padding:8px; border-bottom:1px solid var(--ui-rule-2); text-align:left; }

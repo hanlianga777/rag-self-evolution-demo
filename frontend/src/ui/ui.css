@@ -189,7 +189,7 @@ td { border-bottom-color: var(--ui-rule-2); }
 .ui-evo-round-head { display: flex; align-items: baseline; gap: 14px; margin: 10px 0 12px; }
 .ui-evo-round-head h3 { margin: 0; font-size: var(--ui-fs-section); font-weight: 700; color: var(--ui-ink); }
 .ui-evo-round-head p { margin: 0; color: var(--ui-muted); font-size: var(--ui-fs-body); }
-.ui-evo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ui-evo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items:stretch; }
 .ui-evo-card { display: flex; flex-direction: column; gap: 12px; background: var(--ui-surface); border-radius: var(--ui-r-card); box-shadow: var(--ui-shadow-1); padding: 16px 18px; border: 1.5px solid transparent; cursor: default; transition: box-shadow var(--ui-t-fast) var(--ui-ease), border-color var(--ui-t-fast) var(--ui-ease); min-width: 0; }
 .ui-evo-card[role="button"] { cursor: pointer; }
 .ui-evo-card[role="button"]:hover { box-shadow: var(--ui-shadow-2); }

@@ -4,8 +4,35 @@ from contextvars import ContextVar
 from copy import deepcopy
 from functools import wraps
 import json
+import re
 
 _view = ContextVar('read_view', default=None)
+
+_ROUND_LABEL = re.compile(r'第\s*(\d+|一|二)\s*轮(?:\s*(?:方案|Candidate)\s*([ABC])\b)?')
+_AGENT_PROSE = frozenset({
+    'reason', 'why', 'audit_note', 'summary', 'conclusion', 'decision_reason',
+    'rationale', 'note', 'lesson', 'title', 'label', 'message', 'error', 'last_error',
+})
+
+
+def round_display_text(text: str) -> str:
+    def replace(match):
+        number, candidate = match.groups()
+        number = {'一': '1', '二': '2'}.get(number, number)
+        before = ' ' if re.match(r'[\u3400-\u9fff]', text[max(0, match.start() - 1):match.start()]) else ''
+        after = ' ' if re.match(r'[\u3400-\u9fffABC]', text[match.end():]) else ''
+        return before + (f'R{number}-{candidate}' if candidate else f'Round {number}') + after
+
+    return _ROUND_LABEL.sub(replace, text)
+
+
+def agent_round_display(value, prose=False):
+    """Copy Agent response prose while keeping saved answers and raw audit JSON verbatim."""
+    if isinstance(value, dict):
+        return {key: agent_round_display(item, key in _AGENT_PROSE) for key, item in value.items()}
+    if isinstance(value, list):
+        return [agent_round_display(item, prose) for item in value]
+    return round_display_text(value) if prose and isinstance(value, str) else value
 
 
 @contextmanager

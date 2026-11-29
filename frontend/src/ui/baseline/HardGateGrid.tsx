@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX } from "lucide-react";
+import { Icon, IconLabel } from "../icons";
 import { HoverCard } from "../HoverCard";
 
 export type GateItem = {
@@ -20,7 +20,7 @@ export function HardGateGrid({ summary, groups }: { summary?: string; groups: Ga
   const passed = items.filter(item => item.status === "PASS").length;
   return <div className="baseline-gate-grid">
     <section className="baseline-highlight baseline-gate-summary">
-      <strong>{passed} / {items.length} 通过</strong>
+      <strong><IconLabel name="gate">{passed} / {items.length} 通过</IconLabel></strong>
       <span>{summary}</span>
     </section>
     <div className="baseline-card baseline-gate-table">
@@ -33,19 +33,19 @@ export function HardGateGrid({ summary, groups }: { summary?: string; groups: Ga
             onClick={event => { if (!(event.target as Element).closest("button,.ui-hover-trigger")) item.onSelect?.(); }}>
             <td><div className="ui-hg-name">
               <button type="button" className="text-button gate-detail-button" onClick={item.onSelect} title={item.label}
-                aria-label={`${group.name} · ${item.label}，查看详情`}>{item.label}</button>
+                aria-label={`${group.name} · ${item.label}，查看详情`}><Icon name="gate" />{item.label}</button>
               {item.description && <HoverCard content={item.description}><span className="term-info" tabIndex={0} aria-label={`${item.label}说明`}>i</span></HoverCard>}
             </div></td>
             <td><div className="ui-hg-bar" aria-hidden="true">
-              {item.ratio != null && <i className={item.tight ? "tight" : ""} style={{ width: `${item.ratio * 100}%` }} />}
+              {item.ratio != null && <i className={`ui-chart-bar${item.tight ? " tight" : ""}`} style={{ width: `${item.ratio * 100}%` }} />}
               {item.threshold != null && <b style={{ left: `${item.threshold * 100}%` }} />}
             </div></td>
             <td className="num"><strong>{item.actual}</strong></td>
             <td className="num muted">{item.requirement}</td>
             <td><div className="gate-status" aria-label={item.status === "PASS" ? "通过" : item.status === "FAIL" ? "未通过" : "未判定"}>
               {item.tight ? <HoverCard content="余量很小，后续 Candidate 容易在这一项失败"><span className="gate-tight" tabIndex={0}>压线</span></HoverCard>
-                : item.status === "PASS" ? <CircleCheck size={15} className="gate-pass" aria-hidden="true"/>
-                : item.status === "FAIL" ? <CircleX size={15} className="gate-fail" aria-hidden="true"/> : "—"}
+                : item.status === "PASS" ? <Icon name="correct" className="gate-pass" />
+                : item.status === "FAIL" ? <Icon name="incorrect" className="gate-fail" /> : "—"}
             </div></td>
           </tr>)}
         </tbody>)}

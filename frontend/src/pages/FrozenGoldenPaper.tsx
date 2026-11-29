@@ -1,6 +1,8 @@
+import { Icon, IconLabel, cardIcon } from "../ui/icons";
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleMinus, CircleX, Search } from "lucide-react";
-import { apiUrl, errorMessage, getJson } from "../api";
+import { errorMessage, getJson } from "../api";
+import { CitationButton } from "../components/CitationDrawer";
 import { goldenCached, goldenFetch } from "../goldenCache";
 import { detailJson } from "../preload";
 import { presentationText } from "../display";
@@ -109,14 +111,14 @@ export function FrozenGoldenPaper({ view, tab, workspace }: { view: PaperView; t
           ["正向 / 消融 / 负向", counts.join(" / ")],
           ["已对应可替换的题位", `${rows.filter(row => row.replace_slot).length}/${rows.length}`],
           ["对应考卷", rows.some(row => row.replace_slot) ? paper.id : "—"],
-        ].map(([label, value]) => <Card key={label}><span>{label}</span><strong title={value}>{value}</strong></Card>)}
+        ].map(([label, value]) => <Card key={label}><IconLabel name={cardIcon(label)}>{label}</IconLabel><strong title={value}>{value}</strong></Card>)}
       </div>
     </> : <>
       <Card variant="focus" className="golden-paper-status ui-gp" aria-label="考卷状态">
-        <div><span>当前考卷 · 已冻结</span><strong title={paper.id}>{paper.id} · {rows.length} 题</strong></div>
+        <div><IconLabel name="golden">当前考卷 · 已冻结</IconLabel><strong title={paper.id}>{paper.id} · {rows.length} 题</strong></div>
         <ol className="golden-paper-steps">
           {["按主题出题", "证据校验与 Probe", "整卷 QC", "Gate 1 人工确认", "冻结"].map(label =>
-            <li key={label} data-passed="true"><CircleCheck size={14} aria-label="已完成" /><TruncatedText lines={1} hoverOnly>{label}</TruncatedText></li>)}
+            <li key={label} data-passed="true"><Icon name="correct" label="已完成" className="ui-result-icon correct" /><TruncatedText lines={1} hoverOnly>{label}</TruncatedText></li>)}
         </ol>
       </Card>
       <div className="golden-type-cards">
@@ -127,7 +129,7 @@ export function FrozenGoldenPaper({ view, tab, workspace }: { view: PaperView; t
             detail.set(name, (detail.get(name) || 0) + 1);
           }
           return <Card key={key}>
-            <header><h2>{label}题</h2><strong>{counts[index]} 题</strong></header>
+            <header><h2><IconLabel name="golden">{label}题</IconLabel></h2><strong>{counts[index]} 题</strong></header>
             <dl>{[...detail].map(([name, count]) => <div key={name}><dt title={name}>{name}</dt><dd>{count}</dd></div>)}</dl>
           </Card>;
         })}
@@ -135,7 +137,7 @@ export function FrozenGoldenPaper({ view, tab, workspace }: { view: PaperView; t
     </>}
 
     <Card className="golden-table-card">
-      {isBackup ? <h2>备用题</h2> : <div className="golden-table-toolbar">
+      {isBackup ? <h2><IconLabel name="golden">备用题</IconLabel></h2> : <div className="golden-table-toolbar">
         <div className="review-filters" aria-label="题目筛选">
           {[["all", "全部"], ...groups].map(([key, label], index) => <button key={key} aria-pressed={group === key}
             onClick={() => { setGroup(key); setPage(1); }}>{label} {index === 0 ? rows.length : counts[index - 1]}</button>)}
@@ -253,11 +255,11 @@ function PaperQuestionDrawer({ row, source, workspace, backup, onClose }: {
     row.difficulty && `难度${row.difficulty}`, "已冻结"].filter((value): value is string => Boolean(value) && value !== "—");
   return <DrawerShell open onOpenChange={open => !open && onClose()} title={row.slot || "题目详情"} headerTags={tags} className="golden-paper-drawer">
     <div className="drawer-body">
-      <Card><h3>问题</h3><p className="golden-full-question">{presentationText(row.question || "—")}</p>
+      <Card><h3><IconLabel name="verify">问题</IconLabel></h3><p className="golden-full-question">{presentationText(row.question || "—")}</p>
         {row.realism_note && <p className="golden-realism">{presentationText(row.realism_note)}</p>}
       </Card>
-      <Card className="golden-reference"><h3>参考答案</h3><CaseAnswer text={emphasizeValues(row.reference_answer || "—")} reference /></Card>
-      <Card><h3>标准证据{evidence.length > 0 && ` · ${evidence.length} 段`}</h3>
+      <Card className="golden-reference"><h3><IconLabel name="doc">参考答案</IconLabel></h3><CaseAnswer text={emphasizeValues(row.reference_answer || "—")} reference /></Card>
+      <Card><h3><IconLabel name="cite">标准证据{evidence.length > 0 && ` · ${evidence.length} 段`}</IconLabel></h3>
         {evidence.length ? evidence.map((entry, index) => {
           const chunk = chunks.find(item => item.chunk_id === entry.chunk_id);
           const doc = documents.find(item => item.id === (entry.document_id || chunk?.document_id));
@@ -267,17 +269,19 @@ function PaperQuestionDrawer({ row, source, workspace, backup, onClose }: {
           const label = start.book == null ? "" : `第 ${start.book}${end.book != null && end.book !== start.book ? `–${end.book}` : ""} 页`;
           return <div className="golden-saved-source" key={index}>
             {fullName && <header><span title={fullName}>{readableSourceName(fullName)}</span>{label && <span>{label}</span>}
-              {doc?.pdf_url && start.pdf != null && <a href={apiUrl(`${doc.pdf_url}#page=${start.pdf}`)} target="_blank" rel="noreferrer">查看原文</a>}
+              {start.pdf != null && <CitationButton citation={{ document_id: doc?.id || entry.document_id || chunk?.document_id,
+                document: fullName, page_start: start.pdf, page_end: end.pdf, book_page_start: start.book, book_page_end: end.book,
+                content_preview: entry.quote || entry.chunk_text }}>查看原文</CitationButton>}
             </header>}
             <RichContent mode="evidence" text={entry.quote || entry.chunk_text || ""} />
           </div>;
         }) : <p>{row.test_category === "negative" ? "按参考答案核对回答边界。" : "—"}</p>}
       </Card>
       <div className="golden-drawer-outcomes">
-        <Card><h3>冻结前的质量检查</h3><ul>
+        <Card><h3><IconLabel name="checks">冻结前的质量检查</IconLabel></h3><ul>
           {checks.map(([label, result]) => <StatusLine key={label} result={result}>{`${label}${result === false ? "未通过" : result === undefined ? " · —" : ""}`}</StatusLine>)}
         </ul>{qualityError && <p role="status">质量记录读取失败。</p>}</Card>
-        <Card><h3>评测结果</h3>{backup || !workspace?.current_baseline_id ? <p>—</p> :
+        <Card><h3><IconLabel name="report">评测结果</IconLabel></h3>{backup || !workspace?.current_baseline_id ? <p>—</p> :
           !verdicts ? <LoadingSkeleton label="正在读取已保存的评测结果" /> : <>
             <ul><StatusLine result={verdicts.baseline}>{`Baseline ${verdictText(verdicts.baseline)}`}</StatusLine>
               {verdicts.name && <StatusLine result={verdicts.after}>{`${verdicts.name} ${verdictText(verdicts.after)}`}</StatusLine>}

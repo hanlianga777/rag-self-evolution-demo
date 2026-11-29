@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { parameterLabel } from "../../presentation/terms";
 import { Icon } from "../icons";
 import { Card, Tag } from "../Primitives";
@@ -34,11 +35,11 @@ export function TechArchitecture({ models = {} }: { models?: ArchitectureModels 
   ];
   return <>
     <Card className="ui-ova-card" aria-label="在线问答链路">
-      <header><h2>在线问答链路</h2><span className="ui-ova-meta">标签为 Agent 可调参数</span></header>
+      <header><h2><IconLabel name="verify">在线问答链路</IconLabel></h2><span className="ui-ova-meta">标签为 Agent 可调参数</span></header>
       <ol className="ui-ova-stages technical">
         {STEPS.map((step, index) => <li key={step.title}>
           <span className="ui-ova-meta">{String(index + 1).padStart(2, "0")}</span>
-          <h3>{step.title}</h3>
+          <h3><IconLabel name="pipeline">{step.title}</IconLabel></h3>
           <p>{step.tip}</p>
           <div className="ui-ova-params">{parameterGroups[step.title].map(key => <Tag key={key} text={parameterLabel(key)} />)}</div>
           {index < STEPS.length - 1 && <Icon name="go" size={14} className="ui-ova-arrow" />}
@@ -46,7 +47,7 @@ export function TechArchitecture({ models = {} }: { models?: ArchitectureModels 
       </ol>
     </Card>
     <Card className="ui-ova-card" aria-label="模型与存储">
-      <h2>模型与存储</h2>
+      <h2><IconLabel name="data">模型与存储</IconLabel></h2>
       <div className="ui-ova-models">{tiles.map(tile => <div className={`ui-ova-tile${tile.name ? "" : " missing"}`} key={tile.role}>
         <span className="ui-ova-meta">{tile.role}{tile.detail && ` · ${tile.detail}`}</span>
         <b title={tile.name}>{tile.name || "型号未记录"}</b>

@@ -113,7 +113,7 @@
 .golden-paper-steps svg, .golden-status-line svg[data-result="true"] { color: var(--ui-green); }
 .golden-status-line svg[data-result="false"] { color: var(--ui-red); }
 .golden-paper-steps .clamp-text-host { min-width: 0; }
-.golden-type-cards, .golden-backup-summary { display: grid; align-items: start; gap: 12px; }
+.golden-type-cards, .golden-backup-summary { display: grid; align-items:stretch; gap: 12px; }
 .golden-type-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .golden-backup-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .golden-type-cards .ui-card, .golden-backup-summary .ui-card { min-width: 0; padding: 12px 16px; }
@@ -138,7 +138,7 @@
 .golden-paper-table th:nth-child(4), .golden-paper-table th.golden-replacement { width: 106px; }
 .golden-paper-table td { height: 35px; }
 .golden-paper-table tbody tr { cursor: pointer; }
-.golden-paper-table .text-button, .golden-paper-drawer a { color: var(--ui-accent); }
+.golden-paper-table .text-button, .golden-paper-drawer .golden-saved-source button { color: var(--ui-accent); }
 .golden-pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: var(--ui-fs-meta); }
 .golden-pagination .secondary { font-size: var(--ui-fs-meta); }
 
@@ -154,8 +154,8 @@
 .golden-saved-source header { display: flex; align-items: baseline; gap: 8px; color: var(--ui-muted); font-size: var(--ui-fs-meta); }
 .golden-saved-source header span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .golden-saved-source header span + span { white-space: nowrap; }
-.golden-saved-source header a { flex: none; margin-left: auto; }
-.golden-drawer-outcomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+.golden-saved-source header .text-button { flex: none; margin-left: auto; }
+.golden-drawer-outcomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items:stretch; gap: 14px; }
 .golden-drawer-outcomes ul { display: grid; gap: 8px; padding: 0; list-style: none; }
 .golden-status-line { display: flex; align-items: center; gap: 8px; }
 

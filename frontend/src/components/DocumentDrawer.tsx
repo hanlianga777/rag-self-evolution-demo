@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { apiUrl, cachedJson } from "../api";
+import { cachedJson } from "../api";
+import { CitationButton, SourcePage } from "./CitationDrawer";
 import { detailJson } from "../preload";
 import { displayText } from "../display";
 import { Card, LoadingSkeleton, Status } from "../ui/Primitives";
@@ -80,7 +81,6 @@ export function DocumentDrawer({ document, category, initialPage = 1, onClose }:
     document.chunks != null && `${document.chunks} 个 Child`,
     status && displayText(status),
   ].filter((tag): tag is string => typeof tag === "string");
-  const locate = (start: number) => { setPage(start); setTab("pdf"); };
 
   return <DrawerShell open onOpenChange={value => { if (!value) onClose(); }} title={name}
     titleTooltip={document.name} headerTags={tags} className="document-drawer">
@@ -106,11 +106,11 @@ export function DocumentDrawer({ document, category, initialPage = 1, onClose }:
               <button type="button" className="secondary small" disabled={pages == null || page >= pages} onClick={() => setPage(page + 1)}>下一页</button>
             </div>
           </div>
-          <iframe key={page} title={`${name} PDF 原文`} src={`${apiUrl(pdf)}#page=${page}`} />
+          <SourcePage source={{ document_id: document.id, document: document.name, page_start: page }} />
         </Card> : <Card variant="secondary">未记录 PDF 原文链接，可查看分块结果。</Card>)
           : error ? <p role="alert">{error}</p>
           : !detail ? <LoadingSkeleton label="正在读取文档处理结果" />
-          : tab === "chunks" ? <DocumentChunks detail={detail} parentId={parentId} onSelect={setParentId} onLocate={pdf ? locate : undefined} />
+          : tab === "chunks" ? <DocumentChunks detail={detail} parentId={parentId} onSelect={setParentId} source={pdf ? document : undefined} />
           : <DocumentIndex detail={detail} document={document} status={status} />}
       </div>
     </div>
@@ -122,8 +122,8 @@ function pageRange(chunk: Chunk) {
   return start == null ? "页码未记录" : `第 ${start}${end != null && end !== start ? `–${end}` : ""} 页`;
 }
 
-function DocumentChunks({ detail, parentId, onSelect, onLocate }: {
-  detail: Detail; parentId?: string; onSelect: (id: string) => void; onLocate?: (page: number) => void;
+function DocumentChunks({ detail, parentId, onSelect, source }: {
+  detail: Detail; parentId?: string; onSelect: (id: string) => void; source?: DocumentFile;
 }) {
   const groups = (detail.parents || []).map((parent, index) => ({
     id: parent.chunk_id,
@@ -156,8 +156,9 @@ function DocumentChunks({ detail, parentId, onSelect, onLocate }: {
       {!selected.children.length && <Card variant="secondary">这个 Parent 暂无已保存的 Child。</Card>}
       {selected.children.map((child, index) => <article className="document-child" key={child.chunk_id}>
         <header><small>{selected.parent ? "Child" : "分块"} {index + 1}</small>
-          {child.page_start != null && onLocate
-            ? <button type="button" className="text-button" onClick={() => onLocate(child.page_start!)}>{pageRange(child)} ↗</button>
+          {child.page_start != null && source
+            ? <CitationButton citation={{ document_id: source.id, document: source.name, page_start: child.page_start,
+              page_end: child.page_end, section_path: child.section_path, content_preview: child.chunk_text || child.text }}>{pageRange(child)}</CitationButton>
             : <small>{pageRange(child)}</small>}
         </header>
         <RichContent mode="evidence" text={child.chunk_text || child.text || "正文未记录"} />

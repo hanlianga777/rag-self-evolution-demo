@@ -90,7 +90,7 @@
 .evolution-page.page-shell .candidate-story-block .text-button {margin-top:4px;}
 :is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell :is(.page-shell-header,.page-content) {min-width:0;}
 :is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell .tabs {overflow-x:auto;white-space:nowrap;max-width:100%;}
-:is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell :is(.panel,.conclusion-card,.candidate-card) {border-radius:var(--card-radius);box-shadow:none;}
+:is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell :is(.panel,.conclusion-card,.candidate-card) {border-radius:var(--card-radius);}
 :is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell .conclusion-card {height:auto;min-height:0;overflow:visible;margin:16px 0;padding:var(--card-padding);}
 :is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell .conclusion-card p {line-height:1.5;margin:6px 0 0;color:var(--ink);}
 :is(.evaluation-page,.evolution-page,.versions-page,.verification-page).page-shell :is(td .text-button,.case-question) {text-align:left;}
@@ -147,7 +147,7 @@
 .verification-page .qa-production-tag {overflow-wrap:anywhere;}
 .verification-page .experiment-query {border:1px solid var(--line);border-radius:var(--card-radius);padding:var(--card-padding);background:var(--card-good-bg);}
 .verification-page .experiment-page .experiment-results {grid-template-rows:auto;}
-.verification-page .experiment-page .experiment-answer-card {height:auto;min-height:240px;border-radius:var(--card-radius);box-shadow:none;}
+.verification-page .experiment-page .experiment-answer-card {height:auto;min-height:240px;border-radius:var(--card-radius);box-shadow:var(--ui-shadow-1);}
 .verification-page .experiment-answer-card .answer-scroll {overflow:visible;background:var(--surface);border:0;padding:0;}
 .verification-page :is(.answer-text,.chat-message,.empty-chat p) {line-height:1.5;}
 .verification-page .monitoring-table table {min-width:760px;table-layout:fixed;}

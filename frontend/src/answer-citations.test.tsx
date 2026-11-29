@@ -54,3 +54,16 @@ it('refreshes an open light-list drawer with the saved full case when it arrives
   expect(displayed?.textContent).toContain('设备手册');expect(displayed?.textContent).not.toContain('引用来源未核验');
  } finally {vi.unstubAllGlobals();}
 });
+
+it('opens saved evidence as a rendered local page inside the original drawer', async () => {
+  const { DrawerShell } = await import('./components/Dialog');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => root.render(<DrawerShell open onOpenChange={() => {}} title="保存的诊断">
+    <CaseAnswer text="关闭设备 [DOC-001-C-00185]" final={[{...final[0], document_id:'DOC-001', content_preview:'关闭设备。'}]} />
+  </DrawerShell>));
+  await act(async () => document.querySelector<HTMLButtonElement>('.answer-citation')!.click());
+  const citation = document.querySelector('.drawer.is-stacked');
+  expect(citation?.querySelector('img')?.getAttribute('src') ?? '').toContain('/api/source-page?');
+  expect(citation?.textContent).toContain('关闭设备。');
+  expect(document.querySelectorAll('.drawer')).toHaveLength(2);
+});

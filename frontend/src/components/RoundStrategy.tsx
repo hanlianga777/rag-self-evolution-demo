@@ -34,7 +34,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
     ['A','B','C'].includes(item.reasoning?.candidate_label) && item.reasoning.round === round + 1);
   const proposed = experiment?.candidates?.find((item: any) => item.id === recommendation?.suggested_winner);
   const winner = candidates.find(item => item.id === confirmation?.winner_id);
-  const decision = nextRound || laterCandidates ? `已进入第 ${round + 1} 轮`
+  const decision = nextRound || laterCandidates ? `已进入 Round ${round + 1}`
     : winner ? `报告已确认 · ${name(experiment, winner.id)} 为优胜方案`
     : confirmation ? '实验报告已确认'
     : recommendation?.status === 'Recommended' && !recommendation.recommended_candidate ? '已保存决策：保持 Baseline'
@@ -43,7 +43,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
     : candidates.length ? '等待本轮方案完成评测' : '候选方案尚未生成';
 
   return <section className="panel agent-round-strategy round-narrative" aria-label="六格轮次总结">
-    <header className="section-head"><h3>第 {round} 轮总结</h3>
+    <header className="section-head"><h3>Round {round} 总结</h3>
       {experiment?.id && <button type="button" className="secondary small" onClick={() => setOpen(true)}>查看本轮证据</button>}
     </header>
     <div className="round-story-grid">
@@ -89,7 +89,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
         </table>
       </div> : <p>{groups ? '已保存分布，本轮无错题' : notSaved}</p>}
     </section>
-    {round > 1 && <section className="round-handoff" aria-label="历史经验采纳表"><h4>第 {round - 1} 轮经验如何用于本轮</h4>
+    {round > 1 && <section className="round-handoff" aria-label="历史经验采纳表"><h4>Round {round - 1} 经验如何用于本轮</h4>
       {Array.isArray(strategy?.history_decisions) ? strategy.history_decisions.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="查看承接决定">
         <table aria-label="历史经验采纳表"><thead><tr>{['上一轮经验','决定','理由','本轮方案'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{strategy.history_decisions.map((row: any, index: number) => <tr key={index}>
@@ -107,7 +107,7 @@ export function RoundNarrative({ experiment, round, onOpen }: {
       {saved?.prediction_comparison ? <PredictionComparison experiment={experiment} comparison={saved.prediction_comparison} summaryOnly/>
         : <p>{notSaved}</p>}
     </section>
-    <DrawerShell open={open} onOpenChange={setOpen} title={`第 ${round} 轮 · 证据`}
+    <DrawerShell open={open} onOpenChange={setOpen} title={`Round ${round} · 证据`}
       className="workbench-drawer">
       {open && <RoundEvidence experiment={experiment} round={round} strategy={strategy} />}
     </DrawerShell>

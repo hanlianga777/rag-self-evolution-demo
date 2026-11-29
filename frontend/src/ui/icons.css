@@ -15,6 +15,8 @@ button:has(> .ui-icon) { display: inline-flex; align-items: center; gap: 6px; }
 .ui-rel-lock { flex: none; }
 .ui-rel-steps li.next .ui-rel-lock { color: var(--ui-accent); }
 .ui-status.has-icon::before { display: none; }
-.ui-status.has-icon .ui-icon { color: currentColor; }
+.ui-status.has-icon .ui-icon:not(.ui-result-icon) { color: var(--ui-muted); }
+.ui-status.has-result .ui-result-icon.correct { color: var(--ui-green); }
+.ui-status.has-result .ui-result-icon.incorrect { color: var(--ui-red); }
 .ui-run .ui-icon { color: currentColor; }
 .ui-ov-step .ui-icon-tile { margin-right: 2px; }

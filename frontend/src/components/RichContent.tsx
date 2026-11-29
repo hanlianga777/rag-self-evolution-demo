@@ -1,6 +1,6 @@
 import { spaceHanNumbers } from "../presentation/format";
 import {useId, useLayoutEffect, useRef, useState} from 'react';
-import {CitationViewer} from './CitationViewer';
+import {CitationDrawer} from './CitationDrawer';
 import {Children, cloneElement, isValidElement, type ReactNode} from 'react';
 import {answerMarkup} from './answerMarkup';
 import {answerCitationDisplay} from '../answerCitations';
@@ -233,7 +233,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
         <span>{source.name}</span>{source.pages && <> <span className="comparison-source-pages">· {source.pages}</span></>}
       </button></li>
     )}</ol></footer>}
-    {!onOpenCitation && citation && <CitationViewer citation={citation} onClose={()=>setCitation(null)}/>}
+    {!onOpenCitation && citation && <CitationDrawer citation={citation} onClose={()=>setCitation(null)}/>}
   </div>;
 }
 

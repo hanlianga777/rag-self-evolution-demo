@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { useState } from "react";
 import { Card, TagRow } from "../Primitives";
 import { GateBar, gateGroups } from "./WorkbenchGates";
@@ -38,7 +39,7 @@ export function WorkbenchReview({ data, chosenId, fallback, onOpen }: {
       {chosen && <a className="primary" href="#versions">去发布</a>}
     </Card>
     <Card className="wb-regression">
-      <header><h2>Regression Check{baseline.complete && baseline.total != null ? ` · ${baseline.total} 题逐题对照 Baseline` : ""}</h2>
+      <header><h2><IconLabel name="compare">Regression Check{baseline.complete && baseline.total != null ? ` · ${baseline.total} 题逐题对照 Baseline` : ""}</IconLabel></h2>
         {ordered.length > 0 && <div className="wb-regression-legend">{labels.map((label, i) => <span key={label}><i className={tones[i]} />{label}</span>)}</div>}
       </header>
       {ordered.length ? ordered.map(run => {
@@ -54,11 +55,11 @@ export function WorkbenchReview({ data, chosenId, fallback, onOpen }: {
       }) : <p className="wb-empty">暂无已判定合格的方案</p>}
     </Card>
     <div className="wb-review-bottom">
-      <Card className="wb-review-side"><header><h2>副作用检查</h2>{selected && <small>{shortName(selected)} 相对 Baseline</small>}</header>
+      <Card className="wb-review-side"><header><h2><IconLabel name="gate">副作用检查</IconLabel></h2>{selected && <small>{shortName(selected)} 相对 Baseline</small>}</header>
         {side.length ? <>{side.map(gate => <GateBar key={gate.metric} gate={gate} before={before.get(gate.metric)} />)}
           <small>竖线为上线门槛。</small></> : <p className="wb-empty">暂无保存的安全和速度指标</p>}
       </Card>
-      <Card className="wb-review-options" aria-label="合格方案"><h2>合格方案</h2>
+      <Card className="wb-review-options" aria-label="合格方案"><h2><IconLabel name="correct">合格方案</IconLabel></h2>
         {ordered.length ? ordered.map(run => {
           const changes = Object.fromEntries(Object.entries(run.config ?? {}).filter(([key, value]) =>
             baseline.config && Object.hasOwn(baseline.config, key) && !Object.is(baseline.config[key], value)));

@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { Icon, type IconName } from "../icons";
 import { Card } from "../Primitives";
 
@@ -27,7 +28,7 @@ export type QuestionCounts = Partial<Record<typeof QUESTION_TYPES[number]["key"]
 export function BusinessArchitecture({ counts, gateCount }: { counts?: QuestionCounts; gateCount?: number } = {}) {
   return <>
     <Card className="ui-ova-card" aria-label="五段闭环">
-      <header><h2>五段闭环</h2><span className="ui-ova-legend ui-ova-meta">
+      <header><h2><IconLabel name="loop">五段闭环</IconLabel></h2><span className="ui-ova-legend ui-ova-meta">
         <span><i className="approval" />必须由人确认</span><span><i className="auto" />Agent 自动试错区</span>
       </span></header>
       <ol className="ui-ova-stages business">
@@ -44,7 +45,7 @@ export function BusinessArchitecture({ counts, gateCount }: { counts?: QuestionC
     </Card>
     <div className="ui-ova-business-details">
       <Card className="ui-ova-card" aria-label="考卷的三类题">
-        <h2>考卷的三类题</h2>
+        <h2><IconLabel name="golden">考卷的三类题</IconLabel></h2>
         {QUESTION_TYPES.map(({ key, title, description }) => <div className="ui-ova-question-type" key={key}>
           <strong>{title}</strong><b className="ui-num">{counts?.[key] ?? "—"}</b><span>{description}</span>
         </div>)}
@@ -52,7 +53,7 @@ export function BusinessArchitecture({ counts, gateCount }: { counts?: QuestionC
           <Card variant="secondary" className="ui-ovs-empty">暂无冻结考卷的题型统计。</Card>}
       </Card>
       <Card className="ui-ova-card" aria-label="Bad Case 的四层归因">
-        <h2>Bad Case 的四层归因</h2>
+        <h2><IconLabel name="bad">Bad Case 的四层归因</IconLabel></h2>
         <div className="ui-ova-layers">{LAYERS.map(layer => <section className="ui-ova-tile" key={layer.title}>
           <h3>{layer.title}</h3>
           <ul>{layer.items.map(item => <li key={item}>{item}</li>)}</ul>

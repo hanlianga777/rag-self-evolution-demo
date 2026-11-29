@@ -10,7 +10,7 @@
 
 .versions-page .page-content > .release-history { flex:none; min-height:auto; overflow:visible; }
 
-.ui-rel-swap { align-items:start; }
+.ui-rel-swap { align-items:stretch; }
 .ui-rel-side { display:grid; grid-template-rows:auto minmax(24px,auto) 1fr; align-content:start; min-width:0; }
 .ui-rel-side > strong { min-height:24px; margin-top:0; overflow-wrap:anywhere; }
 .ui-rel-side dl { align-self:start; }
@@ -36,11 +36,10 @@
 .release-current dt, .release-change-grid dt, .release-snapshot-summary dt { color: var(--ui-muted); font-size: var(--ui-fs-meta); }
 .release-current dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; }
 .release-running { display: inline-flex; gap: 6px; align-items: center; }
-.release-running i { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-green); }
 .release-check-grid, .release-change-grid {
   display: grid;
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
   margin: 0;
   padding: 0;
 }

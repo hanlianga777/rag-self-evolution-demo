@@ -8,7 +8,7 @@ import { PageWarmupContext } from "./preload";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PageShell, pageHeadings } from "./components/PageShell";
 import { useOperation } from "./operation";
-import type { AppData, Citation, Page } from "./types";
+import type { AppData, Page } from "./types";
 
 const pageModules = {
   evaluation: () => import("./pages/EvaluationPage"),
@@ -34,7 +34,7 @@ export default function App() {
   const [pages, setPages] = useState<Partial<Record<Page, AppData>>>({}); const [error, setError] = useState(""); const [page, setPage] = useState<Page>(pageFromHash);
   const [pagesWarming, setPagesWarming] = useState(true);
   const data = pages[page];
-  const [openedDocument, setOpenedDocument] = useState<{ name?: string; citation?: Citation }>(); const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const requests = useRef(0); const completed = useRef(new Set<string>()); const operation = useOperation();
   const foreground = useRef<Promise<void>>(Promise.resolve());
   const refresh = useCallback(() => {
@@ -115,9 +115,8 @@ export default function App() {
     }
     setMenuOpen(false);
   };
-  const openCitation = (citation: Citation) => { setOpenedDocument({ name: citation.document, citation }); navigate("knowledge"); };
   const skeleton = <PageShell className="page page-loading" page={page}><div className="golden-skeleton" role="status" aria-label="正在加载页面内容">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div></PageShell>;
-  const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : page === "knowledge" ? <KnowledgePage data={data} onChanged={refresh} openedDocument={openedDocument} onOpenedDocument={() => setOpenedDocument(undefined)} /> : page === "governance" ? <GovernancePage data={data} /> : page === "evaluation" ? <EvaluationPage data={data} navigate={navigate} /> : page === "evolution" ? <EvolutionPage data={data} /> : page === "versions" ? <VersionsPage data={data} /> : page === "verification" ? <VerificationPage data={data} onOpenCitation={openCitation} onOpenDocument={name => { setOpenedDocument({ name }); navigate("knowledge"); }} /> : <SettingsPage data={data} />;
+  const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : page === "knowledge" ? <KnowledgePage data={data} onChanged={refresh} /> : page === "governance" ? <GovernancePage data={data} /> : page === "evaluation" ? <EvaluationPage data={data} navigate={navigate} /> : page === "evolution" ? <EvolutionPage data={data} /> : page === "versions" ? <VersionsPage data={data} /> : page === "verification" ? <VerificationPage data={data} /> : <SettingsPage data={data} />;
   const links = pagesInNav.map(target => <NavigationLink key={target} target={target} page={page} navigate={navigate} prefetch={prefetch} />);
   return <PageWarmupContext.Provider value={pagesWarming}>
     <div className="app-shell">

@@ -1,8 +1,10 @@
 import { QualificationVersions } from '../../components/AgentStrategySummary';
 import {storyText,recommendationOf,recommendationReason} from '../../components/EvolutionStory';
 import type {EvolutionModel} from './model';
-import { Check, X } from "lucide-react";
-import { Card } from "../Primitives";
+import { ChartPlot } from "../ChartPlot";
+import { CountUp } from "../CountUp";
+import { IconLabel } from "../icons";
+import { Card, ResultIcon } from "../Primitives";
 import { AgentStats, evaluationBudgetText } from "../overview/OverviewSummary";
 import { shortId } from "./model";
 import { idsText, scoreText, shortName, type BadCaseDiagnosis, type Run, type WorkbenchData } from "./workbenchData";
@@ -22,11 +24,11 @@ export function AgentOverview({ data, cases, chosenId, released, keepBaseline, s
   return <div className="agent-workbench">
     {(conclusion || score || tested.length > 0 || budget) && <Card variant="focus" className="wb-summary" aria-label="实验结论">
       <dl>
-        {conclusion && <div><dt>实验结论</dt><dd>{conclusion}</dd></div>}
-        {score && <div><dt>答对题数</dt><dd>{chosen && baseline.score != null && <small>{baseline.score} → </small>}{score}</dd></div>}
-        {tested.length > 0 && <div><dt>实测方案</dt><dd>{rounds > 0 && `${rounds} 轮 · `}{tested.length} 个</dd></div>}
-        {assessed.length > 0 && <div><dt>合格方案</dt><dd>{assessed.filter(run => run.qualified).length} 个</dd></div>}
-        {budget && <div><dt>评测预算</dt><dd>{evaluationBudgetText(budget)}</dd></div>}
+        {conclusion && <div><dt><IconLabel name="recommend">实验结论</IconLabel></dt><dd>{conclusion}</dd></div>}
+        {score && <div><dt><IconLabel name="correct">答对题数</IconLabel></dt><dd>{chosen && baseline.score != null && <small>{baseline.score} → </small>}{score}</dd></div>}
+        {tested.length > 0 && <div><dt><IconLabel name="candidate">实测方案</IconLabel></dt><dd>{rounds > 0 && `${rounds} 轮 · `}<CountUp value={tested.length} /> 个</dd></div>}
+        {assessed.length > 0 && <div><dt><IconLabel name="correct">合格方案</IconLabel></dt><dd><CountUp value={assessed.filter(run => run.qualified).length} /> 个</dd></div>}
+        {budget && <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd>{evaluationBudgetText(budget)}</dd></div>}
       </dl>
     </Card>}
     <div className="wb-overview-grid">
@@ -49,19 +51,19 @@ function Scatter({ baseline, runs }: { baseline: Run; runs: Run[] }) {
   const y = (value: number) => 100 * (yMax - value) / (yMax - yMin);
   const yTicks = Array.from({ length: 1 + (yMax - yMin) / scoreStep }, (_, index) => yMin + index * scoreStep);
   const title = "答对题数与回答耗时";
+  const chartPoints = points.map(run => ({ run, x: 100 * run.p50! / xMax, y: y(run.score!),
+    text: `${shortName(run)} · ${run.score} 题 · P50 ${run.p50!.toFixed(1)} 秒${run === baseline ? "" : run.qualified ? " · 合格" : " · 不合格"}` }));
+
   return <Card className="wb-scatter" aria-label={title}>
-    <header><h2>{title}</h2><div className="wb-scatter-legend"><span><i className="is-qualified" />合格</span><span><i />不合格</span></div></header>
+    <header><h2><IconLabel name="overview">{title}</IconLabel></h2><div className="wb-scatter-legend"><span><i className="is-qualified" />合格</span><span><i />不合格</span></div></header>
     <figure aria-label={title}>
-      <div className="wb-plot">
+      <ChartPlot className="wb-plot" points={chartPoints}>
         {yTicks.map(tick => <div key={tick} className="wb-scatter-gridline" style={{ top: `${y(tick)}%` }}><span>{tick}</span></div>)}
-        {points.map(run => {
-          const x = 100 * run.p50! / xMax;
-          const label = `${shortName(run)} · ${run.score} 题 · P50 ${run.p50!.toFixed(1)} 秒${run === baseline ? "" : run.qualified ? " · 合格" : " · 不合格"}`;
-          return <div key={run.id} role="img" aria-label={label} tabIndex={0} title={label} className={`wb-point${run === baseline ? " baseline" : ""}${run.qualified ? " is-qualified" : ""}${run.letter === "D" ? " is-d" : ""}`}
-            style={{ left: `${x}%`, top: `${y(run.score!)}%` }}><i /><span className={x > 69 ? "left" : ""}>{shortName(run)}</span></div>;
-        })}
+        {chartPoints.map(({ run, x, y, text }) => <div key={run.id} role="img" aria-label={text} tabIndex={0} title={text}
+          className={`wb-point${run === baseline ? " baseline" : ""}${run.qualified ? " is-qualified" : ""}${run.letter === "D" ? " is-d" : ""}`}
+          style={{ left: `${x}%`, top: `${y}%` }}><i /><span className={x > 69 ? "left" : ""}>{shortName(run)}</span></div>)}
         {Array.from({ length: 5 }, (_, index) => <span className="wb-time-tick" key={index} style={{ left: `${index * 25}%` }}>{index * timeStep}</span>)}
-      </div>
+      </ChartPlot>
       <figcaption>横轴为回答耗时 P50（秒），纵轴为答对题数。</figcaption>
     </figure>
   </Card>;
@@ -73,7 +75,7 @@ function RepairMatrix({ data, cases }: { data: WorkbenchData; cases: BadCaseDiag
   const ids = [...byQuestion.keys()].sort((a, b) => shortId(a).localeCompare(shortId(b), "en", { numeric: true }));
   const columns = [
     { label: "Baseline", run: baseline },
-    ...rounds.filter(round => round.winner).map(({ round, winner }) => ({ label: `第 ${round} 轮 · ${winner === baseline ? baseline.name : winner!.letter}`, run: winner! })),
+    ...rounds.filter(round => round.winner).map(({ round, winner }) => ({ label: `Round ${round} · ${winner === baseline ? baseline.name : winner!.letter}`, run: winner! })),
     ...(d?.complete && d.passed ? [{ label: "D", run: d }] : []),
   ];
   if (!baseline.complete || !ids.length || baseline.total == null || baseline.score !== baseline.total - ids.length
@@ -86,12 +88,12 @@ function RepairMatrix({ data, cases }: { data: WorkbenchData; cases: BadCaseDiag
   });
   const heading = `${ids.length} 道 Bad Case 的修复进度`;
   return <Card className="wb-matrix" aria-label={heading}>
-    <h2>{heading}</h2>
+    <h2><IconLabel name="fixed">{heading}</IconLabel></h2>
     <table>
       <thead><tr><th scope="col">题号</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{ids.map(id => <tr key={id}>
         <th scope="row" title={byQuestion.get(id)?.result?.question}>{shortId(id)}</th>
-        {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{set.has(id) ? <Check size={14} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}</span></td>)}
+        {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{<ResultIcon result={set.has(id) ? "correct" : "incorrect"} decorative />}</span></td>)}
       </tr>)}</tbody>
     </table>
     <p>{[...gains, remaining.length ? `${idsText(remaining)} 仍未修好` : "Baseline 错题已全部修好"].join("，")}。</p>

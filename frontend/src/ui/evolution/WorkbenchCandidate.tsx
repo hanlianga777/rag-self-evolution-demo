@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { errorMessage } from "../../api";
@@ -104,15 +105,15 @@ export function WorkbenchCandidate({ data, run, cases, released, onClose, onComp
         <div><dt>新增错题</dt><dd>{run.complete && deltaComplete(run.comparison) ? run.comparison.broken.length : "—"}</dd></div>
         <div><dt>Hard Gate</dt><dd>{gateTotal ?? "—"}</dd></div>
       </dl></Card>
-      <Card><h3>Agent 为什么这样做</h3><div className="wb-candidate-reasons">{reasons(data, run, changeTags(run.changes, parent?.config), parent, cases).map(([label, text]) =>
+      <Card><h3><IconLabel name="thinking">Agent 为什么这样做</IconLabel></h3><div className="wb-candidate-reasons">{reasons(data, run, changeTags(run.changes, parent?.config), parent, cases).map(([label, text]) =>
         <div key={label}><b>{label}</b><p>{text ?? unknown}</p></div>)}</div></Card>
-      <Card><h3>参数改动</h3>{params.length > 0 ? <div className="wb-table-scroll"><table className="wb-candidate-params"><thead><tr>
+      <Card><h3><IconLabel name="pipeline">参数改动</IconLabel></h3>{params.length > 0 ? <div className="wb-table-scroll"><table className="wb-candidate-params"><thead><tr>
         <th scope="col">参数</th><th scope="col">Baseline</th><th scope="col">本方案</th><th scope="col">来自</th>
       </tr></thead><tbody>{params.map(({key, before, after}) => <tr key={key}><th scope="row">{parameterNames[key]}</th>
         <td>{paramValue(key, before)}</td><td><b>{paramValue(key, after)}</b></td><td>{paramSource(key)}</td></tr>)}</tbody></table></div>
         : <p className="wb-empty">暂无保存的参数差异</p>}</Card>
       <CandidateQuestions baseline={baseline} run={run} onCompare={onCompare} />
-      <Card><header><h3>Hard Gate{gateTotal && ` ${gateTotal}`}</h3><small className="wb-threshold-note">竖线为上线门槛</small></header>
+      <Card><header><h3><IconLabel name="gate">Hard Gate{gateTotal && ` ${gateTotal}`}</IconLabel></h3><small className="wb-threshold-note">竖线为上线门槛</small></header>
         {run.complete && groups.some(group => group.items.length) ? <div className="wb-candidate-gates">{groups.map(group =>
           <section key={group.label}><b>{group.label}</b>{group.items.length ? group.items.map(gate => <GateBar key={gate.metric} gate={gate} />)
             : <p className="wb-empty">暂无保存的指标</p>}</section>)}</div> : <p className="wb-empty">暂无完整的 Hard Gate 结果</p>}
@@ -164,7 +165,7 @@ function CandidateQuestions({ baseline, run, onCompare }: { baseline: Run; run: 
   }, [compare.loading, selected, saved, baselineId, runId, onCompare, run.name, run.letter, run.round]);
 
   const complete = saved?.before.cases?.length === baseline.total && rows.length === run.total && rows.every(row => changeIndex(row) !== 4);
-  return <Card><header><h3>题目变化</h3>{rows.length > 0 && <small>相对 Baseline，点击题号查看</small>}</header>
+  return <Card><header><h3><IconLabel name="compare">题目变化</IconLabel></h3>{rows.length > 0 && <small>相对 Baseline，点击题号查看</small>}</header>
     {rows.length ? <>
       {complete && <div className="wb-question-groups">{[1, 3, 2].map(tone => {
         const ids = rows.filter(row => changeIndex(row) === tone).map(row => shortId(row.question_id));

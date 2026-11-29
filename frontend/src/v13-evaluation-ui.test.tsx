@@ -20,7 +20,8 @@ it("filters persisted Baseline cases and opens their diagnostic detail", async (
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).toContain("未召回题");
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).not.toContain("正常题");
   const all = document.querySelector<HTMLButtonElement>('[aria-label="Bad Case 分类"] button')!;
-  expect(all.textContent).toBe("全部 1");
+  expect(all.querySelector(".ui-filter-head")?.textContent).toBe("全部");
+  expect(all.querySelector("strong")?.textContent).toBe("1");
   await act(async () => all.click());
   expect(document.querySelectorAll('.baseline-case-table-scroll tbody tr')).toHaveLength(1);
   expect(document.querySelector('.baseline-case-table-scroll tbody')?.textContent).not.toContain("正常题");

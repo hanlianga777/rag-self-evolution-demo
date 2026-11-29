@@ -57,6 +57,6 @@ it('labels the source of an inherited round', () => {
   act(() => root.render(<Strategy126cRound round={2} candidates={[]} saved={{
     inherited_from: { experiment_id: 'EXP-demo', label: 'E8', round: 2 },
   }}/>));
-  expect(doc.textContent).toContain('沿用自 E8 第 2 轮');
+  expect(doc.textContent).toContain('沿用自 E8 Round 2');
   act(() => root.unmount());
 });

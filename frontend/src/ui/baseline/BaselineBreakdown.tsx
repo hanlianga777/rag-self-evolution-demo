@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import type { ReactNode } from "react";
 import { retrievalReasons } from "./evidenceRanks";
 
@@ -18,7 +19,7 @@ export function BaselineBreakdown({ categories, badCases, usage, onDiagnose, onO
   return <>
     <div className="ui-blb">
       <section className="baseline-card" aria-label="按题型看答对">
-        <h2>按题型看答对</h2>
+        <h2><IconLabel name="correct">按题型看答对</IconLabel></h2>
         <ul className="ui-blb-cats">
           {categories.map(item => {
             const share = item.total ? item.correct / item.total : 0;
@@ -33,7 +34,7 @@ export function BaselineBreakdown({ categories, badCases, usage, onDiagnose, onO
       {usage}
     </div>
     {badCases.length > 0 && <section className="baseline-card" aria-label="Bad Case">
-      <header className="baseline-card-head"><h2>{badCases.length} 道 Bad Case</h2>
+      <header className="baseline-card-head"><h2><IconLabel name="bad">{badCases.length} 道 Bad Case</IconLabel></h2>
         {onDiagnose && <button type="button" className="text-button" onClick={onDiagnose}>查看诊断</button>}
       </header>
       <div className="baseline-bad-summary">

@@ -7,6 +7,12 @@ export const isMachineQualified = (status?: string) => status === "machine_quali
 export function presentationText(value: string): string {
   const replacements: Record<string, string> = { "内部编号": "记录编号", "原始时间戳": "记录时间", "单遍判错": "本次判定未通过", "导入": "添加", "内部": "系统", "试跑": "评测", "复跑": "重新评测", "随机": "自动选取", "不稳定": "存在差异", MEDIUM: "中等", FULL: "完整" };
   return value
+    .replace(/第\s*(\d+|一|二)\s*轮(?:\s*(?:方案|Candidate)\s*([ABC])\b)?/gu, (match, round, candidate, offset: number, text: string) => {
+      const number = round === "一" ? 1 : round === "二" ? 2 : round;
+      const before = /\p{Script=Han}/u.test(text[offset - 1] ?? "") ? " " : "";
+      const after = /[\p{Script=Han}ABC]/u.test(text[offset + match.length] ?? "") ? " " : "";
+      return before + (candidate ? `R${number}-${candidate}` : `Round ${number}`) + after;
+    })
     .replace(/^(?:不适用|未知|未保存)(?:[（( ·：:].*)?$/, "—")
     .replace(/(正向题?|消融题?|负向题?)[（(](?:Positive|Ablation|Negative)[）)]/g, "$1")
     .replace(/\bEVAL-[\w-]+\b/g, "评测记录")

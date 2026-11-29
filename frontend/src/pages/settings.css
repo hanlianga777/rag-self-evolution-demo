@@ -8,38 +8,11 @@
 .ui-pg { display: grid; gap: 12px; }
 .ui-pg-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; font-size: var(--ui-fs-meta); color: var(--ui-muted); }
 .ui-pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.ui-pg .dot.base { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ui-muted); flex: none; }
-.ui-pg-key { width: 12px; height: 12px; border-radius: 4px; }
-.ui-pg-legend .online, .settings-page .ui-pg-seg button.online {
-  background: var(--ui-accent-tint);
-  border: var(--ui-selected-border);
-  color: var(--ui-accent);
-  font-weight: 600;
-}
-.settings-page .ui-pg-seg button.on { box-shadow: inset 0 -2px var(--ui-muted); }
-.ui-pg-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ui-pg-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .ui-pg-group h3 { margin: 0 0 4px; font-size: var(--ui-fs-body); font-weight: 600; }
 .ui-pg-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--ui-rule-2); }
 .ui-pg-name { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ui-fs-body); white-space: nowrap; }
 .ui-pg-info { display: inline-flex; color: var(--ui-faint); cursor: help; }
-.ui-pg-seg { display: flex; gap: 5px; min-width: 0; overflow-x: auto; }
-.settings-page .ui-pg-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  min-width: 0;
-  min-height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--ui-rule);
-  border-radius: var(--ui-r-btn);
-  background: var(--ui-surface);
-  font-size: var(--ui-fs-meta);
-  font-weight: 400;
-  white-space: nowrap;
-}
-.settings-page .ui-pg-seg button:focus-visible { outline-offset: -2px; }
-.settings-page .ui-pg-seg button:disabled:not(.online) { opacity: .55; }
 .parameter-space-drawer .drawer-body { background: var(--ui-page); }
 .parameter-space-drawer .parameter-explainer { padding: 4px 12px; overflow-x: auto; }
 .parameter-space-drawer .parameter-explainer .search-space-table { table-layout: auto; }

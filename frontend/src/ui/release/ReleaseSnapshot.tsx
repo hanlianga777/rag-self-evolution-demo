@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getJson } from "../../api";
@@ -150,18 +151,18 @@ export function ReleaseSnapshot({ version, rollback, baseline, name, rollbackNam
       archived ? "历史版本" : "运行中", ...(rollbackName ? [`回滚点 ${rollbackName}`] : [])]}>
     <div className="drawer-body">
       <Card><dl className="release-snapshot-summary">
-        <div><dt>来自</dt><dd>{from}</dd></div>
-        <div><dt>上线依据</dt><dd>{basis}</dd></div>
-        <div><dt>出问题时</dt><dd>{rollbackName ? `可在版本记录中回滚至 ${rollbackName}` : archived ? "可在版本记录中选择此版本" : "未找到可用回滚点"}</dd></div>
+        <div><dt><IconLabel name="candidate">来自</IconLabel></dt><dd>{from}</dd></div>
+        <div><dt><IconLabel name="checks">上线依据</IconLabel></dt><dd>{basis}</dd></div>
+        <div><dt><IconLabel name="loop">出问题时</IconLabel></dt><dd>{rollbackName ? `可在版本记录中回滚至 ${rollbackName}` : archived ? "可在版本记录中选择此版本" : "未找到可用回滚点"}</dd></div>
       </dl></Card>
       <Card>
-        <header className="release-snapshot-heading"><h3>完整配置</h3>{rows.some(row => row.changed) && <span className="muted">蓝色为相对 Baseline 改动的参数</span>}</header>
+        <header className="release-snapshot-heading"><h3><IconLabel name="pipeline">完整配置</IconLabel></h3>{rows.some(row => row.changed) && <span className="muted">蓝色为相对 Baseline 改动的参数</span>}</header>
         {rows.length ? <dl className="release-snapshot-config">{rows.map(({key, label, value, changed}) =>
           <div key={key}><dt>{label}</dt><dd className={changed ? "parameter-changed" : undefined}>{value}</dd></div>)}</dl>
           : <p className="muted">未记录版本配置。</p>}
       </Card>
       <Card>
-        <h3>审批与回滚依据</h3>
+        <h3><IconLabel name="approval">审批与回滚依据</IconLabel></h3>
         {version.provenance === "bootstrap" ? <p>这是保存的 Baseline 配置。选择回滚时，系统会核对配置与知识库是否兼容。</p> :
           <ul className="release-audit">{audits.map(({passed, text, owner}) => <li key={owner + text}>
             <CheckMark passed={passed} /><span>{text}</span><small className="muted">{owner}</small>

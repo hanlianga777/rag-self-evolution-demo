@@ -50,9 +50,9 @@
 .saved-answer-comparison .comparison-badge.neutral { font-weight:400; color:var(--muted); }
 .saved-answer-comparison .comparison-fail { color:var(--risk); }
 .saved-answer-comparison .comparison-pass { color:var(--green); }
-.saved-answer-comparison .comparison-why { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; align-items:start; }
+.saved-answer-comparison .comparison-why { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; align-items:stretch; }
 .saved-answer-comparison :is(.comparison-why,.comparison-data) h3 { font-size: var(--ui-fs-body); margin:0 0 12px; font-weight:600; }
-.saved-answer-comparison :is(.comparison-chain,.comparison-points) { padding:14px 16px; background:var(--panel); border:1px solid var(--rule); border-radius:14px; min-width:0; }
+.saved-answer-comparison :is(.comparison-chain,.comparison-points) { padding:var(--card-padding); background:var(--ui-surface); border:1px solid var(--ui-rule); border-radius:var(--ui-r-card); min-width:0; }
 .saved-answer-comparison .comparison-steps { list-style:none; margin:0; padding:0; position:relative; }
 .saved-answer-comparison .comparison-steps::before { content:""; position:absolute; left:5px; top:12px; bottom:12px; width:2px; background:var(--rule); }
 .saved-answer-comparison .comparison-step { display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:baseline; padding:7px 0 7px 26px; position:relative; }

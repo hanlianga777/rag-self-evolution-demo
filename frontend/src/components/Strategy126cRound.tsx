@@ -48,8 +48,8 @@ export function Strategy126cRound({ round, saved, candidates, terminalD = false 
   const latest = (!terminalD && d_review) || review;
   const outcomes = new Map([...(review?.outcomes ?? []), ...(terminalD ? [] : d_review?.outcomes ?? [])].map(row => [row.id, row.labels]));
   const mainName = latest?.winner_id ? schemeName(candidates.find(row => row.id === latest.winner_id), latest.winner_id) : 'Baseline';
-  return <Section title={`第 ${round} 轮 · Agent 决策`}>
-    {inherited_from && <p className="muted">沿用自 {inherited_from.label} 第 {inherited_from.round} 轮</p>}
+  return <Section title={`Round ${round} · Agent 决策`}>
+    {inherited_from && <p className="muted">沿用自 {inherited_from.label} Round {inherited_from.round}</p>}
     <div className="round-story-grid">
       <section className="round-story-cell"><h4>情况判断</h4>
         {decisions.some(decision => decision?.signals?.length) ? decisions.flatMap((decision, index) =>
@@ -71,7 +71,7 @@ export function Strategy126cRound({ round, saved, candidates, terminalD = false 
         {text(latest?.reason) ? <p>{text(latest?.reason)}</p> : null}
       </section>
     </div>
-    {!!candidates.length && <div className="table-scroll"><DataTable aria-label={`第 ${round} 轮三层资格`}>
+    {!!candidates.length && <div className="table-scroll"><DataTable aria-label={`Round ${round} 三层资格`}>
       <thead><tr>{['方案', '三层资格', '相对 Baseline 修好 / 弄坏', '相对父方案修好 / 弄坏'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
       <tbody>{candidates.filter(candidate => candidate.reasoning?.round === round && (!terminalD || candidate.reasoning?.candidate_label !== 'D')).map(candidate => {
         const labels: Labels | undefined = outcomes.get(candidate.id) ?? candidate.result?.strategy126c_labels;

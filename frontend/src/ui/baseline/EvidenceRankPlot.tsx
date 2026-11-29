@@ -1,3 +1,4 @@
+import { IconLabel } from "../icons";
 import { type ClaimCoverage, rankBasis } from "./evidenceRanks";
 
 const ranks = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -9,7 +10,7 @@ export function EvidenceRankPlot({ rows, topK }: { rows: { id: string; claim?: C
   const cutoff = typeof topK === "number" && topK > 0 ? Math.min(topK, ranks.length) : 0;
   return <section className="baseline-card evidence-ranks" aria-label="关键证据排在第几位">
     <header className="baseline-card-head">
-      <h2>关键证据排在第几位</h2>
+      <h2><IconLabel name="rerank">关键证据排在第几位</IconLabel></h2>
       <div className="evidence-rank-legend"><span><i className="rank-candidate"/>候选池排名</span><span><i className="rank-reranked"/>Rerank 后排名</span>
         {cutoff > 0 && <span><i className="rank-cutoff"/>Top-K {topK}</span>}
       </div>

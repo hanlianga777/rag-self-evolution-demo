@@ -30,10 +30,12 @@ type DrawerShellProps = {
   guardEdits?: boolean;
   editDirty?: boolean;
   contentKey?: string;
+  stack?: boolean;
 };
 
-export function DrawerShell({ open, onOpenChange, title, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey }: DrawerShellProps) {
+export function DrawerShell({ open, onOpenChange, title, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey, stack = false }: DrawerShellProps) {
   const parent = useContext(DrawerContext);
+  const stacked = stack && !!parent;
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const route = typeof location === "undefined" ? "" : location.hash.slice(1).split("?")[0];
   const backLabel = origin || parent?.title || (Object.hasOwn(pageHeadings, route) ? pageHeadings[route as Page].title : "原页");
@@ -75,10 +77,10 @@ export function DrawerShell({ open, onOpenChange, title, titleTooltip, children,
     </ConfirmDialog>
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className={`drawer ${className}`} ref={setContentRef}
+        <Dialog.Overlay className={`overlay drawer-overlay${stacked ? " is-stacked" : ""}`} />
+        <Dialog.Content className={`drawer ${className}${stacked ? " is-stacked" : ""}`} ref={setContentRef}
           onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
-          onCloseAutoFocus={event => { event.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true }); }}
           onEscapeKeyDown={event => {
             const menu = Array.from(contentRef.current?.querySelectorAll<HTMLElement>("[popover]") || [])
               .find(node => typeof node.hidePopover === "function" && node.matches(":popover-open"));
@@ -112,5 +114,5 @@ export function DrawerShell({ open, onOpenChange, title, titleTooltip, children,
 
 export function ConfirmDialog({ open, onOpenChange, title, children, busy, onConfirm, confirmLabel = "确认", disabled = false, danger = false }: { open: boolean; onOpenChange: (value: boolean) => void; title: string; children: ReactNode; busy?: boolean; onConfirm: () => void; confirmLabel?: string; disabled?: boolean; danger?: boolean }) {
   const previousFocus = useRef<HTMLElement | null>(null);
-  return <Dialog.Root open={open} onOpenChange={value => { if (!busy) onOpenChange(value); }}><Dialog.Portal><Dialog.Overlay className="overlay" /><Dialog.Content className="confirm-dialog" onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }} onCloseAutoFocus={event => { event.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus(); }}><Dialog.Title>{title}</Dialog.Title><Dialog.Description asChild><div>{children}</div></Dialog.Description><div className="header-actions"><Dialog.Close className="secondary" disabled={busy}>取消</Dialog.Close><button className={`primary${danger ? " ui-btn-danger" : ""}`} disabled={busy || disabled} onClick={onConfirm}>{busy ? "处理中…" : confirmLabel}</button></div></Dialog.Content></Dialog.Portal></Dialog.Root>;
+  return <Dialog.Root open={open} onOpenChange={value => { if (!busy) onOpenChange(value); }}><Dialog.Portal><Dialog.Overlay className="overlay" /><Dialog.Content className="confirm-dialog" onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }} onCloseAutoFocus={event => { event.preventDefault(); if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true }); }}><Dialog.Title>{title}</Dialog.Title><Dialog.Description asChild><div>{children}</div></Dialog.Description><div className="header-actions"><Dialog.Close className="secondary" disabled={busy}>取消</Dialog.Close><button className={`primary${danger ? " ui-btn-danger" : ""}`} disabled={busy || disabled} onClick={onConfirm}>{busy ? "处理中…" : confirmLabel}</button></div></Dialog.Content></Dialog.Portal></Dialog.Root>;
 }

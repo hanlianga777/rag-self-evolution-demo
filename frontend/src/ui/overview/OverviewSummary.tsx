@@ -26,8 +26,8 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
   return <div className="ui-ov">
     <Card variant="focus" className="ui-ov-hero" aria-label="优化成果">
       <div className="ui-ov-main">
-        <span className="ui-ov-label">答对题数{destination && `（Baseline → ${destination}）`}</span>
-        <div className="ui-ov-big"><StatTransition from={correct.from} to={correct.to} unit={total > 0 ? `/${total}` : undefined} /></div>
+        <span className="ui-ov-label"><IconLabel name="correct">答对题数{destination && `（Baseline → ${destination}）`}</IconLabel></span>
+        <div className="ui-ov-big"><StatTransition from={correct.from} to={correct.to} unit={total > 0 ? `/${total}` : undefined} animate /></div>
         <div className="ui-ov-facts">
           <span className="ui-ov-fact"><Icon name="fixed" size={14} />修好 <b className="ui-num">{fixedCount ?? "—"}</b></span>
           <span className="ui-ov-fact"><Icon name="bad" size={14} />新增 Bad Case <b className="ui-num">{newBadCount ?? "—"}</b></span>
@@ -41,10 +41,10 @@ export function OverviewSummary({ correct, total, fixedCount, newBadCount, gates
         </div>
       </div>
       <dl className="ui-ov-side">
-        <div><dt>回答耗时 P50</dt><dd><StatTransition from={p50.from} to={p50.to} unit=" 秒" better="lower" digits={1} /></dd></div>
-        <div><dt>回答耗时 P99</dt><dd><StatTransition from={p99.from} to={p99.to} unit=" 秒" better="lower" digits={1} /></dd></div>
-        <div><dt>安全拒答率</dt><dd><StatTransition from={safeRefusal.from} to={safeRefusal.to} unit="%" className="ui-ov-percent" /></dd></div>
-        {budget && <div><dt>评测预算</dt><dd className="ui-num">{evaluationBudgetText(budget)}</dd></div>}
+        <div><dt><IconLabel name="p50">回答耗时 P50</IconLabel></dt><dd><StatTransition from={p50.from} to={p50.to} unit=" 秒" better="lower" digits={1} /></dd></div>
+        <div><dt><IconLabel name="p99">回答耗时 P99</IconLabel></dt><dd><StatTransition from={p99.from} to={p99.to} unit=" 秒" better="lower" digits={1} /></dd></div>
+        <div><dt><IconLabel name="refusal">安全拒答率</IconLabel></dt><dd><StatTransition from={safeRefusal.from} to={safeRefusal.to} unit="%" className="ui-ov-percent" /></dd></div>
+        {budget && <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd className="ui-num">{evaluationBudgetText(budget)}</dd></div>}
       </dl>
     </Card>
 
