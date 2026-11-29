@@ -129,7 +129,7 @@ export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAd
   const broken = retained ? 0 : deltaComplete(outcomeDelta) ? outcomeDelta.broken.length : undefined;
   const conclusion = outcome && score && (outcome.complete || outcome === baseline) ? isD
     ? `Candidate D${outcome.qualified != null ? outcome.qualified ? " 合格" : " 不合格" : ""}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}${released ? "，已发布到线上" : ""}。`
-    : `${roundLabel}${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}。`
+    : `${roundLabel} ${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}。`
     : undefined;
 
   const select = (value: number | "D", control: HTMLElement) => {

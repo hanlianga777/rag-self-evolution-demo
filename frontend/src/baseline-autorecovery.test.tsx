@@ -9,7 +9,7 @@ it('reloads the persisted active Baseline and shows automatic recovery without a
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('/api/bad-cases')?[]:active))));
  const host=document.body.appendChild(document.createElement('div')),root=createRoot(host);
  await act(async()=>root.render(<EvaluationPage data={{evaluation:{id:'old',status:'completed',result:{}},workspace:{requires_policy_upgrade:true}}}/>));
- expect(host.textContent).toContain('后台自动重试Judge');expect(host.textContent).toContain('37 / 50');
+ expect(host.textContent).toContain('后台自动重试 Judge');expect(host.textContent).toContain('37 / 50');
  expect([...host.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent==='后台评测进行中')?.disabled).toBe(true);
  expect((fetch as any).mock.calls.every(([,init]:any)=>!init?.method || init.method==='GET')).toBe(true);
  await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();

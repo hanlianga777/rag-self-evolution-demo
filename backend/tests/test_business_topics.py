@@ -177,8 +177,8 @@ def test_http_counts_only_frozen_question_metadata(tmp_path, monkeypatch):
     store = GovernanceStore(tmp_path / 'test.db')
     monkeypatch.setattr(main, 'store', store)
     monkeypatch.setattr(main, 'corpus', CorpusStore(tmp_path))
-    chunks = [chunk('C1', '5 维修 / 5.1.1 更换电机', '正文 1'),
-              chunk('C2', '5 维修 / 5.1.2 更换齿轮箱', '正文 2'),
+    chunks = [{**chunk('C1', '5 维修 / 5.1.1 更换电机', '正文 1'), 'document_id': 'D1', 'page_start': 2},
+              {**chunk('C2', '5 维修 / 5.1.2 更换齿轮箱', '正文 2'), 'document_id': 'D1', 'page_start': 3},
               chunk('S', '1 安全 / 1.1 简介', '安全步骤')]
     identity = {'corpus_snapshot_id': 'current', 'index_artifact_id': 'IDX-test', 'sources': {}}
     (tmp_path / 'manifest.json').write_text(json.dumps({'knowledge_identity': identity, 'sources': {}}))
@@ -220,7 +220,11 @@ def test_http_counts_only_frozen_question_metadata(tmp_path, monkeypatch):
     before = store.database_path.read_bytes()
     result = client.get(url).json()
     assert result['has_frozen_exam'] is True
+    assert result['child_count'] == 3
     safety, repair, outside = result['topics']
+    assert repair['actual_question_count'] == 2
+    assert repair['source_documents'] == ['ABB_IRB1300_产品手册.pdf']
+    assert [(item['document_id'], item['page_start'], item['content_preview']) for item in repair['representative_children']] == [('D1', 2, '正文 1'), ('D1', 3, '正文 2')]
     assert repair['questions'] == {'positive': 1, 'ablation': 1, 'negative': 0}
     assert [g['questions'] for g in repair['clusters']] == [2, 0]
     assert safety['questions'] == {'positive': 0, 'ablation': 0, 'negative': 1}

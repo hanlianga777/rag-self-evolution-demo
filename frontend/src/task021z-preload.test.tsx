@@ -143,11 +143,11 @@ it('keeps the complete comparison list when the selected case fails and retries 
  fail=false;await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='重试本题')!.click());expect(document.querySelector('[role=alert]')).toBeNull();expect(document.querySelector('.comparison-answers')?.textContent).toContain('保存的回答');
 });
 
-it('paginates a knowledge document list over 200 locally and resets its page on search',async()=>{
+it('keeps all documents in one scrolling table and filters on search',async()=>{
  const {KnowledgePage}=await import('./pages/KnowledgePage');vi.stubGlobal('fetch',vi.fn(async()=>new Response('{"knowledge":{},"index":{}}')));
  const documents=Array.from({length:205},(_,i)=>({id:`doc-${i}`,name:`文档-${i}.pdf`,status:"Indexed"}));
- root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<KnowledgePage data={{documents}}/>));expect(document.querySelectorAll('tbody tr')).toHaveLength(200);
- await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='下一页')!.click());expect(document.querySelectorAll('tbody tr')).toHaveLength(5);
+ root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(<KnowledgePage data={{documents}}/>));expect(document.querySelectorAll('.knowledge-documents-scroll tbody tr')).toHaveLength(205);
+ expect([...document.querySelectorAll('button')].some(b=>b.textContent==='下一页')).toBe(false);
  const input=document.querySelector<HTMLInputElement>('[aria-label="搜索文档"]')!;await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'文档-0.');input.dispatchEvent(new Event('input',{bubbles:true}));});expect(document.querySelectorAll('tbody tr')).toHaveLength(1);expect(document.querySelector('tbody .document-name')?.textContent).toBe('文档-0');expect(document.querySelector('tbody .document-name')?.getAttribute('title')).toBe('文档-0.pdf');
 });
 

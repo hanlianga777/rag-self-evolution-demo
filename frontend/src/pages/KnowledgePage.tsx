@@ -2,8 +2,7 @@ import { ChunkBrowser } from "../components/ChunkBrowser";
 import { DocumentDrawer } from "../components/DocumentDrawer";
 import { readableSourceName } from "../components/RichContent";
 import { BusinessTopicCoverage } from "../components/BusinessTopicCoverage";
-import { IconLabel } from "../ui/icons";
-import { LocalPagination, useLocalPage } from "../components/LocalPagination";
+import { IconLabel, type IconName } from "../ui/icons";
 import { DataTable } from "../components/DataTable";
 import { PageShell } from "../components/PageShell";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +53,6 @@ export function KnowledgePage({ data, onChanged }: { data: any; onChanged?: () =
   const search = query.trim().toLowerCase();
   const documents = allDocuments.filter((doc: any) => [doc.name, readableSourceName(doc.name)]
     .some(name => name.toLowerCase().includes(search)));
-  const documentPagination = useLocalPage<any>(documents, query);
   const open = (document: any) => setSelected({ document });
 
   useEffect(() => {
@@ -102,11 +100,11 @@ export function KnowledgePage({ data, onChanged }: { data: any; onChanged?: () =
     {operation && <div className={operation.status === "failed" ? "error-notice" : "success-notice"} role="status"><strong>{operation.status === "recovering" ? "正在从断点恢复" : operation.status === "retry_wait" ? "有文档等待重试" : stageName[operation.stage] || "更新知识资产"}</strong>{operation.total > 0 && ` · ${operation.completed} / ${operation.total}`}{operation.error && <p>失败阶段：{stageName[operation.stage] || "更新知识资产"}；原因：{operation.error}</p>}</div>}
 
     {(knowledge.legacy || knowledge.operation?.status === "failed") && <p className="knowledge-notice">{knowledge.legacy ? "当前使用旧版知识索引。" : "知识资产更新失败，保留上一个有效版本。"}{knowledge.operation?.error && ` ${knowledge.operation.error}`}</p>}
-    <KnowledgeSummary documents={allDocuments} />
+    <KnowledgeSummary documents={allDocuments} index={knowledge.index} />
     <ChunkBrowser open={browserOpen} onClose={() => setBrowserOpen(false)} />
     <BusinessTopicCoverage key={JSON.stringify([knowledgeScope, data.workspace?.current_golden_id])} />
 
-    <Section title={<IconLabel name="doc">文档列表</IconLabel>} action={<div className="header-actions"><label className="search"><Search size={15} /><input aria-label="搜索文档" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索文档" /></label></div>}><LocalPagination {...documentPagination}/><div className="table-scroll"><DataTable><thead><tr><th>文档名</th><th>文档类别</th><th className="num">页数</th><th className="num">Parent 数</th><th className="num">Child 数</th><th>解析状态</th><th>索引状态</th><th>操作</th></tr></thead><tbody>{documentPagination.rows.map((doc: any) => <tr key={doc.id} {...hover([`/api/documents/${doc.id}`])} role="button" tabIndex={0} onClick={() => open(doc)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); open(doc); } }}><td><button className="text-button detail-button" onClick={event => { event.stopPropagation(); open(doc); }}><FileText size={15} /><span className="document-name" title={doc.name}>{readableSourceName(doc.name)}</span></button></td><td>{documentCategory(doc)}</td><td className="num">{doc.pages ?? "待解析"}</td><td className="num">{doc.parent_chunks ?? "—"}</td><td className="num">{doc.chunks}</td><td className="muted">{doc.parse_status ? displayText(doc.parse_status) : doc.status === "Indexed" ? "已解析" : doc.status ? displayText(doc.status) : "待解析"}</td><td><Status value={doc.index_status || doc.status || "—"} /></td><td><div className="header-actions"><button className="secondary small" onClick={event => { event.stopPropagation(); open(doc); }}>查看</button><button className="text-button quiet-danger document-delete" disabled={busy} onClick={event => { event.stopPropagation(); setModelAction({ title: `确认删除 ${doc.name}`, url: `/api/documents/${doc.id}`, method: "DELETE" }); }} onKeyDown={event => event.stopPropagation()}>删除</button></div></td></tr>)}{!documents.length && <tr><td colSpan={8}><EmptyState title="还没有匹配的文档">添加 PDF 文档后可查看解析和索引结果。</EmptyState></td></tr>}</tbody></DataTable></div></Section>
+    <Section title={<IconLabel name="doc">文档列表</IconLabel>} action={<div className="header-actions"><label className="search"><Search size={15} /><input aria-label="搜索文档" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索文档" /></label></div>}><div className="table-scroll knowledge-documents-scroll" tabIndex={0} aria-label="文档列表表格"><DataTable><thead><tr><th>文档名</th><th>文档类别</th><th className="num">页数</th><th className="num">Parent 数</th><th className="num">Child 数</th><th>解析状态</th><th>索引状态</th><th>操作</th></tr></thead><tbody>{documents.map((doc: any) => <tr key={doc.id} {...hover([`/api/documents/${doc.id}`])} role="button" tabIndex={0} onClick={() => open(doc)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); open(doc); } }}><td><button className="text-button detail-button" onClick={event => { event.stopPropagation(); open(doc); }}><FileText size={15} /><span className="document-name" title={doc.name}>{readableSourceName(doc.name)}</span></button></td><td>{documentCategory(doc)}</td><td className="num">{doc.pages ?? "待解析"}</td><td className="num">{doc.parent_chunks ?? "—"}</td><td className="num">{doc.chunks}</td><td className="muted">{doc.parse_status ? displayText(doc.parse_status) : doc.status === "Indexed" ? "已解析" : doc.status ? displayText(doc.status) : "待解析"}</td><td><Status value={doc.index_status || doc.status || "—"} /></td><td><div className="header-actions"><button className="secondary small" onClick={event => { event.stopPropagation(); open(doc); }}>查看</button><button className="text-button quiet-danger document-delete" disabled={busy} onClick={event => { event.stopPropagation(); setModelAction({ title: `确认删除 ${doc.name}`, url: `/api/documents/${doc.id}`, method: "DELETE" }); }} onKeyDown={event => event.stopPropagation()}>删除</button></div></td></tr>)}{!documents.length && <tr><td colSpan={8}><EmptyState title="还没有匹配的文档">添加 PDF 文档后可查看解析和索引结果。</EmptyState></td></tr>}</tbody></DataTable></div></Section>
 
     {selected && <DocumentDrawer key={JSON.stringify([selected.document.id, knowledge.identity?.corpus_snapshot_id])}
       document={selected.document} category={documentCategory(selected.document)}
@@ -121,18 +119,26 @@ function documentCategory(doc: { name: string; category?: string }) {
 
 type DocumentCounts = { pages?: number; parent_chunks?: number; chunks?: number };
 
-function KnowledgeSummary({ documents }: { documents: DocumentCounts[] }) {
+type KnowledgeIndex = { embedding_model?: string; vector_index?: string; keyword_retrieval?: string };
+
+function KnowledgeSummary({ documents, index }: { documents: DocumentCounts[]; index?: KnowledgeIndex }) {
   const sum = (key: keyof DocumentCounts) => documents.every(doc => typeof doc[key] === "number")
     ? documents.reduce((total, doc) => total + doc[key]!, 0) : undefined;
   const pages = sum("pages"), parents = sum("parent_chunks"), children = sum("chunks");
   const format = (count: number | undefined) => count?.toLocaleString("zh-CN") ?? "—";
-  const values = [
-    ["文档", `${documents.length} 份${pages == null ? "" : ` · ${format(pages)} 页`}`],
-    ["Parent", format(parents)],
-    ["Child", format(children)],
-    ["平均每个 Parent", parents && children != null ? `${(children / parents).toFixed(1)} 个 Child` : "—"],
+  const values: [IconName, string, string][] = [
+    ["doc", "文档", `${documents.length} 份${pages == null ? "" : ` · ${format(pages)} 页`}`],
+    ["chunk", "Parent", format(parents)],
+    ["chunk", "Child", format(children)],
+    ["coverage", "平均每个 Parent", parents && children != null ? `${(children / parents).toFixed(1)} 个 Child` : "—"],
   ];
-  return <section className="knowledge-summary" aria-label="知识库汇总">
-    {values.map(([label, value]) => <Card key={label}><dl><dt><IconLabel name={label === "文档" ? "doc" : "chunk"}>{label}</IconLabel></dt><dd>{value}</dd></dl></Card>)}
+  if (index?.embedding_model && index.vector_index && index.keyword_retrieval) {
+    const vectorIndex = index.vector_index.startsWith("FAISS ") ? "FAISS" : index.vector_index;
+    values.push(["data", "Embedding / 索引", `${index.embedding_model} · ${vectorIndex} + ${index.keyword_retrieval}`]);
+  }
+  return <section className="ui-card knowledge-summary" aria-label="知识库汇总">
+    <dl>{values.map(([icon, label, value]) => <div key={label}>
+      <dt><IconLabel name={icon}>{label}</IconLabel></dt><dd title={value}>{value}</dd>
+    </div>)}</dl>
   </section>;
 }

@@ -29,7 +29,7 @@ async function click(button: HTMLButtonElement | undefined) {
 const filename = 'ABB_IRB1300_产品手册_3HAC070390-010_第2部分_p185-368_官方PDF_中文版.pdf';
 const shortName = 'IRB 1300 产品手册 第 2 部分';
 
-it('shows a four-card summary followed by coverage and opens linked Child and saved index details', async () => {
+it('shows one summary card followed by coverage and opens linked Child and saved index details', async () => {
   const doc = {id:'g-doc', name:filename, pages:184, parent_chunks:2, chunks:3, status:'Indexed', pdf_url:'/doc.pdf'};
   const detail = {...doc,
     parents:[{chunk_id:'p1',page_start:1}, {chunk_id:'p2',page_start:2,section_path:'下一章'}],
@@ -49,12 +49,15 @@ it('shows a four-card summary followed by coverage and opens linked Child and sa
   expect(document.querySelector('.page-shell-header')?.textContent).toContain('分块浏览器');
   expect([...document.querySelectorAll('.knowledge-summary dd')].map(node => node.textContent)).toEqual(['1 份 · 184 页','2','3','1.5 个 Child']);
   expect([...document.querySelectorAll('.page-content > section')].map(node => node.className)).toEqual([
-    'knowledge-summary','ui-card knowledge-coverage','panel',
+    'ui-card knowledge-summary','ui-card knowledge-coverage','panel',
   ]);
   expect(document.querySelector('td [title]')?.getAttribute('title')).toBe(filename);
   await click([...document.querySelectorAll('button')].find(button => button.textContent === '查看'));
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
   expect(tabs.map(tab => tab.textContent)).toEqual(['PDF 原文','分块结果','索引信息']);
+  await click([...document.querySelectorAll<HTMLButtonElement>('.document-pdf-controls button')].find(button => button.textContent === '查看原页'));
+  expect(document.querySelector('.citation-drawer.is-stacked img')).not.toBeNull();
+  await click(document.querySelector<HTMLButtonElement>('.citation-drawer [aria-label=关闭]')!);
   await click(tabs[1]);
   const parents = [...document.querySelectorAll<HTMLButtonElement>('.document-parent-list button')];
   expect(document.querySelector('.document-children')?.textContent).toContain('第一段 Child');

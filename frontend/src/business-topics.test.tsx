@@ -8,69 +8,41 @@ import { KnowledgePage } from "./pages/KnowledgePage";
 let root: ReturnType<typeof createRoot>;
 afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ""; vi.unstubAllGlobals(); });
 
-const legacy = { coverage: { clusters: [{ label: "旧主题", size: 44, quotas: { positive: 100 } }] } };
-const repairSections = [{ number: "5.6.2", title: "更换轴 2 电机" }];
-const repair = {
-  name: "维修", model: "IRB 1300（手册）", size: 90, quota: 7, questions: null, sections: repairSections,
-  clusters: [{ id: "TP-test/06-01", name: "电机更换", size: 90, homogeneity: 0.75, weighted_homogeneity: 0.9, basis: "family", quota: 2, questions: null,
-    sections: repairSections }],
-};
-const safety = {
-  name: "安全", model: "IRB 1300（手册）", size: 12, quota: 1, questions: null, clusters: [],
-  sections: [{ number: "1.6.3", title: "制动闸测试" }],
-};
+const topics = [
+  { name: "维修", size: 90, quota: 7, actual_question_count: 5,
+    source_documents: ["手册甲.pdf", "手册乙.pdf"],
+    representative_children: [{ chunk_id: "C1", document: "手册甲.pdf", document_id: "D1",
+      page_start: 2, content_preview: "代表片段".repeat(24) }] },
+  { name: "安全", size: 10, quota: 1 },
+];
 
-async function renderCoverage(topics: unknown[], frozen: boolean, context = {}) {
-  const fetcher = vi.fn(async (url: string) => new Response(JSON.stringify(
-    url.endsWith("/api/knowledge/topics") ? { has_frozen_exam: frozen, topics, ...context } : { knowledge: legacy }
-  )));
-  vi.stubGlobal("fetch", fetcher);
+async function mount() {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ topics, child_count: 200 }))));
   root = createRoot(document.body.appendChild(document.createElement("div")));
-  await act(async () => root.render(<KnowledgePage data={{ documents: [], overview: { knowledge: legacy } }} />));
-  expect(fetcher.mock.calls.some(([url]) => url.includes("/api/knowledge/clusters/"))).toBe(false);
-  return document.querySelector(".knowledge-coverage")!;
+  await act(async () => root.render(<KnowledgePage data={{ documents: [], overview: { knowledge: {} } }} />));
 }
 
-const cells = (row: Element) => [...row.children].filter(cell => cell.tagName === "TD").map(cell => cell.textContent);
-
-it("shows source models, targets and section directories before a new exam is frozen", async () => {
-  const coverage = await renderCoverage([repair, safety], false);
-  expect(coverage.textContent).toContain("题卷冻结后显示");
-  expect(coverage.textContent).not.toMatch(/旧主题|规划题位|Coverage Plan|cluster|slot/);
-  expect(cells(coverage.querySelector(".business-topic-row")!)).toEqual(["90", "7", "—", "—", "—", ""]);
-  expect(coverage.querySelector(".ui-kc-bar i")).not.toBeNull();
-  const toggle = [...coverage.querySelectorAll("button")].find(button => button.textContent === "维修")!;
-  expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  await act(async () => toggle.click());
-  expect(toggle.getAttribute("aria-expanded")).toBe("true");
-  expect(coverage.querySelector(".business-topic-detail")!.textContent).toContain("电机更换");
-  expect(coverage.querySelector(".business-topic-detail")!.textContent).toContain("TP-test/06-01");
-  expect(coverage.querySelector(".business-topic-detail")!.textContent).toContain("90.0%");
-  expect(coverage.querySelector(".business-topic-detail li")!.textContent).toBe("5.6.2 更换轴 2 电机");
-  await act(async () => [...coverage.querySelectorAll("button")].find(button => button.textContent === "安全")!.click());
-  expect(coverage.querySelector(".business-topic-detail li")!.textContent).toBe("1.6.3 制动闸测试");
-});
-
-it("shows actual counts, positive shortfalls and the outside-knowledge negative row", async () => {
-  const coverage = await renderCoverage([
-    { ...repair, questions: { positive: 5, ablation: 3, negative: 2 } },
-    { ...safety, questions: { positive: 1, ablation: 0, negative: 0 } },
-    { name: "知识库外（负向）", model: null, size: null, quota: null, clusters: [], sections: [],
-      questions: { positive: 0, ablation: 0, negative: 4 } },
-  ], true);
-  const rows = [...coverage.querySelectorAll(".business-topics > tbody > tr")];
-  expect(rows.map(cells)).toEqual([["90", "7", "5", "3", "2", "2"], ["12", "1", "1", "0", "0", ""], ["—", "—", "0", "0", "4", ""]]);
-  expect(rows[2].textContent).toContain("知识库外（负向）");
-  expect(rows[2].querySelector("button")).toBeNull();
-});
-
-it("shows auxiliary index counts, risk subtypes, CSV tags and stale group mappings", async () => {
-  const coverage = await renderCoverage([{ ...safety, auxiliary_index_fragments: 4, cross_model: true }], true, {
-    topic_plan_version: "TP-test", group_version_mismatch: true,
-    risk_counts: { safety_critical: 2, prompt_injection: 1 },
-  });
-  expect(coverage.textContent).toContain("辅助索引片段 4");
-  expect(coverage.textContent).toContain("安全关键题数 2 · 提示注入题数 1 · 业务主题题数 ≠ 安全测试总数");
-  expect(coverage.textContent).toContain("跨型号");
-  expect(coverage.textContent).toContain("分组版本已变化，需要重新映射");
+it("opens one topic table, uses the full corpus denominator and shows only supplied columns", async () => {
+  await mount();
+  const grid = document.querySelector(".knowledge-topic-grid")!;
+  expect(grid.querySelectorAll("li")).toHaveLength(2);
+  expect(grid.querySelector<HTMLElement>(".knowledge-topic-bar > i")?.style.width).toBe("45%");
+  expect(document.querySelector(".business-topics")).toBeNull();
+  await act(async () => grid.querySelector("button")!.click());
+  const drawer = document.querySelector(".topic-coverage-drawer")!;
+  expect(drawer.textContent).toContain("200 个 Child");
+  expect(drawer.textContent).toContain("2 个业务主题");
+  expect([...drawer.querySelectorAll("thead th")].map(cell => cell.textContent)).toEqual([
+    "主题", "片段数", "占比", "来源文档", "正向题位", "实际出题数",
+  ]);
+  expect(drawer.querySelector(".topic-representatives")).toBeNull();
+  await act(async () => drawer.querySelector<HTMLTableRowElement>("tbody tr")!.click());
+  const sample = drawer.querySelector(".topic-representatives")!;
+  expect(sample.querySelector("p")?.textContent).toBe("代表片段".repeat(20) + "…");
+  await act(async () => sample.querySelector("button")!.click());
+  const citation = document.querySelector(".citation-drawer.is-stacked")!;
+  expect(citation.querySelector<HTMLImageElement>("img")?.src).toContain("page=2");
+  expect(citation.querySelector(".citation-quote")?.textContent).toContain("代表片段".repeat(24));
+  await act(async () => citation.querySelector<HTMLButtonElement>('button[aria-label="关闭"]')!.click());
+  expect(drawer.querySelector(".topic-representatives")?.textContent).toContain("手册甲");
 });

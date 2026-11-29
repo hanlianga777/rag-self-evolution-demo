@@ -1,3 +1,4 @@
+import { fmtCount } from "../../presentation/format";
 import { ClampText } from "../ClampText";
 import { ChartPlot } from "../ChartPlot";
 import { Icon, IconLabel } from "../icons";
@@ -46,7 +47,7 @@ export function roundAdoptions(ledger: LedgerEntry[]) {
   });
 }
 
-function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger: LedgerEntry[] }) {
+function CandidateChart({ baseline, total, ledger }: { baseline: number | null; total?: number; ledger: LedgerEntry[] }) {
   const entries = ledger.filter(row => typeof row.id === "string" && Number.isInteger(row.round) && Array.isArray(row.passed) && typeof row.labels?.qualified === "boolean");
   if (baseline == null || !entries.length) return <Card variant="secondary" className="ui-ovs-empty">暂无可对照的实验轮次记录。</Card>;
   const adoptions = roundAdoptions(entries);
@@ -79,9 +80,9 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
     return { ...point, x: lane(point.column) + offset, y: y(point.value) };
   });
   const chartPoints = positioned.map(point => {
-    const label = point.dot ? columns[point.column] : `${columns[point.column]} ${point.label}`;
+    const label = point.dot ? columns[point.column] : `R${rounds[point.column - 1]}-${point.label}`;
     const qualification = point.qualified == null ? "" : point.qualified ? " · 合格" : " · 不合格";
-    return { ...point, text: `${label} · ${point.value} 题${qualification}${point.column && point.adopted ? " · 已采用" : ""}` };
+    return { ...point, text: `${label} · ${fmtCount(point.value, total)}${qualification}` };
   });
   const retained: { x: number; y: number }[] = [];
   const adopted = [positioned[0], ...adoptions.map(({ winner }, index) => {
@@ -112,14 +113,14 @@ function CandidateChart({ baseline, ledger }: { baseline: number | null; ledger:
   </figure>;
 }
 
-export function OverviewStory({ baseline, ledger, fixed, remaining, onOpenFixed, onOpenRoute }: {
-  baseline: number | null; ledger: LedgerEntry[]; fixed: FixedItem[]; remaining?: string[] | null;
+export function OverviewStory({ baseline, total, ledger, fixed, remaining, onOpenFixed, onOpenRoute }: {
+  baseline: number | null; total?: number; ledger: LedgerEntry[]; fixed: FixedItem[]; remaining?: string[] | null;
   onOpenFixed: (id: string) => void; onOpenRoute: () => void;
 }) {
   return <div className="ui-ovs">
     <Card className="ui-ovs-card" aria-label="每一轮试了什么、采用了什么">
       <header><h3><IconLabel name="rounds">每一轮试了什么、采用了什么</IconLabel></h3><button type="button" className="text-button" onClick={onOpenRoute}>查看进化路线</button></header>
-      <CandidateChart baseline={baseline} ledger={ledger} />
+      <CandidateChart baseline={baseline} total={total} ledger={ledger} />
     </Card>
     <Card className="ui-ovs-card" aria-label="修好的题目">
       <header><h3><IconLabel name="fixed">修好的题目</IconLabel></h3>{remaining != null && <span className="ui-ovs-remaining">仍未修好{remaining.length ? remaining.map(id =>

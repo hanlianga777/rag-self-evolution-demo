@@ -3,10 +3,11 @@ import { apiUrl } from "../api";
 import type { Citation } from "../types";
 import { Icon, IconLabel } from "../ui/icons";
 import { DrawerShell } from "./Dialog";
-import { RichContent, readableSourceName } from "./RichContent";
+import { answerMarkup } from "./answerMarkup";
+import { readableSourceName } from "./RichContent";
 
 type PageSource = { document_id?: string; document?: string; page_start?: number };
-type CitationSource = PageSource & Partial<Pick<Citation,
+export type CitationSource = PageSource & Partial<Pick<Citation,
   "page_end" | "book_page_start" | "book_page_end" | "section_path" | "content_preview">>;
 
 export function SourcePage({ source }: { source: PageSource }) {
@@ -43,7 +44,7 @@ export function CitationDrawer({ citation, onClose }: { citation: CitationSource
       {citation.section_path && <p>{citation.section_path}</p>}
       {citation.content_preview && <section className="ui-card citation-quote">
         <h3><IconLabel name="cite">命中原文</IconLabel></h3>
-        <RichContent mode="evidence" text={citation.content_preview} />
+        {answerMarkup(citation.content_preview, 'citation')}
       </section>}
       <SourcePage source={citation} />
     </div>

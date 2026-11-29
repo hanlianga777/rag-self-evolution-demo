@@ -356,16 +356,49 @@ def topic_coverage(index_dir, database_path):
                     group_counts[group] += 1
 
     topics = []
+    chunks = CorpusStore(index_dir).chunks()
+    by_id = {chunk['chunk_id']: chunk for chunk in chunks}
+    members = defaultdict(list)
+    for assignment in plan['assignments']:
+        if not assignment.get('fragment_kind') and not assignment.get('is_duplicate_of'):
+            members[assignment['topic']].append((assignment, by_id[assignment['chunk_id']]))
+    mapped_total = sum(topic_counts.values())
     for topic in plan['topics']:
+        name = topic['name']
         groups = [{**group, 'questions': group_counts[group['id']] if frozen and topic['name'] not in stale_topics else None}
                   for group in topic['clusters']]
-        counts = {category: topic_counts[topic['name'], category] for category in GROUPS} if frozen else None
+        counts = {category: topic_counts[name, category] for category in GROUPS} if frozen else None
+        mapped_count = sum(counts.values()) if counts else 0
+        sources = Counter(chunk['document_name'] for _, chunk in members[name] if chunk.get('document_name'))
+        samples = {}
+        for assignment, chunk in members[name]:
+            if chunk.get('document_name') and chunk.get('page_start') and text(chunk).strip():
+                section = (assignment.get('cluster_id'), assignment.get('section_number'))
+                samples.setdefault(section, chunk)
+        # Start with different groups or sections, then use other eligible Child records if needed.
+        candidates = {chunk['chunk_id']: chunk for chunk in samples.values()}
+        for _, chunk in members[name]:
+            if len(candidates) >= 3:
+                break
+            if chunk.get('document_name') and chunk.get('page_start') and text(chunk).strip():
+                candidates.setdefault(chunk['chunk_id'], chunk)
         topics.append({**topic, 'clusters': groups, 'questions': counts,
-                       'cross_model': topic['name'] in cross_model_topics})
+                       'cross_model': name in cross_model_topics,
+                       'source_documents': [doc for doc, _ in sources.most_common(3)],
+                       'representative_children': [
+                           {key: chunk[key] for key in ('chunk_id', 'document_id', 'page_start', 'page_end',
+                                                        'book_page_start', 'book_page_end', 'section_path') if key in chunk}
+                           | {'document': chunk['document_name'], 'content_preview': text(chunk)}
+                           for chunk in list(candidates.values())[:3]
+                       ],
+                       'actual_question_count': mapped_count if name not in stale_topics and
+                       (mapped_count or frozen and mapped_total == len(questions)) else None})
     if topic_counts[OUTSIDE_TOPIC, 'negative']:
         topics.append({'name': '知识库外（负向）', 'model': None, 'size': None, 'quota': None,
                        'clusters': [], 'sections': [], 'cross_model': OUTSIDE_TOPIC in cross_model_topics,
+                       'actual_question_count': topic_counts[OUTSIDE_TOPIC, 'negative'],
                        'questions': {category: topic_counts[OUTSIDE_TOPIC, category] for category in GROUPS}})
     return {'has_frozen_exam': frozen, 'topics': topics, 'topic_plan_version': plan['topic_plan_version'],
+            'child_count': len(chunks),
             'group_version_mismatch': bool(stale_topics),
             'risk_counts': {subtype: risks[subtype] for subtype in RISK_SUBTYPES} if frozen else None}

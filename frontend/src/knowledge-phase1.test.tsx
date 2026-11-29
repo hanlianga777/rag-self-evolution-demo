@@ -16,7 +16,7 @@ it('keeps Legacy Production separate when the active Knowledge lifecycle has no 
   expect(document.querySelector('.ui-ov-action')?.textContent).toContain('Golden');
   await act(async () => root.unmount());
 });
-it('shows every business topic and expands the final topic without adding a drawer', async () => {
+it('shows every business topic and reaches the final topic in the drawer', async () => {
   const topics = Array.from({ length: 9 }, (_, i) => ({
     name: `主题${i+1}`, size: 5, quota: 2, sections: [{ number: `${i+1}.1`, title: `小节${i+1}` }], questions: null,
     clusters: [{ id: `S${i+1}`, name: `分组${i+1}`, size: 5, quota: 2, homogeneity: 1, sections: [{ number: `${i+1}.1`, title: `小节${i+1}` }], questions: null }],
@@ -24,10 +24,12 @@ it('shows every business topic and expands the final topic without adding a draw
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/knowledge/topics') ? { has_frozen_exam: false, topics } : { knowledge: {} }))));
   const root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => root.render(<OperationProvider><KnowledgePage data={{ documents: [] }} /></OperationProvider>));
+  expect(document.querySelectorAll('.knowledge-topic-grid li')).toHaveLength(9);
+  await act(async () => document.querySelectorAll<HTMLButtonElement>('.knowledge-topic-grid button')[8].click());
   expect(document.querySelectorAll('.business-topic-row')).toHaveLength(9);
   await act(async () => document.querySelectorAll<HTMLButtonElement>('.business-topic-toggle')[8].click());
-  expect(document.querySelector('.business-topic-detail')?.textContent).toContain('小节9');
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.querySelector('.topic-representatives')?.getAttribute('aria-label')).toBe('主题9代表片段');
+  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
   await act(async () => root.unmount());
 });
 it('ignores an older Pipeline response after the document refresh', async () => {

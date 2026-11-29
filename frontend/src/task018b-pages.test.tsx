@@ -15,8 +15,8 @@ it('places the summary before business topic coverage, keeps one title, and rest
  const fetcher=vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(init?.method==='DELETE'?{id:'operation',status:'completed'}:url.endsWith('/knowledge/topics')?{has_frozen_exam:false,topics}:{knowledge,index:{}})));
  vi.stubGlobal('fetch',fetcher);
  await mount(<KnowledgePage data={{documents:[{id:'D1',name:'设备手册.pdf',chunks:7,status:'Indexed'}]}} onChanged={changed}/>);
- expect(document.querySelector('.page-content > section:first-child')?.className).toBe('knowledge-summary');
- expect(document.querySelector('.page-content > .knowledge-coverage .business-topics')).not.toBeNull();
+ expect(document.querySelector('.page-content > section:first-child')?.classList.contains('knowledge-summary')).toBe(true);
+ expect(document.querySelector('.page-content > .knowledge-coverage .business-topics')).toBeNull();
  expect(document.querySelector('.knowledge-coverage')?.tagName).toBe('SECTION');
  expect(document.querySelectorAll('.knowledge-coverage h2')).toHaveLength(1);
  expect(document.querySelector('.knowledge-coverage h2 [aria-label="口径说明"]')).not.toBeNull();

@@ -24,11 +24,9 @@ const flatTable = (line: string) =>
   /(?:^|[；;])\s*定期[^=＝；;]{0,24}[=＝][^；;]*[；;]\s*每\s*12\s*个月[^=＝；;]{0,12}[=＝]/.test(line) ||
   /^\s*\d+\s*\|\s*[^=＝|；;]{1,24}[=＝].*?[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
 
-function markdownTable(lines: string[], key: number): ReactNode {
-  const [header, rule, ...body] = lines.map(tableRows);
-  if (!rule || !tableRule(lines[1]) || [rule, ...body].some(row => row.length !== header.length)) {
-    return tableFallback(lines.join('\n'), key);
-  }
+const citationTableLine = (line: string) => /^\s*\||\s\|\s|[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
+
+function richTable(header: string[], body: string[][], key: number): ReactNode {
   return <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">
     <table className="rich-table"><thead><tr>{header.map((cell, index) => <th scope="col" key={index}>{inline(cell)}</th>)}</tr></thead>
       <tbody>{body.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{inline(cell)}</td>)}</tr>)}</tbody>
@@ -36,7 +34,28 @@ function markdownTable(lines: string[], key: number): ReactNode {
   </div>;
 }
 
-function markdown(text: string, expandSteps: boolean): ReactNode[] {
+function citationTable(lines: string[], key: number) {
+  const rows = lines.map(line => line.replace(/^\s*\d+\s*\|\s*/, "").split(/[；;]/).map(field => {
+    const pair = field.match(/^\s*([^=＝|]{1,24})[=＝]([^=＝|]*)$/);
+    return pair ? [pair[1].trim(), pair[2].trim()] : [];
+  }));
+  const headers = rows[0].map(([field]) => field);
+  if (headers.length < 2 || headers.some(field => !field) || new Set(headers).size !== headers.length ||
+      rows.some(row => row.length !== headers.length || row.some(([field], index) => field !== headers[index]))) {
+    return <div className="rich-evidence-text" key={key}>{lines.map(line => line.replace(/\s*[|=＝；;]+\s*/g, " ").trim()).join("\n")}</div>;
+  }
+  return richTable(headers, rows.map(row => row.map(([, value]) => value)), key);
+}
+
+function markdownTable(lines: string[], key: number, citation: boolean): ReactNode {
+  const [header, rule, ...body] = lines.map(tableRows);
+  if (!rule || !tableRule(lines[1]) || [rule, ...body].some(row => row.length !== header.length)) {
+    return citation ? citationTable(lines, key) : tableFallback(lines.join('\n'), key);
+  }
+  return richTable(header, body, key);
+}
+
+function markdown(text: string, expandSteps: boolean, citation: boolean): ReactNode[] {
   // Only split a run that starts at 1 and continues sequentially. Numbers inside
   // decimals, model names, versions and chapter references are not list markers.
   const normalized = expandSteps ? text.replace(/(^|[：:。；;！!？?\s])1[.、)）](?!\d)\s*([^\n]+)(?=\n|$)/gm, (whole, prefix: string, body: string) => {
@@ -51,16 +70,19 @@ function markdown(text: string, expandSteps: boolean): ReactNode[] {
     while (cursor < lines.length) {
       const line = lines[cursor];
       if (!line.trim()) { cursor++; continue; }
-      if (flatTable(line)) {
-        const start = cursor++;
-        while (cursor < lines.length && flatTable(lines[cursor])) cursor++;
-        result.push(tableFallback(lines.slice(start, cursor).join('\n'), result.length));
-        continue;
-      }
-      if (line.includes('|') && lines[cursor + 1] && (tableRule(lines[cursor + 1]) || /^\s*\|.+\|\s*$/.test(line) && /^\s*\|.+\|\s*$/.test(lines[cursor + 1]))) {
+      if (!flatTable(line) && line.includes('|') && lines[cursor + 1] &&
+          (tableRule(lines[cursor + 1]) || /^\s*\|.+\|\s*$/.test(line) && /^\s*\|.+\|\s*$/.test(lines[cursor + 1]))) {
         const start = cursor++;
         while (cursor < lines.length && lines[cursor].trim() && /(?<!\\)\|/.test(lines[cursor])) cursor++;
-        result.push(markdownTable(lines.slice(start, cursor), result.length));
+        result.push(markdownTable(lines.slice(start, cursor), result.length, citation));
+        continue;
+      }
+      const isFlat = citation ? citationTableLine : flatTable;
+      if (isFlat(line)) {
+        const start = cursor++;
+        while (cursor < lines.length && isFlat(lines[cursor]) && !tableRule(lines[cursor + 1] || "")) cursor++;
+        const rows = lines.slice(start, cursor);
+        result.push(citation ? citationTable(rows, result.length) : tableFallback(rows.join('\n'), result.length));
         continue;
       }
       const match = line.match(marker);
@@ -102,14 +124,14 @@ function inertHtml(source: string) {
   return template.content;
 }
 
-function parseAnswer(text: string, expandSteps: boolean): ReactNode[] {
+function parseAnswer(text: string, expandSteps: boolean, citation: boolean): ReactNode[] {
   const fragments: ReactNode[] = [];
   const inlineNode = (value: Node, index: number): ReactNode => {
     if (value.nodeType === 3) {
       const source = value.textContent || '';
       return !value.parentElement || ['P', 'DIV', 'LI', 'BLOCKQUOTE'].includes(value.parentElement.tagName)
         ? /(?:^|[\n：:])\s*(?:\d+[.、)）](?!\d)|[-*+]\s|#{1,6}\s)|\n[^\n]*\||定期[^=＝；;]{0,24}[=＝]/.test(source)
-          ? markdown(source, expandSteps) : inline(source)
+          ? markdown(source, expandSteps, citation) : inline(source)
         : inline(source);
     }
     if (value.nodeType !== 1) return null;
@@ -145,7 +167,7 @@ function parseAnswer(text: string, expandSteps: boolean): ReactNode[] {
         if (Array.isArray(node)) return Children.map(node, restore);
         return isValidElement<{children?: ReactNode}>(node) && node.props.children != null ? cloneElement(node, {}, restore(node.props.children)) : node;
       };
-      const blocks = markdown(marked, expandSteps);
+      const blocks = markdown(marked, expandSteps, citation);
       fragments.push(...(tokens.length ? Children.toArray(Children.map(blocks, restore)) : blocks));
       return;
     }
@@ -177,14 +199,14 @@ const textOf = (node: ReactNode): string => typeof node === 'string' || typeof n
   isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : Array.isArray(node) ? node.map(textOf).join('') : '';
 
 /** Format saved text without inferring a conclusion or changing the source. */
-export function answerMarkup(text: string, mode?: 'model' | 'reference' | 'evidence') {
+export function answerMarkup(text: string, mode?: 'model' | 'reference' | 'evidence' | 'citation') {
   if (mode === 'reference') text = text.replace(referenceLabel, '$1$2');
   if (mode === 'model') text = text.replace(boundaryLabel, '$1$2');
-  if (mode === 'evidence' && !/[<|*_`]|^\s*(?:#{1,6}\s|>|\d+[.、)）]\s|[-+]\s)/m.test(text) && !text.split('\n').some(flatTable)) {
+  if ((mode === 'evidence' || mode === 'citation') && !/[<|*_`]|^\s*(?:#{1,6}\s|>|\d+[.、)）]\s|[-+]\s)/m.test(text) && !text.split('\n').some(mode === 'citation' ? citationTableLine : flatTable)) {
     return <div className="case-answer rich-evidence-text">{text}</div>;
   }
-  const blocks = parseAnswer(text, !mode);
-  if (!mode || mode === 'evidence') return <div className="case-answer">{blocks}</div>;
+  const blocks = parseAnswer(text, !mode, mode === 'citation');
+  if (!mode || mode === 'evidence' || mode === 'citation') return <div className="case-answer">{blocks}</div>;
   let opening = true;
   const structure = (block: ReactNode): ReactNode => {
     const value = textOf(block).trim();

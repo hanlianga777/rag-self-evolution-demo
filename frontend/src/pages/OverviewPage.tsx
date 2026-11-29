@@ -136,7 +136,7 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
         candidate: currentReleased ? candidateName : readyToRelease ? candidateName : next[1],
         online: currentReleased ? undefined : released ? productionName(production) : "Baseline（初始配置）"}}
       primaryAction={{label: primaryLabel, onClick: () => { if(currentReleased) location.hash="verification?tab=compare"; else navigate(next[2]); }}} flow={flow} />
-    <OverviewStory baseline={pair("correct").from} ledger={ledger} fixed={fixed}
+    <OverviewStory baseline={pair("correct").from} total={baseResult?.total} ledger={ledger} fixed={fixed}
       remaining={remaining?.map(shortId)} onOpenRoute={() => { location.hash = "evolution?tab=route"; }}
       onOpenFixed={id => { location.hash = `verification?tab=compare&q=${encodeURIComponent(id)}`; }} />
     </>}

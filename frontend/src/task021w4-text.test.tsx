@@ -15,7 +15,8 @@ it('keeps the business topic table separate from knowledge processing and ignore
  await mount(<KnowledgePage data={{documents:[],dataset:Array.from({length:50},(_,i)=>({id:i}))}}/>);
  expect(document.querySelector('.panel .business-topics')).toBeNull();
  expect(document.querySelector('.knowledge-coverage')?.textContent).not.toMatch(/50|保底|题位/);
- expect(document.querySelector('.knowledge-coverage')?.textContent).toContain('题卷冻结后显示');
+ await act(async () => document.querySelector<HTMLButtonElement>('.knowledge-topic-grid button')!.click());
+ expect(document.querySelector('.business-topics thead')?.textContent).not.toContain('实际出题数');
 });
 it('computes category scores from saved verdicts and opens the same Bad Case details from the report', async () => {
  const cases = [{question_id:'q1',question:'正向原文',test_category:'positive',passed:true}, {question_id:'q2',question:'消融原文',test_category:'ablation',passed:false,diagnostic_view:{diagnosis_category:'检索层问题'}}, {question_id:'q3',question:'负向原文',test_category:'negative',passed:true}];

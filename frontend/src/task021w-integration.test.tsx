@@ -20,15 +20,15 @@ beforeEach(()=>{sessionStorage.clear();history.replaceState(null,'','/');vi.stub
 afterEach(()=>{act(()=>root?.unmount());document.body.innerHTML='';vi.unstubAllGlobals();});
 async function mount(node:React.ReactNode){root=createRoot(document.body.appendChild(document.createElement('div')));await act(async()=>root.render(node));}
 async function click(label:string){await act(async()=>[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label') || b.textContent)===label)!.click());}
-it('opens business topic groups inline without the old details drawer',async()=>{
+it('keeps business topics independent from the older coverage plan',async()=>{
  await mount(<KnowledgePage data={{documents:[],overview:{knowledge}}}/>);
- expect(document.querySelectorAll('.business-topic-row')).toHaveLength(2);
+ expect(document.querySelectorAll('.knowledge-topic-grid li')).toHaveLength(2);
  expect(document.querySelector('.knowledge-coverage')?.textContent).not.toMatch(/FULL|规划题位/);
+ await click('查看详情 · 大主题');
+ expect(document.querySelectorAll('.business-topic-row')).toHaveLength(2);
  await click('大主题');
- expect(document.querySelector('.business-topic-detail')?.textContent).toContain('主要小节');
- expect(document.querySelector('[role=dialog]')).toBeNull();
- await click('小主题');
- expect(document.querySelector('.business-topic-detail')?.textContent).toContain('1.1 安全说明');
+ expect(document.querySelector('.topic-representatives')?.textContent).toContain('暂无可定位到原页的代表片段');
+ expect(document.querySelector('.topic-coverage-drawer')?.textContent).not.toContain('主要小节');
 });
 it('uses the frozen record and saved quality states in the Golden summary',async()=>{
  await mount(<GovernancePage data={{workspace:{current_golden_id:'gd'},generationRuns:[run],snapshots:[snapshot],dataset:questions}}/>);

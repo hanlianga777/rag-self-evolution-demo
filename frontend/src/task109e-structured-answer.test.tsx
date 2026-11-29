@@ -27,6 +27,16 @@ it('requests the saved local PDF page and leaves the matching passage above the 
   expect(document.querySelector('.citation-quote')?.textContent).toContain('核对型号');
 });
 
+it('renders saved key-value table rows and cleans incomplete table lines', () => {
+  const content_preview = "表格说明\n1 | 操作=核对型号；注释=见图\n2 | 操作=检查状态；注释=记录\n\n| 操作 | 注释：核验";
+  render(<CitationDrawer citation={{ ...part, content_preview }} onClose={vi.fn()} />);
+  const quote = document.querySelector('.citation-quote')!;
+  expect([...quote.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['操作', '注释']);
+  expect([...quote.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['核对型号', '见图', '检查状态', '记录']);
+  expect(quote.textContent).not.toMatch(/[|=；]/);
+  expect(quote.textContent).toContain('核验');
+});
+
 it('preserves the original numbering and opens the source in Final order with book and local PDF pages', () => {
   const open = vi.fn();
   const row = { model_answer: '结论先说 [3][1]。\n\n### 操作\n1. 第一步。\n2. 第二步。\n\n注意：核对型号。\n\n说明书里没有提到其余条件，建议联系售后 [3]。', programmatic_metrics: { retrieval_trace: { final: [{ ...part, document: '普通手册.pdf', parent_page_start: 2, parent_page_end: 2 }, {}, part] } } };

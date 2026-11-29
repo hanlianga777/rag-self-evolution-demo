@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { cachedJson } from "../api";
-import { CitationButton, SourcePage } from "./CitationDrawer";
+import { CitationButton } from "./CitationDrawer";
 import { detailJson } from "../preload";
 import { displayText } from "../display";
 import { Card, LoadingSkeleton, Status } from "../ui/Primitives";
@@ -104,9 +104,9 @@ export function DocumentDrawer({ document, category, initialPage = 1, onClose }:
             <div className="header-actions">
               <button type="button" className="secondary small" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
               <button type="button" className="secondary small" disabled={pages == null || page >= pages} onClick={() => setPage(page + 1)}>下一页</button>
+              <CitationButton citation={{ document_id: document.id, document: document.name, page_start: page }}>查看原页</CitationButton>
             </div>
           </div>
-          <SourcePage source={{ document_id: document.id, document: document.name, page_start: page }} />
         </Card> : <Card variant="secondary">未记录 PDF 原文链接，可查看分块结果。</Card>)
           : error ? <p role="alert">{error}</p>
           : !detail ? <LoadingSkeleton label="正在读取文档处理结果" />

@@ -356,6 +356,7 @@ class CorpusStore:
             "embedding_model": manifest.get("embedding_model", EMBEDDING_MODEL),
             "tokenizer_model": manifest.get("tokenizer_model", EMBEDDING_MODEL),
             "vector_index": "FAISS IndexFlatIP (normalized cosine similarity)",
+            "keyword_retrieval": "BM25" if indexed_count else None,
             "top_k": TOP_K,
             "chunk_target_tokens": manifest.get("target_tokens", TARGET_TOKENS),
             "chunk_overlap_tokens": manifest.get("overlap_tokens", OVERLAP_TOKENS),

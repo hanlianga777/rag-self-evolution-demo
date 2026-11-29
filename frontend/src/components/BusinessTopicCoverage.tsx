@@ -1,50 +1,41 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getJson } from "../api";
+import { fmtPercent } from "../presentation/format";
 import { HoverCard } from "../ui/HoverCard";
 import { Icon, IconLabel } from "../ui/icons";
+import { TagRow } from "../ui/Primitives";
+import { CitationButton, type CitationSource } from "./CitationDrawer";
+import { DrawerShell } from "./Dialog";
+import { readableSourceName } from "./RichContent";
 
-const categories = [["positive", "正向"], ["ablation", "消融"], ["negative", "负向"]] as const;
-
-type NumberedSection = { number: string; title: string };
-
+type Sample = CitationSource & { chunk_id: string; document: string; page_start: number; content_preview: string };
+type Topic = {
+  name: string;
+  size?: number | null;
+  quota?: number | null;
+  ablation_quota?: number | null;
+  negative_quota?: number | null;
+  actual_question_count?: number | null;
+  source_documents?: string[];
+  representative_children?: Sample[];
+};
 type TopicCoverage = {
-  has_frozen_exam: boolean;
-  topic_plan_version?: string;
+  child_count?: number;
   group_version_mismatch?: boolean;
-  risk_counts?: { safety_critical: number; prompt_injection: number } | null;
-  topics: {
-    name: string;
-    model: string | null;
-    size: number | null;
-    quota: number | null;
-    auxiliary_index_fragments?: number;
-    cross_model?: boolean;
-    questions: Record<typeof categories[number][0], number> | null;
-    sections: NumberedSection[];
-    clusters: {
-      id: string;
-      name: string;
-      size: number;
-      homogeneity: number;
-      weighted_homogeneity: number;
-      basis: "family" | "manual";
-      quota: number;
-      questions: number | null;
-      sections: NumberedSection[];
-    }[];
-  }[];
+  topics: Topic[];
 };
 
-function SectionDirectory({ sections }: { sections: NumberedSection[] }) {
-  return <ul className="business-sections">
-    {sections.map(({ number, title }) => <li key={number}>{number} {title}</li>)}
-  </ul>;
+const count = (value?: number | null) => value?.toLocaleString("zh-CN") ?? "—";
+
+function TopicBar({ ratio }: { ratio: number }) {
+  return <span className="knowledge-topic-bar" aria-hidden="true"><i style={{ width: fmtPercent(ratio) }} /></span>;
 }
 
 export function BusinessTopicCoverage() {
   const [coverage, setCoverage] = useState<TopicCoverage>();
   const [failed, setFailed] = useState(false);
-  const [expanded, setExpanded] = useState<string>();
+  const [openedFrom, setOpenedFrom] = useState<string>();
+  const [selected, setSelected] = useState<Topic>();
   useEffect(() => {
     let current = true;
     void getJson<TopicCoverage>("/api/knowledge/topics").then(value => {
@@ -54,72 +45,79 @@ export function BusinessTopicCoverage() {
   }, []);
 
   const topics = coverage?.topics || [];
-  const maxChunks = Math.max(1, ...topics.map(topic => topic.size ?? 0));
+  const total = coverage?.child_count;
+  const share = (topic: Topic) => total && topic.size != null ? topic.size / total : undefined;
+  const columns: { label: string; available: boolean; cell: (topic: Topic) => ReactNode }[] = [
+    { label: "片段数", available: topics.some(topic => topic.size != null), cell: topic => count(topic.size) },
+    { label: "占比", available: topics.some(topic => share(topic) != null), cell: topic => {
+      const ratio = share(topic);
+      return ratio == null ? "—" : <span className="topic-table-share">{fmtPercent(ratio)}<TopicBar ratio={ratio} /></span>;
+    } },
+    { label: "来源文档", available: topics.some(topic => topic.source_documents?.length), cell: topic => topic.source_documents?.length
+      ? <TagRow fill tags={topic.source_documents.map(name => readableSourceName(name).replace(/^(IRB \d+) 产品手册 第 (\d+) 部分$/, "$1 手册 $2"))} /> : "—" },
+    { label: "正向题位", available: topics.some(topic => topic.quota != null), cell: topic => count(topic.quota) },
+    { label: "消融题位", available: topics.some(topic => topic.ablation_quota != null), cell: topic => count(topic.ablation_quota) },
+    { label: "负向题位", available: topics.some(topic => topic.negative_quota != null), cell: topic => count(topic.negative_quota) },
+    { label: "实际出题数", available: topics.some(topic => topic.actual_question_count != null), cell: topic => count(topic.actual_question_count) },
+  ];
+  const visibleColumns = columns.filter(column => column.available);
+
   return <section className="ui-card knowledge-coverage" aria-label="业务主题覆盖">
     <h2><IconLabel name="coverage">业务主题覆盖</IconLabel>
-      <HoverCard content="按文档章节统计。K-means 提出分组，小节和片段的业务族占比均达 60% 时保留，其余按手册二级编号归组。片段按正文去重。">
+      <HoverCard content="按文档章节划分主题。K-means 提出小节分组，小节和片段的业务族占比均达 60% 时保留，其余按手册二级编号归组。主题片段按正文去重，占比以全库 Child 为分母。">
         <span className="ui-kc-info" tabIndex={0} aria-label="口径说明"><Icon name="info" size={13} /></span>
       </HoverCard>
     </h2>
-    {topics.length > 0 ? <>
-    <ul className="knowledge-topic-grid">
-      {topics.map(topic => <li key={topic.name}>
-        <strong title={topic.name}>{topic.name}</strong>
-        {topic.size != null && <small>{topic.size.toLocaleString("zh-CN")} 个片段</small>}
-      </li>)}
-    </ul>
-    <details className="knowledge-topic-details">
-    <summary>覆盖明细</summary>
-    <p className="muted">安全关键题数 {coverage?.risk_counts?.safety_critical ?? "—"} · 提示注入题数 {coverage?.risk_counts?.prompt_injection ?? "—"} · 业务主题题数 ≠ 安全测试总数</p>
-    {coverage?.topic_plan_version && <p className="muted">分组版本 {coverage.topic_plan_version}</p>}
-    {coverage?.group_version_mismatch && <p className="pending-note" role="status">分组版本已变化，需要重新映射</p>}
-    <div className="table-scroll"><table className="business-topics">
-      <colgroup><col /><col className="business-fragments-col" /><col /></colgroup>
-      <colgroup span={3} />
-      <colgroup><col /></colgroup>
-      <thead>
-        <tr><th scope="col" rowSpan={2}>业务主题</th><th scope="col" rowSpan={2}>可出题知识片段数</th>
-          <th scope="col" rowSpan={2}>目标正向配额</th>
-          <th scope="colgroup" colSpan={3}>实际题数{!coverage?.has_frozen_exam && <> <small>题卷冻结后显示</small></>}</th>
-          <th scope="col" rowSpan={2}>正向缺口</th></tr>
-        <tr>{categories.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
-      </thead>
-      <tbody>{topics.map(topic => {
-        const expandable = topic.sections.length > 0;
-        const open = expanded === topic.name;
-        const gap = topic.quota != null && topic.questions ? topic.quota - topic.questions.positive : 0;
-        return <Fragment key={topic.name}>
-          <tr className={expandable ? "business-topic-row" : undefined}
-            onClick={expandable ? () => setExpanded(open ? undefined : topic.name) : undefined}>
-            <th scope="row">
-              {expandable ? <button type="button" className="text-button business-topic-toggle" aria-expanded={open}>
-                <Icon name="go" size={14} />{topic.name}
-              </button> : topic.name}
-              {topic.cross_model && <> <small className="tag">跨型号</small></>}
-              {topic.model && <small className="business-topic-model">{topic.model}</small>}
-            </th>
-            <td>{topic.size == null ? "—" : <span className="ui-kc-bar">
-              <i aria-hidden="true" style={{ width: `${topic.size / maxChunks * 100}%` }} /><b className="ui-num">{topic.size}</b>
-            </span>}{Boolean(topic.auxiliary_index_fragments) && <small className="business-topic-model">辅助索引片段 {topic.auxiliary_index_fragments}</small>}</td>
-            <td className="ui-num">{topic.quota ?? "—"}</td>
-            {categories.map(([key]) => <td key={key} className="ui-num">{topic.questions?.[key] ?? "—"}</td>)}
-            <td className="ui-num">{gap || null}</td>
-          </tr>
-          {open && <tr className="business-topic-detail"><td colSpan={7}>
-            {topic.clusters.length ? <table aria-label={`${topic.name}的分组`}>
-              <thead><tr><th scope="col">分组名称与成员小节</th><th scope="col">片段数</th><th scope="col">小节级同质性</th>
-                <th scope="col">片段加权占比</th>
-                <th scope="col">目标正向配额</th><th scope="col">实际题数</th></tr></thead>
-              <tbody>{topic.clusters.map(group => <tr key={group.id}>
-                <th scope="row"><strong>{group.name}</strong><small className="business-topic-model">{group.id}{group.basis === "manual" && " · 手册二级编号"}</small><SectionDirectory sections={group.sections} /></th>
-                <td className="ui-num">{group.size}</td><td className="ui-num">{(group.homogeneity * 100).toFixed(1)}%</td>
-                <td className="ui-num">{(group.weighted_homogeneity * 100).toFixed(1)}%</td>
-                <td className="ui-num">{group.quota}</td><td className="ui-num">{group.questions ?? "—"}</td>
-              </tr>)}</tbody>
-            </table> : <><strong>编号小节目录</strong><SectionDirectory sections={topic.sections} /></>}
-          </td></tr>}
-        </Fragment>;
-      })}</tbody>
-    </table></div></details></> : <p className="ui-card ui-card-secondary" role="status">{failed ? "知识主题读取失败" : coverage ? "当前知识库暂无业务主题" : "正在读取业务主题"}</p>}
+    {topics.length ? <ul className="knowledge-topic-grid">
+      {topics.map(topic => {
+        const ratio = share(topic);
+        return <li key={topic.name}>
+          <div className="knowledge-topic-title">
+            <strong title={topic.name}>{topic.name}</strong>
+            <button type="button" className="text-button" aria-label={`查看详情 · ${topic.name}`}
+              onClick={() => { setSelected(undefined); setOpenedFrom(topic.name); }}>查看详情</button>
+          </div>
+          {topic.size != null && <small>{count(topic.size)} 个片段</small>}
+          {ratio != null && <TopicBar ratio={ratio} />}
+        </li>;
+      })}
+    </ul> : <p className="ui-card ui-card-secondary" role="status">{failed ? "知识主题读取失败" : coverage ? "当前知识库暂无业务主题" : "正在读取业务主题"}</p>}
+    <DrawerShell title="主题覆盖详情" className="topic-coverage-drawer" open={openedFrom != null}
+      onOpenChange={open => { if (!open) setOpenedFrom(undefined); }}>
+      <div className="drawer-body">
+        {total != null && <p className="topic-coverage-intro">全库有 {count(total)} 个 Child，按章节划分为 {topics.filter(topic => topic.size != null).length} 个业务主题，主题内用 K-means 细分小节，Golden Dataset 按主题大小分配正向题位，小主题有保底题位。</p>}
+        {coverage?.group_version_mismatch && <p className="pending-note" role="status">分组版本已变化，需要重新映射</p>}
+        <div className="table-scroll topic-table-scroll" tabIndex={0} aria-label="业务主题表格">
+          <table className="business-topics">
+            <thead><tr><th scope="col">主题</th>{visibleColumns.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{topics.map(topic => <tr key={topic.name} className="business-topic-row"
+              data-selected={selected === topic} onClick={() => setSelected(topic)}>
+              <th scope="row"><button type="button" className="text-button business-topic-toggle" autoFocus={openedFrom === topic.name}
+                aria-expanded={selected === topic} onClick={event => { event.stopPropagation(); setSelected(topic); }}>{topic.name}</button></th>
+              {visibleColumns.map(({ label, cell }) => <td key={label}>{cell(topic)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        {selected && <TopicRepresentatives topic={selected} />}
+      </div>
+    </DrawerShell>
+  </section>;
+}
+
+function TopicRepresentatives({ topic }: { topic: Topic }) {
+  return <section className="ui-card topic-representatives" aria-label={`${topic.name}代表片段`}>
+    <h3><IconLabel name="chunk">代表片段</IconLabel> <span>· {topic.name}</span></h3>
+    {topic.representative_children?.length ? <ul>
+      {topic.representative_children.map(sample => {
+        const text = Array.from(sample.content_preview.trim());
+        return <li key={sample.chunk_id}>
+          <p>{text.slice(0, 80).join("")}{text.length > 80 && "…"}</p>
+          <div className="topic-sample-source">
+            <span title={sample.document}>{readableSourceName(sample.document)}</span>
+            <CitationButton citation={sample}>第 {sample.book_page_start ?? sample.page_start} 页</CitationButton>
+          </div>
+        </li>;
+      })}
+    </ul> : <p className="muted">暂无可定位到原页的代表片段。</p>}
   </section>;
 }
