@@ -339,7 +339,7 @@
 .wb-candidate-body :is(h3,p,dl,dd) { margin:0; }
 .wb-candidate-body h3, .wb-review h2 { font-size:var(--ui-fs-section); }
 .wb-candidate-body small, .wb-candidate-body dt { color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
-.wb-candidate-body > .ui-card > header, .wb-review :is(.wb-regression,.wb-review-side) > header { display:flex; align-items:baseline; justify-content:space-between; gap:6px 14px; flex-wrap:wrap; }
+.wb-candidate-body > .ui-card > header { display:flex; align-items:baseline; justify-content:space-between; gap:6px 14px; flex-wrap:wrap; }
 .wb-empty { border:1px dashed var(--ui-rule); border-radius:var(--ui-r-btn); padding:8px 10px; color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
 .wb-candidate-facts, .wb-candidate-reasons, .wb-question-groups, .wb-candidate-gates { display:grid; gap:8px; align-items: stretch; }
 .wb-candidate-facts { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -379,43 +379,62 @@
 .wb-gate-track > b { position:absolute; top:-3px; height:12px; transform:translateX(-50%); }
 .wb-threshold-note::before { display:inline-block; height:10px; content:""; margin-right:5px; vertical-align:middle; }
 
-.wb-recommendation { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.wb-recommendation > div { min-width:0; }
-.wb-recommendation h2 { white-space:normal; }
-.wb-recommendation a { display:inline-flex; flex:none; text-decoration:none; padding:7px 12px; background:var(--ui-accent); color:var(--ui-surface); font-weight:600; }
-.wb-regression, .wb-review-side, .wb-review-options { display:grid; gap:10px; min-width:0; }
-.wb-regression-legend { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--ui-ink-2); font-size:var(--ui-fs-meta); }
-.wb-regression-legend span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-.wb-regression-legend i { width:10px; height:10px; border:1px solid var(--ui-rule); border-radius:3px; }
-.wb-regression-row { display:grid; grid-template-columns:minmax(90px,10%) minmax(60px,1fr) 222px; align-items:center; gap:10px; }
-.wb-regression-row > button { justify-self:start; white-space:nowrap; padding:0; min-height:24px; }
-.wb-regression-row > small { grid-column:-2; text-align:right; }
-.wb-regression-bar { display:flex; height:20px; border:1px solid var(--ui-rule); border-radius:6px; overflow:hidden; }
-.wb-regression-bar i { flex-basis:0; }
-.wb-regression-legend .wb-retained, .wb-regression-bar .wb-retained { background:#d2d2d7; }
-.wb-regression-legend .wb-fixed, .wb-regression-bar .wb-fixed { background:var(--ui-accent); }
-.wb-regression-legend .wb-broken, .wb-regression-bar .wb-broken { background:var(--ui-red); }
-.wb-regression-legend .wb-unfixed, .wb-regression-bar .wb-unfixed { background:var(--ui-surface); }
-.wb-review-bottom { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
-.wb-review-bottom > .ui-card { padding:16px 20px; }
-.wb-review-options label { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; min-width:0; padding:7px 10px; border:1px solid var(--ui-rule); border-radius:var(--ui-r-btn); cursor:pointer; }
-.wb-review-options label.is-recommended { border:var(--ui-selected-border); background:var(--ui-accent-tint); }
-.wb-review-options input { margin:0; accent-color:var(--ui-accent); }
-.wb-review-options label > div { min-width:0; }
-.wb-review-options .ui-tag-row { margin-top:4px; }
-.wb-review-options label > strong { font-size:18px; }
-
+.wb-review .ui-card { min-width:0; padding:16px 20px; }
+.wb-review h2 { margin:0 0 9px; }
+.wb-review p { margin:0; overflow-wrap:anywhere; }
+.wb-review ul { list-style:none; margin:0; padding:0; }
+.wb-recommendation.ui-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; border:var(--ui-selected-border); background:var(--ui-accent-tint); }
+.wb-recommendation > div { flex:1 1 250px; min-width:0; }
+.wb-review .wb-recommendation > div > h2 { font-size:15px; font-weight:600; margin-bottom:4px; }
+.wb-recommendation p { color:var(--ui-ink-2); }
+.wb-recommendation a { display:inline-flex; flex:none; align-items:center; text-decoration:none; white-space:nowrap; padding:7px 12px; font-weight:600; }
+.wb-review-evidence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); align-items:stretch; gap:14px; }
+.wb-review-evidence:empty { display:none; }
+.wb-review-counts { display:flex; flex-wrap:wrap; gap:4px 0; color:var(--ui-ink); font-weight:600; margin:6px 0 12px; }
+.wb-review-counts > span { white-space:nowrap; }
+.wb-review-counts > span + span::before { content:"·"; color:var(--ui-muted); margin-inline:5px; }
+.wb-review-strip { display:grid; gap:2px; }
+.wb-review-strip .ui-question-dot { min-width:0; border:0; border-radius:2px; }
+.wb-review-strip [data-change="fixed"] { background:var(--ui-accent); }
+.wb-review-strip [data-change="broken"] { background:var(--ui-surface); border:1px solid var(--ui-red); }
+.wb-review-gates { margin:0; }
+.wb-review-gates > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 10px; padding-block:4px; }
+.wb-review-gates dd { display:flex; flex-wrap:wrap; gap:0 8px; margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.wb-review-gates dd small { font-weight:400; }
+.wb-review-gates dd, .wb-review-comparison strong { white-space:nowrap; }
+.wb-review-comparison { display:grid; grid-template-columns:max-content max-content minmax(0,1fr); column-gap:8px; }
+.wb-review-comparison > li { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:baseline; padding-block:4px; }
+.wb-review-comparison .text-button { justify-self:start; min-height:0; padding:0; white-space:nowrap; font-weight:600; }
+.wb-review-comparison strong { font-variant-numeric:tabular-nums; }
+.wb-review-comparison [data-recommended] strong { color:var(--ui-accent); }
+.wb-review-comparison li > span { grid-column:3; color:var(--ui-ink-2); overflow-wrap:anywhere; }
+.wb-review-exploration li, .wb-review-remaining li { display:grid; align-items:center; gap:5px 16px; padding-block:7px; }
+.wb-review-exploration li + li, .wb-review-remaining li + li { border-top:1px solid var(--ui-rule); }
+.wb-review-exploration li { grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,2.4fr); }
+.wb-review-exploration li > div:first-child { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; }
+.wb-review-exploration li > div:first-child b { white-space:nowrap; }
+.wb-review-trials { display:flex; flex-wrap:wrap; gap:4px; }
+.wb-review-trials .ui-tag { white-space:nowrap; }
+.wb-review-exploration li > p, .wb-review-remaining li > p { color:var(--ui-ink-2); }
+.wb-review-outcome { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; margin-right:10px; color:var(--ui-ink); }
+.wb-review-outcome[data-outcome="有效"] .ui-icon { color:var(--ui-green); }
+.wb-review-outcome[data-outcome="无效"] .ui-icon { color:var(--ui-red); }
+.wb-review-remaining li { grid-template-columns:auto minmax(0,1fr) minmax(0,2.1fr); align-items:baseline; }
+.wb-review-remaining strong { white-space:nowrap; }
+.wb-review-remaining [tabindex] { color:var(--ui-ink-2); }
 @media (max-width:760px) {
-  .wb-review-bottom { grid-template-columns:minmax(0,1fr); }
+  .wb-review-exploration li { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .wb-review-exploration li > p { grid-column:1 / -1; }
+  .wb-review-remaining li { grid-template-columns:auto minmax(0,1fr); }
+  .wb-review-remaining li > p { grid-column:2; }
 }
 @media (max-width:540px) {
   .drawer.wb-candidate-drawer .drawer-head, .wb-candidate-drawer .detail-content { padding-inline:12px; }
-  .wb-candidate-body > .ui-card, .wb-review-bottom > .ui-card { padding:10px; }
+  .wb-candidate-body > .ui-card { padding:10px; }
   .wb-candidate-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .wb-candidate-gates { grid-template-columns:minmax(0,1fr); }
   .wb-question-grid { gap:4px; }
   .wb-question-selected { flex-wrap:wrap; }
   .wb-question-selected > span { flex-basis:75%; }
   .wb-question-selected > button { margin-left:auto; }
-  .wb-regression-row { grid-template-columns:minmax(80px,24%) minmax(0,1fr); gap:2px 10px; }
 }

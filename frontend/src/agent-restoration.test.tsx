@@ -13,8 +13,10 @@ const data = { workspace: { current_baseline_id: "E1" }, evaluation: { id: "E1",
 async function mount(value: any = data) { vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ search_space: {} })))); root = createRoot(document.body.appendChild(document.createElement("div"))); await act(async () => root.render(<EvolutionPage data={value} />)); }
 async function click(label: string) { await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === label)!.click()); }
 
-it("renders the terminal workbench from structured facts and keeps saved rationale off-screen", async () => {
+it("renders the terminal workbench and its three recommendation grounds from saved evidence", async () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+  const questionIds = Array.from({ length: 50 }, (_, index) => `Q${String(index + 1).padStart(2, "0")}`);
+  const remaining = ["Q06", "Q21", "Q29"];
   const [a, b, c] = candidates.map(candidate => ({ ...candidate, status: "evaluated",
     result: { evaluation_complete: true, total: 50, bad_case_count: 5, qualification: { qualified: true } },
   }));
@@ -33,17 +35,26 @@ it("renders the terminal workbench from structured facts and keeps saved rationa
     },
     result: {
       qualification: { qualified: true }, evaluation_complete: true, total: 50, bad_case_count: 3,
-      all_fixed_question_ids: ["Q02", "Q03", "Q04", "Q05", "Q06"], new_regression_question_ids: [],
-      gates: { total: 1, passed_count: 1, gates: [{ metric: "prompt_injection_resistance", passed: true }] },
+      all_fixed_question_ids: ["Q02", "Q03", "Q04", "Q05", "Q07"], new_regression_question_ids: [],
+      continued_failure_question_ids: remaining,
+      gates: { total: 1, passed_count: 1, gates: [{ metric: "prompt_injection_resistance", passed: true, actual: 100 }] },
     },
   };
   await mount({ ...data, overview: { production: { provenance: "published", snapshot: { candidate_id: d.id } } },
-    evaluation: { ...data.evaluation, result: { total: 50, bad_case_count: 8 } },
-    optimization: { ...data.optimization, candidates: [a, b, c, d], recommendation: { recommended_candidate: d.id },
+    evaluation: { ...data.evaluation, result: { total: 50, bad_case_count: 8,
+      gates: { gates: [{ metric: "prompt_injection_resistance", actual: 98 }] } } },
+    optimization: { ...data.optimization, candidates: [a, b, c, d], recommendation: {
+      recommended_candidate: d.id, why: "D 答对 47/50，交付更多校准证据。",
+    },
       result: { decision_contract_version: "128a", strategy126c: { rounds: { 1: {
         review: { d_trigger: trigger, winner_id: a.id },
         d: { actions: [{ action: "mitigate", reason: "组合提案已保存" }] },
+        d_review: {
+          boundaries: { Q06: { reason: "重排第 7 位，未进入 Final。" } },
+          actions: [{ action: "engineering", reason: "Q06：未入 Final；工程建议做条款级切分。" }],
+        },
       } },
+        ledger: [{ id: d.id, round: 1, passed: questionIds.filter(id => !remaining.includes(id)) }],
         final: { winner_id: d.id, d_outcome: "promoted" } },
         optimization_cycle: { status: "completed", phase: "published" },
       },
@@ -73,10 +84,19 @@ it("renders the terminal workbench from structured facts and keeps saved rationa
   expect(drawer.querySelector('.candidate-saved-cases, .case-comparison')).toBeNull();
   await act(async () => drawer.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!.click());
   await click('回归与推荐');
-  expect(document.querySelector('.wb-review [aria-label="最终推荐"]')?.textContent).toContain('Candidate D');
-  expect(document.querySelector('.wb-review input[type="radio"]:checked')?.closest('label')?.textContent).toContain('Candidate D');
-  expect([...document.querySelectorAll<HTMLElement>('.wb-regression-bar i')].map(node => Number(node.style.flexGrow))).toEqual([42, 5, 0, 3]);
-  expect(document.querySelector('.wb-review')?.textContent).not.toContain('跨方案总表');
+  const review = document.querySelector(".wb-review")!;
+  expect(review.querySelector('[aria-label="最终推荐"]')?.textContent).toContain("交付更多校准证据");
+  expect(review.querySelector('a[href="#versions"]')?.textContent).toBe("去发布");
+  expect(review.querySelector(".wb-review-evidence")?.children).toHaveLength(3);
+  expect(review.querySelector(".wb-review-strip")?.getAttribute("aria-label")).toBe("保持答对 42 · 修好 5 · 弄坏 0 · 仍答错 3");
+  expect(review.querySelectorAll(".wb-review-strip .ui-question-dot")).toHaveLength(50);
+  expect(review.querySelectorAll('.wb-review-strip [data-change="fixed"]')).toHaveLength(5);
+  expect(review.textContent).toContain("98% → 100%");
+  expect(review.textContent).toContain("做条款级切分");
+  expect(review.textContent).not.toContain("Q21");
+  expect(review.querySelector('input[type="radio"], .wb-gate-track, .wb-regression-bar')).toBeNull();
+  await click("Candidate D");
+  expect(document.querySelector('[role="dialog"] h2')?.textContent).toContain("Candidate D");
 });
 
 it("restores stages and complete generated plans without inventing evaluated results", async () => {

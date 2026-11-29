@@ -26,7 +26,9 @@ export type Run = {
   complete: boolean;
   passed?: string[];
   comparison?: Delta;
+  fromParent?: Delta;
   fromWinner?: Delta;
+  remainingIds?: string[];
   gates?: { passed_count: number; total: number; gates?: GateResult[] };
   config?: Record<string, unknown>;
   runId?: string;
@@ -103,7 +105,9 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
       runId: raw?.result?.evaluation_run_id, parentId: row?.parent_id ?? reasoning?.parent_id,
       comparison: labels?.vs_baseline ?? (Array.isArray(raw?.result?.all_fixed_question_ids) && Array.isArray(raw?.result?.new_regression_question_ids)
         ? { fixed: raw.result.all_fixed_question_ids, broken: raw.result.new_regression_question_ids } : undefined),
+      fromParent: labels?.vs_parent,
       fromWinner: labels?.vs_winner,
+      remainingIds: Array.isArray(raw?.result?.continued_failure_question_ids) ? raw.result.continued_failure_question_ids : undefined,
       changes: row?.changes ?? reasoning?.changed_parameters ?? reasoning?.changes,
       targets: Array.isArray(targets) ? targets.filter((id: unknown) => typeof id === "string") : undefined,
       predicted: Array.isArray(reasoning?.predicted_fixed_question_ids) ? reasoning.predicted_fixed_question_ids.filter((id: unknown) => typeof id === "string") : undefined,
@@ -137,6 +141,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
   const dAdopted = d && (strategy?.final?.winner_id === d.id || entries.get(d.id)?.labels?.promoted === true);
   return { baseline, runs, rounds, byId, d, dAdopted, dParent, dSources, tuningKey: typeof tuningKey === "string" ? tuningKey : undefined,
     dPlan: (d && strategy?.rounds?.[d.round]?.d) as RoundPlan | undefined,
+    dAnalysis: (d && strategy?.rounds?.[d.round]?.d_review) as RoundAnalysis | undefined,
     trigger: (reasoning?.d_trigger ?? rounds.find(round => round.round === d?.round)?.trigger) as DTrigger | undefined,
     budget: model.budget, ledger };
 }
@@ -154,6 +159,22 @@ export function regressionCounts(baseline: Run, run: Run) {
   const counts = [baseline.score - broken.length, fixed.length, broken.length, baseline.total - baseline.score - fixed.length] as const;
   if (counts.some(value => value < 0) || counts[0] + counts[1] !== run.score) return;
   return counts;
+}
+
+export function remainingAnalysis(reviews: (RoundAnalysis | undefined)[], id: string) {
+  const questionNumber = shortId(id).match(/^Q(\d+)$/)?.[1];
+  if (!questionNumber) return {};
+  const reason = reviews.find(review => review?.boundaries?.[id]?.reason)?.boundaries?.[id]?.reason;
+  const savedNote = reviews.flatMap(review => review?.actions ?? [])
+    .filter(action => action.action === "engineering" && typeof action.reason === "string")
+    .flatMap(action => action.reason!.split(/(?:CSV-(?:\d+-)?|Q)(?=\d{1,3}(?:[：:]|\s|的))/))
+    .find(part => new RegExp(`^${questionNumber}(?:[：:]|\\s|的).+建议`).test(part));
+  const direction = savedNote?.split("建议").at(-1)?.split(/[。；]/)[0]?.split("，或").at(-1)?.replace(/，属.+$/, "").trim();
+  const rank = reason?.match(/重排第\s*(\d+)\s*位/)?.[1];
+  const problem = rank ? `证据排第 ${rank} 位，没交给模型`
+    : reason?.includes("重排记录里无此证据") ? "重排未保留关键证据"
+    : reason?.includes("候选池和 Final 均缺少") ? "候选池没找到关键证据" : "查看保存的根因";
+  return { problem, direction, original: reason };
 }
 
 export function dComposition(data: WorkbenchData) {

@@ -363,7 +363,7 @@ function EvolutionWorkspace({ data }: { data: any }) {
       </Section>}<DStory experiment={experiment} evaluation={evaluation} badCases={badCases} onReport={d ? ()=>setSelectedCandidate(d) : undefined} onRecommendation={()=>setStage("review")}/>{d?.status === "evaluated" && experiment?.result?.round_conclusions?.D && <RoundConclusion experiment={experiment} round="D"/>}{d && d.status !== "evaluated" && <CandidateAction primary candidate={d} running={activeOperation(d.id)} busy={busy || policyBlocked || hasRunning} onRun={()=>void run(d)}/>}</section>}
     </EvolutionTimeline></div>}
 
-    {stage === "review" && workbench && <WorkbenchReview data={workbench} chosenId={chosenView?.id} fallback={recommendationTitle}
+    {stage === "review" && workbench && <WorkbenchReview data={workbench} chosenId={chosenView?.id} reason={recommendationReason(experiment)} fallback={recommendationTitle}
       onOpen={id => setSelectedCandidate(candidates.find(candidate => candidate.id === id))} />}
     {stage === "review" && !workbench && <>
       <CandidateOverviewTable evaluation={evaluation} candidates={reviewCandidates} rounds={experiment?.rounds || []}/>
