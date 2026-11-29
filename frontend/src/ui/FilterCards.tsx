@@ -11,7 +11,7 @@ export function FilterCards({ cards, active, onSelect, className = "" }: {
 }) {
   return <div className={`ui-filter-cards ${className}`.trim()}>
     {cards.map(card => <button key={card.key} type="button" disabled={card.disabled} aria-pressed={active === card.key}
-      className={card.key === "all" ? "ui-bcl-all" : undefined} onClick={() => onSelect(card.key)}>
+      className={card.key === "all" ? "ui-bcl-all" : undefined} data-empty={card.count === 0 || undefined} onClick={() => onSelect(card.key)}>
       <span className="ui-filter-head"><IconLabel name={card.icon ?? "layers"}>{card.name}</IconLabel>{card.severity && <em>{card.severity}</em>}</span>
       <strong>{card.count}</strong>
       {card.note && <ClampText className="ui-filter-note" text={card.note} lines={2} hoverOnly />}

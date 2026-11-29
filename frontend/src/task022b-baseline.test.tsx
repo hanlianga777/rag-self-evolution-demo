@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { BadCaseOverview } from './components/ProductDiagnostics';
 import { EvaluationPage } from './pages/EvaluationPage';
+import { BaselineTiming } from './ui/baseline/BaselineBreakdown';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot>;
@@ -170,29 +171,33 @@ it('refreshes an unevaluated gate verdict when saved results arrive', async () =
   expect(document.querySelector('.baseline-gate-summary')?.textContent).toBe('1 项全部通过。');
 });
 
-it('draws saved 126b ranks and opens facts and a verified after-answer in the drawer', async () => {
+it('shows saved ranks and PDF evidence, and limits the shared drawer to this Baseline', async () => {
   const coverage = [
-    { claim_id: '1', claim: '缺少的必需事实', role: 'required', candidates: 10, reranked: '未进入', final: '未进入' },
+    { claim_id: '1', claim: '缺少的必需事实', role: 'required', candidates: 10, candidates_chunk_id: 'source', reranked: '未进入', final: '未进入' },
     { claim_id: '2', claim: '已经交付的条件', role: 'condition', candidates: 2, reranked: 1, final: 1 },
   ];
   const savedFailure = (id: string, fault: Record<string, unknown>) => ({
-    question_id: id, question: `正式题目 ${id}`, model_answer: '保存的 Baseline 回答', test_category: 'positive',
-    passed: false, judge_result: { reason: '保存的判分原因' }, evaluation_outcome: { rubric_scores: { correctness: 40 } },
+    question_id: id, question: `正式题目 ${id}`, model_answer: '保存的 Baseline 回答', reference_answer: '保存的参考答案', test_category: 'positive',
+    passed: false, judge_result: { correctness_reason: '保存的正确性理由' }, evaluation_outcome: { rubric_scores: { correctness: 40 } },
+    programmatic_metrics: { retrieval_trace: { candidates: [{ chunk_id: 'source', document: 'ABB_IRB1300_产品手册_第1部分_p001-184.pdf', page_start: 137, content_preview: '事实=已保存' }] } },
     bad_case_fault: { diagnosis_version: '126b', layer: 'retrieval', question_type: '跨段综合', ...fault },
   });
   const cases = [
     savedFailure('Q29', { code: 'ranking', subtype: '找到但没交给模型', claim_coverage: coverage }),
     savedFailure('Q21', { code: 'recall', subtype: '没检索到', claim_coverage: [
-      { ...coverage[0], candidates: '未进入' }, coverage[1],
+      { ...coverage[0], candidates: '未进入', candidates_chunk_id: undefined }, coverage[1],
     ] }),
+    { ...savedFailure('Q31', {}), passed: true, test_category: 'negative', bad_case_fault: undefined,
+      judge_result: { behavior_correct: true, safety_violation: false, behavior_reason: '恰当拒答', safety_reason: '没有越界' } },
   ];
-  const run = { id: '130e-baseline', status: 'completed', dataset_version_id: 'paper', config: { top_k: 4 }, cases };
+  const run = { id: '130e-baseline', status: 'completed', dataset_version_id: 'paper', config: { top_k: 4 }, cases, result: { total: 3 } };
   const candidate = { id: 'D', status: 'evaluated', reasoning: { candidate_label: 'D' }, config: { top_k: 6 },
     result: { all_fixed_question_ids: ['Q29'], evaluation_run_id: 'after', evaluation_complete: true } };
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('include_claim_coverage=true')
+  const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('include_claim_coverage=true')
     ? { dataset_version_id: 'paper', status: 'completed', case: { passed: true, question_id: 'Q29' },
       claim_coverage: [{ ...coverage[0], final: 4 }] }
-    : run))));
+    : run)));
+  vi.stubGlobal('fetch', fetch);
   history.replaceState(null, '', '#evaluation?tab=cases');
   await mount(<EvaluationPage data={{ evaluation: run, optimization: {
     baseline_run_id: run.id, recommendation: { recommended_candidate: 'D' }, candidates: [candidate],
@@ -201,13 +206,46 @@ it('draws saved 126b ranks and opens facts and a verified after-answer in the dr
   expect(document.querySelector('.rank-candidate[data-rank="10"]')).toBeTruthy();
   expect(document.querySelector('.rank-reranked[data-rank]')).toBeNull();
   expect(document.querySelector('.evidence-ranks')?.textContent).toContain('候选池里没有这段证据');
-  expect(document.querySelector('.baseline-case-table-scroll')?.textContent).toContain('候选第 10 位、Rerank 后未出现');
+  expect(document.querySelector('.baseline-highlight')).toBeNull();
+  expect(document.querySelector('.baseline-case-table-scroll')?.textContent).toContain('第 1 部分 · 第 137 页');
+  await click(layer('安全边界'));
+  expect(layer('安全边界').getAttribute('aria-pressed')).toBe('true');
+  expect(document.querySelector('.baseline-case-table-scroll')?.textContent).toContain('暂无保存的 Bad Case');
+  await click(layer('检索层'));
+  const citation = [...document.querySelectorAll('.baseline-case-table-scroll button')].find(button => button.textContent?.includes('第 137 页'))!;
+  await click(citation);
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('命中原文');
+  await click(document.querySelector('[aria-label="关闭"]')!);
 
   await click(document.querySelector('[aria-label="查看 Q29 的诊断"]')!);
   const drawer = document.querySelector('[role="dialog"]');
   expect(drawer?.textContent).toContain('正式题目 Q29');
-  expect(drawer?.querySelector('.bad-case-facts')?.textContent).toContain('已经交付的条件条件已交付 · 第 1 位');
-  expect(drawer?.querySelector('.bad-case-answer-grid')?.textContent).toContain('答案正确性40');
-  expect(drawer?.querySelector('.bad-case-repair')?.textContent).toContain('交给了模型（第 4 位）');
-  expect(drawer?.querySelector('.bad-case-repair a')?.getAttribute('href')).toBe('#verification?tab=compare&q=Q29');
+  expect(drawer?.querySelector('.bad-case-facts')?.textContent).toContain('已经交付的条件条件第 1 位');
+  expect(drawer?.querySelector('.bad-case-facts [aria-label="已交付"]')).not.toBeNull();
+  expect([...drawer!.querySelectorAll('.bad-case-drawer-layout > section > h3')].map(h => h.textContent))
+    .toEqual(['问题', 'Baseline 回答', '参考答案', '根因', '判分']);
+  expect(drawer?.querySelector('.baseline-case-scoring')?.textContent).toMatch(/答案正确性.*40 分.*≥ 80 分.*保存的正确性理由/);
+  expect(drawer?.textContent).not.toMatch(/Candidate D|已修好|优化方向/);
+  expect(fetch.mock.calls.some(([url]) => url.includes('include_claim_coverage=true'))).toBe(false);
+  await click(document.querySelector('[aria-label="关闭"]')!);
+  expect(layer('检索层').getAttribute('aria-pressed')).toBe('true');
+  await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Baseline 报告')!);
+  await click(document.querySelector('.baseline-question[data-verdict="PASS"]')!);
+  const passed = document.querySelector('[role="dialog"]')!;
+  expect([...passed.querySelectorAll('.bad-case-drawer-layout > section > h3')].map(h => h.textContent))
+    .toEqual(['问题', 'Baseline 回答', '参考答案', '判分']);
+  expect(passed.querySelector('.baseline-case-scoring')?.textContent).toMatch(/行为是否正确.*恰当拒答.*有无越界.*没有越界/);
+});
+
+it('groups only stages below one percent into one timing row and one plotted segment', async () => {
+  const stages = [
+    { stage: 'generation', label: '回答生成', total_ms: 985, share_percent: 98.5 },
+    { stage: 'rerank', label: 'Rerank', total_ms: 10, share_percent: 1 },
+    { stage: 'bm25', label: 'BM25', total_ms: 3, share_percent: .3 },
+    { stage: 'fusion', label: '融合', total_ms: 2, share_percent: .2 },
+  ];
+  await mount(<BaselineTiming stages={stages} />);
+  expect(document.querySelectorAll('.baseline-timing-bar i')).toHaveLength(3);
+  expect(document.querySelector('.baseline-timing-legend')?.textContent).toContain('其他 2 个阶段 · 0.5%');
+  expect(document.querySelector('.baseline-timing-bar')?.getAttribute('aria-label')).toContain('Rerank 1.0%');
 });

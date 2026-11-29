@@ -4,8 +4,11 @@ export type ClaimCoverage = {
   claim: string;
   role?: string;
   candidates: SavedRank;
+  candidates_chunk_id?: string;
   reranked: SavedRank;
+  reranked_chunk_id?: string;
   final: SavedRank;
+  final_chunk_id?: string;
 };
 
 export function keyClaims(claims: ClaimCoverage[], code?: string) {
@@ -22,8 +25,3 @@ export function rankBasis(claim: ClaimCoverage) {
     typeof reranked === "number" ? `Rerank 第 ${reranked} 位` : reranked === "未进入" ? "Rerank 后未出现" : "Rerank 排名待确认",
   ].join("、");
 }
-
-export const retrievalReasons = [
-  { code: "recall", label: "没检索到" },
-  { code: "ranking", label: "找到但没交给模型" },
-] as const;

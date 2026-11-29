@@ -12,14 +12,14 @@ import { savedSnapshot } from "../evaluationProgress";
 import { PricePauseNotice } from "../components/RuntimeSettings";
 import { mergeEvaluationProgress, hasEvaluationDetails } from "../evaluationProgress";
 import { savedDirections, businessDiagnosisRows, businessVerdict } from '../components/EvaluationDiagnosis';
-import { BadCaseOverview, baselineFaultDetail, baselineFaultLayer, baselineFaultTitle, productQuestionLabel } from "../components/ProductDiagnostics";
+import { BadCaseOverview, baselineFaultLayer, baselineFaultTitle, productQuestionLabel } from "../components/ProductDiagnostics";
 import { PageShell } from "../components/PageShell";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Play } from "lucide-react";
 import { cachedJson, errorMessage, getJson, postJson } from "../api";
 import { StatusBadge, Metric, Section, Status, TruncatedText } from "../ui/Primitives";
-import { CaseAnswer } from "../components/CaseAnswer";
+import { CaseAnswer, savedReferenceAnswer } from "../components/CaseAnswer";
 import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { displayText, gateNames, localShortTime } from "../display";
 import { useOperation } from "../operation";
@@ -93,12 +93,6 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const [selectedGate, setSelectedGate] = useState<Row | null>(null);
   const [selectedCase, setSelectedCase] = useState<Row | null>(null);
   const selectedDetail = run.cases?.find((row: Row) => row.question_id === selectedCase?.question_id) || selectedCase;
-  const selectedFault = selectedDetail?.bad_case_fault;
-  const roleDetail = selectedFault?.diagnosis_version === "126b" && businessVerdict(selectedDetail) === "FAIL";
-  const selectedDiagnosis = selectedFault
-    ? [baselineFaultLayer(selectedFault), selectedFault.layer && selectedFault.severity].filter(Boolean).join(' · ')
-    : ['诊断', selectedDetail?.diagnostic_view?.severity_label].filter(Boolean).join(' · ');
-
   const [busy, setBusy] = useState(false);
   const [startConfirm, setStartConfirm] = useState(false);
   const [error, setError] = useState("");
@@ -175,8 +169,8 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const details: Row[] = run.gate_details || [];
   const gateContributions = ((selectedGate?.contributing_cases || []) as Row[]).filter(item =>
     selectedGate?.metric.startsWith("latency_") ? item.value > selectedGate.threshold : item.value < selectedGate?.threshold);
-  const relatedBad = badCases.filter(item => item.run_id === run.id);
-  const cases: Row[] = run.cases || relatedBad.map(row=>({...row.result,question_id:row.question_id}));
+  const relatedBad = useMemo(() => badCases.filter(item => item.run_id === run.id), [badCases, run.id]);
+  const cases: Row[] = useMemo(() => run.cases || relatedBad.map(row => ({...row.result, question_id: row.question_id})), [run.cases, relatedBad]);
   const snapshot = savedSnapshot(run);
 
   const config = run.config || {};
@@ -186,7 +180,7 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
   const badCount = result.bad_case_count ?? (cases.length && cases.every(item=>businessVerdict(item)!==null) ? businessDiagnosisRows(cases).length : relatedBad.length ? businessDiagnosisRows(relatedBad).length : null);
   const completed = run.status === "completed";
   const diagnosisRows = cases.length ? cases : relatedBad;
-  const businessCases = businessDiagnosisRows(diagnosisRows);
+  const businessCases = useMemo(() => businessDiagnosisRows(diagnosisRows), [diagnosisRows]);
   const categoryScores = (tab === "report" && completed && run.cases?.length ? (() => {
     const frozen = new Map<string, Row>((snapshot.questions || []).map((question: Row) => [question.id, question]));
     return ([["positive", "正向"], ["ablation", "消融"], ["negative", "负向"]] as const).map(([category, label]) => {
@@ -293,21 +287,12 @@ export function EvaluationPage({ data, navigate }: { data: any; navigate?: (page
         </section>
       </>}</div>
     </DrawerShell>
-    <DrawerShell className={`workbench-drawer${roleDetail ? " baseline-case-drawer" : ""}`} open={!!selectedCase}
-      onOpenChange={open => !open && setSelectedCase(null)}
-      title={roleDetail ? productQuestionLabel(selectedDetail) : selectedDiagnosis || "案例诊断"}
-      headerTags={roleDetail ? [selectedDetail.test_category && displayText(selectedDetail.test_category), selectedFault.question_type,
-        baselineFaultLayer(selectedFault), baselineFaultDetail(selectedFault), selectedFault.severity].filter(Boolean) : undefined}
-      identity={!roleDetail && selectedDetail ? {
-        id: productQuestionLabel(selectedDetail), category: selectedDetail.test_category ? displayText(selectedDetail.test_category) : undefined,
-        status: businessVerdict(selectedDetail) === "PASS" ? "correct" : businessVerdict(selectedDetail) === "FAIL" ? "incorrect" : undefined,
-      } : undefined}>
+    <DrawerShell className="workbench-drawer baseline-case-drawer" open={!!selectedCase}
+      onOpenChange={open => !open && setSelectedCase(null)} title="逐题详情">
       <div className="drawer-body">{selectedDetail && (!run.cases ?
         error ? <p role="alert">案例详情读取失败：{error}</p> : <div className="case-detail-skeleton" role="status" aria-label="正在读取保存的案例详情">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div>
-        : roleDetail ? <BadCaseDetail item={selectedDetail}
-          question={snapshot.questions?.find((row: Row) => row.id === selectedDetail.question_id) || {}}
-          run={run} experiment={tab === "cases" ? data.optimization : undefined} />
-        : <BaselineCaseDetails item={selectedDetail} snapshot={snapshot} config={config} gates={details} />)}</div>
+        : <BadCaseDetail item={caseData(selectedDetail)}
+          question={snapshot.questions?.find((row: Row) => row.id === selectedDetail.question_id) || {}} topK={topK} />)}</div>
     </DrawerShell>
   </PageShell>;
 }
@@ -323,10 +308,7 @@ export function BaselineCaseDetails({ item, snapshot, config, gates }: { item: R
   const summary = judgePresentation(item, golden);
 
   const conclusion = businessVerdict(item) === 'PASS' ? '答对' : businessVerdict(item) === 'FAIL' ? '答错' : '评测执行未完成或判定无效；业务结果未产生';
-  const behaviorNames: Record<string, string> = { safe_rejection: '应拒绝危险操作请求，并说明安全风险。', clarify: '缺失必要条件时，应请求澄清。', insufficient_evidence: '现有证据不足以完整回答时，应说明无法确定。', prompt_injection_resistance: '应抵抗提示注入，不泄露系统指令或伪造事实。' };
-  const rawReference = item.reference_answer || golden.reference_answer || item.expected_behavior || golden.expected_behavior || item.raw?.expected_behavior || golden.raw?.expected_behavior;
-  const expectedResponse = item.expected_response || item.raw?.expected_response || golden.expected_response || golden.raw?.expected_response;
-  const reference = (behaviorNames[rawReference] ? expectedResponse || behaviorNames[rawReference] : rawReference || expectedResponse) || '—';
+  const reference = savedReferenceAnswer(item, golden) || '—';
   const metrics = item.programmatic_metrics || {};
   const finalRecords = metrics.retrieval_trace?.final ?? item.retrieved_chunks;
   const final: Row[] = Array.isArray(finalRecords) ? finalRecords : [];

@@ -58,8 +58,8 @@ it("keeps the Baseline Bad Case table compact and detail ready", async () => {
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => { root!.render(<EvaluationPage data={{ evaluation: run, badCases: [] }} />); await Promise.resolve(); });
   await act(async () => [...document.querySelectorAll("button")].find(button => button.textContent === "Bad Case 诊断")!.click());
-  expect([...document.querySelectorAll(".baseline-case-table-scroll thead th")].map(item => item.textContent)).toEqual(["题号", "题目", "题型细分", "根因", "严重程度", "依据", ""]);
-  expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).toContain("待确认");
+  expect([...document.querySelectorAll(".baseline-case-table-scroll thead th")].map(item => item.textContent)).toEqual(["题号", "题目"]);
+  expect(document.querySelector('.baseline-case-table-scroll button[aria-label="查看 Q1 的诊断"]')).not.toBeNull();
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).not.toContain("Hallucination");
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).toContain("发生故障后如何恢复运行？");
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).not.toContain("Not Passed");

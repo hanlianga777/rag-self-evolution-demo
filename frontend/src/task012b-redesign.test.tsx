@@ -48,6 +48,8 @@ it('waits for saved case details instead of reporting missing sources from a lig
   expect(dialog.querySelector('[role="status"]')?.getAttribute('aria-label')).toBe('正在读取保存的案例详情');
   expect(dialog.textContent).not.toContain('来源位置未记录');
   await act(async()=>resolveDetails(new Response(JSON.stringify({...run,cases:[{...row,programmatic_metrics:{retrieval_trace:{candidates:[{chunk_id:'c1',document:'KIRA 手册',page_start:85}]}}}]}))));
-  expect(dialog.textContent).toContain('必答要点与检索路径');expect(dialog.querySelector('[role="status"]')).toBeNull();
+  expect(dialog.querySelector('.baseline-case-root')?.textContent).toContain('检索噪声');
+  expect(dialog.querySelector('.baseline-case-scoring')?.textContent).toContain('判分');
+  expect(dialog.querySelector('[role="status"]')).toBeNull();
  }finally{vi.unstubAllGlobals();}
 });

@@ -50,7 +50,7 @@ it('refreshes an open light-list drawer with the saved full case when it arrives
   await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Bad Case 诊断')!.click());
   await act(async()=>document.querySelector<HTMLElement>('.baseline-case-table-scroll tbody tr')!.click());
   await act(async()=>{complete(new Response(JSON.stringify({...run,cases:[{...item,programmatic_metrics:{retrieval_trace:{final}}}]})));await response;});
-  const displayed=document.querySelector('.case-answer-stack > div:nth-child(2) .case-answer');
+  const displayed=document.querySelector('.baseline-case-answer .case-answer');
   expect(displayed?.textContent).toContain('设备手册');expect(displayed?.textContent).not.toContain('引用来源未核验');
  } finally {vi.unstubAllGlobals();}
 });

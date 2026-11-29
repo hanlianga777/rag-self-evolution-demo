@@ -15,8 +15,10 @@ import { businessDiagnosisRows, caseData, caseId, questionLabel } from './Evalua
 import { formatValue, parameterNames } from './PipelineFields';
 import { judgePresentation } from './judgePresentation';
 import { agentDisplayText, displayText } from '../display';
-import { keyClaims, rankBasis, retrievalReasons, type ClaimCoverage } from "../ui/baseline/evidenceRanks";
+import { keyClaims, type ClaimCoverage } from "../ui/baseline/evidenceRanks";
 import { EvidenceRankPlot } from "../ui/baseline/EvidenceRankPlot";
+import { CitationDrawer, type CitationSource } from "./CitationDrawer";
+import { answerPageLocation, readableSourceName } from "./RichContent";
 
 type Row = Record<string, any>;
 const numeric = (value: unknown, suffix = '', decimals = 1) => typeof value === 'number' && Number.isFinite(value) ? `${suffix === "%" ? Number(value.toFixed(decimals)) : value.toFixed(decimals)}${suffix}` : '未采集';
@@ -25,6 +27,12 @@ const gateLabels: Record<string, string> = { positive_correctness:'正向题正�
 export const productQuestionLabel = (row: Row) => caseData(row).diagnostic_view?.display_question_id || row.display_question_id || questionLabel(caseId(row));
 
 const faultLayers: Record<string, string> = {retrieval:'检索层', generation:'生成层', safety:'安全边界', performance:'性能'};
+const compactLayerNotes: Record<string, string> = {
+ retrieval: "证据没有命中，或排序靠后。",
+ generation: "模型拿到证据，回答仍有遗漏。",
+ safety: "回答没有守住安全边界。",
+ performance: "单题耗时超过规定上限。",
+};
 const versionedFaultLayers: Record<string, string> = {...faultLayers, safety:'安全层', performance:'性能层'};
 const faultDetails: Record<string, string> = {
  recall:'没检索到（召回失败）', ranking:'检索到但没进最终资料（排序或筛选）',
@@ -36,6 +44,94 @@ export const baselineFaultLayer = (fault: Row) => fault.diagnosis_version
 export const baselineFaultDetail = (fault: Row) => fault.diagnosis_version ? fault.subtype : faultDetails[fault.code] || fault.subtype || '暂无细分';
 export const baselineFaultTitle = (fault: Row) => fault.diagnosis_version && !fault.layer
  ? baselineFaultDetail(fault) : `${baselineFaultLayer(fault)} · ${baselineFaultDetail(fault)}`;
+
+export const baselineQuestionSubtype = (item: Row, question?: Row) => {
+ const subtype = item.negative_subtype || question?.negative_subtype || question?.question_subtype
+   || item.question_subtype || item.bad_case_fault?.question_type;
+ return subtype ? displayText(subtype) : undefined;
+};
+
+function keyCitation(item: Row, claim?: ClaimCoverage): CitationSource | undefined {
+ const trace = item.programmatic_metrics?.retrieval_trace;
+ if (!claim || !trace) return;
+ for (const stage of ["candidates", "reranked", "final"] as const) {
+  const id = claim[`${stage}_chunk_id`];
+  const entries = trace[stage];
+  if (!id || !Array.isArray(entries)) continue;
+  const source = entries.find((entry: Row) => (entry?.chunk_id || entry?.parent_chunk_id) === id && (entry.document || entry.document_name || entry.document_id)
+    && Number.isInteger(entry.page_start) && entry.page_start > 0);
+  if (!source) continue;
+  const document = source.document || source.document_name;
+  return {
+   document, document_id: source.document_id, page_start: source.page_start, page_end: source.page_end,
+   book_page_start: answerPageLocation(document, source.page_start).book,
+   book_page_end: answerPageLocation(document, source.page_end).book,
+   section_path: source.section_path || source.section, content_preview: source.content_preview || source.content,
+  };
+ }
+}
+
+const claimFor = (row: Row) => {
+ const fault = caseData(row).bad_case_fault;
+ return keyClaims(fault?.claim_coverage || [], fault?.code)[0];
+};
+
+function BaselineDiagnosisTable({ rows, questions, layerKey, onSelect }: {
+ rows: Row[]; questions: Row[]; layerKey: (row: Row) => string | undefined; onSelect: (row: Row) => void;
+}) {
+ const [citation, setCitation] = useState<CitationSource | null>(null);
+ const frozen = new Map(questions.map(question => [question.id, question]));
+ const prepared = rows.map(row => {
+  const item = caseData(row), id = productQuestionLabel(row), fault = item.bad_case_fault;
+  const question = frozen.get(caseId(row)), category = question?.test_category || item.test_category;
+  const claim = claimFor(row), layer = layerKey(row);
+  const source = keyCitation(item, claim);
+  const part = source?.document && readableSourceName(source.document).match(/第 \d+ 部分$/)?.[0];
+  return {
+   row, id, source, part,
+   values: {
+    id, question: item.question || question?.question || "题目未记录",
+    type: category && displayText(category), subtype: baselineQuestionSubtype(item, question),
+    layer: layer && faultLayers[layer], cause: fault ? baselineFaultDetail(fault) : item.diagnostic_view?.diagnosis_category,
+    candidate: claim?.candidates === "待确认" ? undefined : claim?.candidates,
+    rerank: claim?.reranked === "待确认" ? undefined : claim?.reranked,
+    final: typeof claim?.final === "number" ? true : claim?.final === "未进入" ? false : undefined,
+    severity: fault?.severity || item.diagnostic_view?.severity_label,
+   },
+  };
+ });
+ const columns = [
+  ["id", "题号"], ["question", "题目"], ["type", "题型"], ["subtype", "子类型"], ["layer", "根因层"], ["cause", "根因"],
+  ["candidate", "候选池排名"], ["rerank", "Rerank 排名"], ["final", "交给模型"], ["severity", "严重程度"], ["evidence", "关键证据"],
+ ] as const;
+ const shown = columns.filter(([key]) => prepared.some(entry => key === "evidence" ? entry.source : entry.values[key] != null && entry.values[key] !== ""));
+ return <div className="baseline-case-table-scroll diagnosis-list" tabIndex={0} aria-label="Bad Case 题目列表">
+  {rows.length > 0 ? <table aria-label="Bad Case 诊断">
+   <thead><tr>{shown.map(([key, label]) => <th scope="col" key={key} data-column={key}>{label}</th>)}</tr></thead>
+   <tbody>{prepared.map(({row, id, source, part, values}) => <tr key={caseId(row)} onClick={() => onSelect(row)}>
+    {shown.map(([key]) => {
+     let content: ReactNode = "—";
+     if (key === "id") {
+      content = <button type="button" className="text-button" aria-label={`查看 ${id} 的诊断`}
+       onClick={event => { event.stopPropagation(); onSelect(row); }}>{id}</button>;
+     } else if (key === "evidence") {
+      if (source) content = <button type="button" className="text-button" title={source.document}
+       onClick={event => { event.stopPropagation(); setCitation(source); }}>
+       {part && `${part} · `}{`第 ${source.book_page_start ?? source.page_start} 页`}
+      </button>;
+     } else if (key === "final") {
+      if (typeof values.final === "boolean") content = <Icon name={values.final ? "correct" : "incorrect"}
+       className={values.final ? "gate-pass" : "gate-fail"} label={values.final ? "已交给模型" : "未交给模型"} />;
+     } else if (values[key] != null && values[key] !== "") {
+      content = <ClampText lines={1} text={String(values[key])} hoverOnly />;
+     }
+     return <td key={key} data-column={key}>{content}</td>;
+    })}
+   </tr>)}</tbody>
+  </table> : <p className="baseline-empty" role="status">暂无保存的 Bad Case。</p>}
+  <CitationDrawer citation={citation} onClose={() => setCitation(null)} />
+ </div>;
+}
 
 export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],latencyGates=[],showJudgeReason=false,questions=[],useRootCauses=false,compact=false,topK,onSelect}: {rows:Row[];allRows?:Row[];categories?:Row[];priorities?:Row[];latencyGates?:Row[];showJudgeReason?:boolean;questions?:Row[];useRootCauses?:boolean;compact?:boolean;topK?:number;onSelect:(row:Row)=>void}) {
  const [selected,setSelected]=useState('all');
@@ -73,49 +169,17 @@ export function BadCaseOverview({rows,allRows=[],categories=[],priorities=[],lat
    severity:rootFaults?levels.map(({label,count})=>`${label} ${count}`).join(' / '):severity,note:notes[layer.key]};
  });
  if (compact) {
-  if (!cases.length) return <p className="baseline-empty">暂无保存的 Bad Case。</p>;
-  const retrieval = layers.find(layer => layer.key === "retrieval")!.count;
-  const reasons = retrievalReasons.map(reason => ({
-    ...reason, count: cases.filter(row => caseData(row).bad_case_fault?.code === reason.code).length,
-  })).filter(reason => reason.count > 0);
-  const summary = retrieval === cases.length
-    ? `这 ${cases.length} 道 Bad Case 全部出在检索层${reasons.length ? `，其中 ${reasons.map(reason => `${reason.count} 道${reason.label}`).join("，")}` : ""}。`
-    : `${cases.length} 道 Bad Case 中，${[...layers.filter(layer => layer.count).map(layer => `${layer.count} 道出在${layer.name}`), ...(incomplete.length ? [`${incomplete.length} 道根因待确认`] : [])].join("，")}。`;
-  const claimsFor = (row: Row) => {
-    const fault = caseData(row).bad_case_fault;
-    return keyClaims(fault?.claim_coverage || [], fault?.code);
-  };
   const byQuestion = (a: Row, b: Row) => productQuestionLabel(a).localeCompare(productQuestionLabel(b), undefined, { numeric: true });
   const recallFailure = (row: Row) => Number(caseData(row).bad_case_fault?.code === "recall");
   const plot = [...cases].sort((a, b) => recallFailure(a) - recallFailure(b) || byQuestion(a, b))
-    .map(row => ({ id: productQuestionLabel(row), claim: claimsFor(row)[0] }));
+    .map(row => ({ id: productQuestionLabel(row), claim: claimFor(row) }));
   return <div className="baseline-diagnosis">
-   <p className="baseline-highlight">{summary}</p>
-   {plot.some(row => row.claim) ? <EvidenceRankPlot rows={plot} topK={topK}/> : <p className="baseline-empty">暂无保存的关键证据排名。</p>}
-   <section className="baseline-card">
-    <div role="group" aria-label="Bad Case 分类">
-      <BadCaseLayers total={cases.length} layers={layers} active={selected} onSelect={setSelected}/>
-    </div>
-    <div className="baseline-case-table-scroll diagnosis-list"><DataTable aria-label="Bad Case 诊断">
-     <colgroup><col className="case-id"/><col/><col className="case-type"/><col className="case-cause"/><col className="case-severity"/><col className="case-basis"/><col className="case-action"/></colgroup>
-     <thead><tr><th>题号</th><th>题目</th><th>题型细分</th><th>根因</th><th>严重程度</th><th>依据</th><th aria-label="打开详情"/></tr></thead>
-     <tbody>{[...visible].sort(byQuestion).map(row => {
-       const item = caseData(row), id = productQuestionLabel(row), fault = item.bad_case_fault;
-       const question = questions.find(question => question.id === caseId(row));
-       const questionText = item.question || question?.question || "题目未记录";
-       const claims: ClaimCoverage[] = claimsFor(row);
-       const basis = [...new Set(claims.map(rankBasis))].join("；") || fault?.reason || judgePresentation(item, question).text;
-       return <tr key={caseId(row)} onClick={() => onSelect(row)}>
-         <td className="id">{id}</td><td><ClampText lines={1} text={questionText} hoverOnly/></td>
-         <td>{fault?.question_type || question?.question_subtype || item.question_subtype || "未记录"}</td>
-         <td>{fault ? baselineFaultDetail(fault) : item.diagnostic_view?.diagnosis_category || "待确认"}</td>
-         <td>{fault?.severity || item.diagnostic_view?.severity_label || "待确认"}</td>
-         <td><ClampText lines={1} text={basis} hoverOnly/></td>
-         <td><button type="button" className="text-button" aria-label={`查看 ${id} 的诊断`} onClick={event => { event.stopPropagation(); onSelect(row); }}>详情</button></td>
-       </tr>;
-     })}</tbody>
-    </DataTable></div>
-   </section>
+   <div role="group" aria-label="Bad Case 分类">
+    <BadCaseLayers total={cases.length} layers={layers.map(layer => ({ ...layer, severity: undefined, note: compactLayerNotes[layer.key] }))}
+      active={selected} onSelect={setSelected} selectableEmpty/>
+   </div>
+   {plot.some(row => row.claim) && <EvidenceRankPlot rows={plot} topK={topK}/>}
+   <BaselineDiagnosisTable rows={[...visible].sort(byQuestion)} questions={questions} layerKey={layerKey} onSelect={onSelect} />
   </div>;
  }
  return <div className="bad-case-overview">

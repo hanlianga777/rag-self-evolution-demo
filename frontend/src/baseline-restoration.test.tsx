@@ -17,10 +17,9 @@ it("restores compact Baseline summary without treating aggregate Gate success as
   expect(document.querySelector(".baseline-metrics")?.textContent).toContain("92.5");
   expect(document.querySelectorAll(".baseline-metrics > div")).toHaveLength(4);
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === "Bad Case 诊断")!.click());
-  expect([...document.querySelectorAll(".baseline-case-table-scroll thead th")].map(th => th.textContent)).toEqual(["题号", "题目", "题型细分", "根因", "严重程度", "依据", ""]);
+  expect([...document.querySelectorAll(".baseline-case-table-scroll thead th")].map(th => th.textContent)).toEqual(["题号", "题目"]);
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).not.toContain("Hallucination");
   expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).toContain("业务问题");
-  expect(document.querySelector(".baseline-case-table-scroll tbody")?.textContent).toContain("待确认");
   expect(document.querySelector(".quality-audit")).toBeNull();
   expect(document.querySelector(".baseline-metrics")).toBeNull();
   expect(JSON.stringify(run)).toBe(frozen);

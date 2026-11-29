@@ -61,30 +61,43 @@ export function BaselineTiming({ stages = [] }: { stages?: TimingStage[] }) {
   const total = recorded.reduce((sum, item) => sum + item.total_ms, 0);
   if (!total) return null;
   let gray = 0;
-  const segments = recorded.map(item => ({
+  const shareLabel = (share: number) => share > 0 && share < 0.1 ? "<0.1%" : `${share.toFixed(1)}%`;
+  const breakdown = recorded.map(item => ({
     ...item,
     label: displayText(item.label),
     share: item.share_percent ?? item.total_ms / total * 100,
     color: item.stage === "generation" ? "var(--ui-accent)" : stageGrays[gray++ % stageGrays.length],
   }));
-  const shareLabel = (share: number) => share > 0 && share < 0.1 ? "<0.1%" : `${share.toFixed(1)}%`;
+  const small = breakdown.filter(item => item.share < 1);
+  const segments = [
+    ...breakdown.filter(item => item.share >= 1).map(item => ({...item, detail: ""})),
+    ...(small.length ? [{
+      stage: "other-small", label: `其他 ${small.length} 个阶段`, color: stageGrays[2],
+      share: small.reduce((sum, item) => sum + item.share, 0),
+      detail: small.map(item => `${item.label} · ${shareLabel(item.share)}`).join("\n"),
+    }] : []),
+  ];
   const totalShare = segments.reduce((sum, item) => sum + item.share, 0);
   let end = 0;
   const points = segments.map(item => {
     const start = end;
     end += totalShare > 0 ? item.share / totalShare * 100 : 0;
-    return { x: (start + end) / 2, y: 50, range: [start, end] as [number, number], text: `${item.label} ${shareLabel(item.share)}` };
+    return { x: (start + end) / 2, y: 50, range: [start, end] as [number, number],
+      text: [`${item.label} ${shareLabel(item.share)}`, item.detail].filter(Boolean).join("\n") };
   });
   return <section className="baseline-card baseline-timing">
     <h2><IconLabel name="p50">回答耗时去向</IconLabel></h2>
     <ChartPlot className="baseline-timing-plot" points={points}>
-      <div className="baseline-timing-bar ui-chart-bar" role="img" aria-label={points.map(point => point.text).join("，")}>
+      <div className="baseline-timing-bar ui-chart-bar" role="img" aria-label={segments.map(item => `${item.label} ${shareLabel(item.share)}`).join("，")}>
         {segments.map(item => <i key={item.stage} className={item.stage} style={{ flexGrow: item.share, background: item.color }} />)}
       </div>
     </ChartPlot>
     <ul className="baseline-timing-legend">
       {segments.map(item => <li key={item.stage}>
-        <i aria-hidden="true" style={{ background: item.color }} /><span>{item.label}</span><strong className="ui-num">{shareLabel(item.share)}</strong>
+        <i aria-hidden="true" style={{ background: item.color }} />
+        {item.detail ? <HoverCard content={<div className="baseline-timing-tooltip">{item.detail}</div>}>
+          <span tabIndex={0}>{item.label} · <strong className="ui-num">{shareLabel(item.share)}</strong></span>
+        </HoverCard> : <><span>{item.label}</span><strong className="ui-num">{shareLabel(item.share)}</strong></>}
       </li>)}
     </ul>
   </section>;

@@ -154,9 +154,9 @@ export function answerSources(sources: Source[]) {
   });
 }
 
-function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=false,streaming=false,points=[],side='before',onOpenCitation, scroll=false, showSources=true}:{
+function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=false,streaming=false,points=[],side='before',onOpenCitation, scroll=false, showSources=true, full=false}:{
   text:string; evidence?:AnswerSource[]; numberedEvidence?:AnswerSource[]; reference?:boolean; streaming?:boolean;
-  scroll?: boolean; showSources?: boolean; points?:Point[]; side?:'before'|'after'; onOpenCitation?:(citation:Citation)=>void;
+  scroll?: boolean; showSources?: boolean; full?: boolean; points?:Point[]; side?:'before'|'after'; onOpenCitation?:(citation:Citation)=>void;
 }) {
   const [citation,setCitation]=useState<Citation|null>(null);
   const openCitation=onOpenCitation || setCitation;
@@ -164,7 +164,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
   const limit = useRef<HTMLDivElement>(null), contentId = useId();
   useLayoutEffect(() => {
     const element = limit.current;
-    if (!element || expanded || streaming || scroll) return;
+    if (!element || expanded || streaming || scroll || full) return;
     const check = () => setOverflow(element.scrollHeight > element.clientHeight + 1);
     check();
     if (typeof ResizeObserver === 'undefined') return;
@@ -172,7 +172,7 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
     observer.observe(element);
     if (element.firstElementChild) observer.observe(element.firstElementChild);
     return () => observer.disconnect();
-  }, [answer, expanded, streaming, scroll]);
+  }, [answer, expanded, streaming, scroll, full]);
 
   const display = savedAnswerDisplay(answer, evidence, numberedEvidence, reference);
   const hasBody = !!display.text.trim();
@@ -223,10 +223,10 @@ function AnswerWithSources({text:answer,evidence=[],numberedEvidence,reference=f
   const decoratedBody = decorate(tree);
   return <div className="structured-answer">
     {hasBody && <div className="comparison-body">
-      <div id={contentId} ref={limit} tabIndex={scroll ? 0 : undefined} aria-label={scroll ? "回答全文" : undefined} className={scroll ? "comparison-scroll" : !expanded && !streaming ? `answer-preview${overflow ? ' is-overflowing' : ''}` : undefined} onFocusCapture={event => {
-        if (!scroll && !expanded && overflow && (event.target as HTMLElement).getBoundingClientRect().bottom > event.currentTarget.getBoundingClientRect().bottom) setExpanded(true);
+      <div id={contentId} ref={limit} tabIndex={scroll ? 0 : undefined} aria-label={scroll ? "回答全文" : undefined} className={scroll ? "comparison-scroll" : !full && !expanded && !streaming ? `answer-preview${overflow ? ' is-overflowing' : ''}` : undefined} onFocusCapture={event => {
+        if (!full && !scroll && !expanded && overflow && (event.target as HTMLElement).getBoundingClientRect().bottom > event.currentTarget.getBoundingClientRect().bottom) setExpanded(true);
       }}>{decoratedBody}</div>
-      {!scroll && !streaming && (overflow || expanded) && <button type="button" className="answer-toggle" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? '收起回答' : '展开回答'}</button>}
+      {!full && !scroll && !streaming && (overflow || expanded) && <button type="button" className="answer-toggle" aria-expanded={expanded} aria-controls={contentId} onClick={() => setExpanded(value => !value)}>{expanded ? '收起回答' : '展开回答'}</button>}
     </div>}
     {!!knownSources.length && <footer className="comparison-sources"><div className="comparison-source-title">引用来源</div><ol>{knownSources.map(source =>
       <li key={source.number}><sup className="comparison-cite">{source.number}</sup><button type="button" title={source.citation.document} onClick={() => openCitation(source.citation)}>

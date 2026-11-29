@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-type ChartPoint = { x: number; y: number; text: string; range?: [number, number] };
+type ChartPoint = { x: number; y: number; text: string; range?: [number, number]; hideReference?: boolean };
 
 export function ChartPlot({ className, points, children }: { className: string; points: ChartPoint[]; children: ReactNode }) {
   const [hover, setHover] = useState<{ point: ChartPoint; left: number; top: number; flip: boolean }>();
@@ -19,7 +19,7 @@ export function ChartPlot({ className, points, children }: { className: string; 
     }}>
     {children}
     {hover && <>
-      <span aria-hidden="true" className="ui-chart-reference" style={{ left: `${hover.point.x}%` }} />
+      {!hover.point.hideReference && <span aria-hidden="true" className="ui-chart-reference" style={{ left: `${hover.point.x}%` }} />}
       <span aria-hidden="true" className={`ui-chart-tooltip${hover.flip ? " flip" : ""}`}
         style={{ left: hover.left, top: hover.top }}>{hover.point.text}</span>
     </>}

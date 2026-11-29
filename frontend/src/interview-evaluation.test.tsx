@@ -33,10 +33,11 @@ it("keeps Baseline conclusions and saved identity inside the report, and preserv
   expect(document.querySelector(".baseline-gate-group")?.textContent).toContain("≥ 90%");
   expect(document.querySelectorAll(".baseline-gate-group")).toHaveLength(4);
   await click("Bad Case 诊断");
-  expect([...document.querySelectorAll(".diagnosis-list thead th")].map(cell => cell.textContent)).toEqual(["题号", "题目", "题型细分", "根因", "严重程度", "依据", ""]);
-  expect(document.querySelector(".diagnosis-list tbody tr td:nth-child(4)")?.textContent).toContain("检索失败");
+  expect([...document.querySelectorAll(".diagnosis-list thead th")].map(cell => cell.textContent)).toEqual(["题号", "题目", "题型", "根因层", "根因"]);
+  expect(document.querySelector('.diagnosis-list td[data-column="cause"]')?.textContent).toContain("检索失败");
   await act(async()=>document.querySelector<HTMLElement>(".diagnosis-list tbody tr")!.click());
-  expect([...document.querySelectorAll(".case-details > section > h3")].map(header => header.textContent)).toEqual(["业务问题", "答案对比", "判分与检索路径", "优化方向"]);
+  expect([...document.querySelectorAll(".bad-case-drawer-layout > section > h3")].map(header => header.textContent)).toEqual(["问题", "Baseline 回答", "参考答案", "根因", "判分"]);
+  expect(document.querySelector(".baseline-case-scoring")?.textContent).toContain("保存的 Judge 依据");
   expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("技术详情");
   expect(document.querySelector(".bad-case-details > details")).toBeNull();expect(document.querySelector(".bad-case-details > .story-disclosure")).toBeNull();
   expect(JSON.stringify(input)).toBe(frozen);

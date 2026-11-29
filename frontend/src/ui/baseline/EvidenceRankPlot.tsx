@@ -1,4 +1,5 @@
 import { IconLabel } from "../icons";
+import { ChartPlot } from "../ChartPlot";
 import { type ClaimCoverage, rankBasis } from "./evidenceRanks";
 
 const ranks = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -27,18 +28,22 @@ export function EvidenceRankPlot({ rows, topK }: { rows: { id: string; claim?: C
             : noCandidate ? "没检索到"
             : typeof claim.final === "number" ? `已交给模型 · 第 ${claim.final} 位`
             : claim.reranked === "未进入" ? "Rerank 后未出现"
-            : typeof claim.reranked === "number" && cutoff && claim.reranked > cutoff && claim.final === "未进入" ? `第 ${claim.reranked} 位，超出 Top-K`
+            : typeof claim.reranked === "number" && typeof topK === "number" && topK > 0 && claim.reranked > topK && claim.final === "未进入" ? `第 ${claim.reranked} 位，超出 Top-K`
             : claim.final === "未进入" ? "未交给模型" : "交付待确认";
+          const label = [...new Set([id, claim?.claim, basis, note].filter(Boolean))].join(" · ");
+          const referenceRank = reranked ?? candidate;
           return <div className="evidence-rank-row" key={id}>
             <strong>{id}</strong>
-            <div className="rank-track" role="img" aria-label={`${id}，${basis}，${note}`} title={claim ? `${claim.claim} · ${basis}` : basis}>
-              {cutoff > 0 && <i className="rank-zone" style={{ width: `${cutoff / ranks.length * 100}%` }}/>}
-              {candidate !== null && reranked !== null && <i className="rank-line" style={{ left: `${x(Math.min(candidate, reranked))}%`, width: `${Math.abs(x(candidate) - x(reranked))}%` }}/>}
-              {candidate !== null && <i className={`rank-candidate rank-point${candidate === reranked ? " coincident" : ""}`} data-rank={candidate} style={{ left: `${x(candidate)}%` }}/>}
-              {reranked !== null && <i className={`rank-reranked rank-point${candidate === reranked ? " coincident" : ""}`} data-rank={reranked} style={{ left: `${x(reranked)}%` }}/>}
-              {noCandidate ? <span>候选池里没有这段证据</span>
-                : claim && [claim.candidates, claim.reranked].some(rank => typeof rank === "number" && !inRange(rank)) ? <span>{basis}</span> : null}
-            </div>
+            <ChartPlot className="evidence-rank-plot" points={[{x: referenceRank == null ? 50 : x(referenceRank), y: 50, text: label, hideReference: referenceRank == null}]}>
+              <div className="rank-track" role="img" aria-label={label}>
+                {cutoff > 0 && <i className="rank-zone" style={{ width: `${cutoff / ranks.length * 100}%` }}/>}
+                {candidate !== null && reranked !== null && <i className="rank-line" style={{ left: `${x(Math.min(candidate, reranked))}%`, width: `${Math.abs(x(candidate) - x(reranked))}%` }}/>}
+                {candidate !== null && <i className={`rank-candidate rank-point${candidate === reranked ? " coincident" : ""}`} data-rank={candidate} style={{ left: `${x(candidate)}%` }}/>}
+                {reranked !== null && <i className={`rank-reranked rank-point${candidate === reranked ? " coincident" : ""}`} data-rank={reranked} style={{ left: `${x(reranked)}%` }}/>}
+                {noCandidate ? <span>候选池里没有这段证据</span>
+                  : claim && [claim.candidates, claim.reranked].some(rank => typeof rank === "number" && !inRange(rank)) ? <span>{basis}</span> : null}
+              </div>
+            </ChartPlot>
             <span className="rank-note">{note}</span>
           </div>;
         })}
