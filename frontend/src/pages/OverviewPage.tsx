@@ -103,7 +103,6 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
   const primaryLabel = currentReleased ? "去问答验证" : readyToRelease ? "去发布" : next[0];
   const budget = experiment.id ? experiment.evaluation_budget : undefined;
   const remaining: string[] | undefined = finalResult?.continued_failure_question_ids;
-  const knowledgeConfig = knowledge?.index?.knowledge_config ?? knowledge?.target_config;
   const flow = [
     {label: "知识库", fact: Number.isFinite(knowledge?.documents) ? `${knowledge.documents} 份文档${knowledge?.identity ? "已索引" : ""}` : stages[0][1], tips: [knowledge?.identity ? "当前知识资产已建立" : "请先建立知识处理 Pipeline", stages[1][1]], page: "knowledge"},
     {label: "Golden Dataset", fact: stages[2][1], tips: [frozen ? "正式题卷已人工确认" : "完成审核后冻结正式题卷", completeGroups ? "正向、消融、负向分类完整" : "题目分类需核对"], page: "governance"},
@@ -113,19 +112,8 @@ export function OverviewPage({ data, navigate }: { data: any; navigate: (page: P
     {label: "问答验证", fact: currentReleased ? "可验证线上回答" : "可查看线上配置", tips: ["逐题比较 Baseline 与线上回答", "反馈可作为再次进化的线索"], page: "verification"},
   ].map(step => ({...step, onClick: () => navigate(step.page as Page)}));
 
-  return <PageShell className={`page overview-page ${tab !== "project" ? "architecture-view" : ""}`} page="overview" tabs={<div className="tabs" aria-label="概览内容"><button data-label="优化成果" className={tab === "project" ? "active" : ""} aria-pressed={tab === "project"} onClick={() => setTab("project")}>优化成果</button><button data-label="业务架构" className={tab === "business" ? "active" : ""} aria-pressed={tab === "business"} onClick={() => setTab("business")}>业务架构</button><button data-label="技术架构" className={tab === "technical" ? "active" : ""} aria-pressed={tab === "technical"} onClick={() => setTab("technical")}>技术架构</button></div>} resetKey={tab}>
-
-
-    {tab !== "project" ? <KnowledgeDiagrams kind={tab} counts={frozen ? summary : undefined} gateCount={baseResult?.gates?.total}
-      models={{
-        parser: [knowledgeConfig?.parser, knowledgeConfig?.parser_mode].filter(Boolean).join(" "),
-        embedding: knowledgeConfig?.embedding_model ?? knowledge?.index?.embedding_model,
-        dimension: knowledgeConfig?.dimension ?? knowledge?.index?.dimension,
-        rerank: knowledgeConfig?.rerank_model,
-        generation: production?.snapshot?.generation_model ?? run?.judge?.execution_snapshot?.generation_model,
-        judge: run?.judge?.model,
-        vectorIndex: knowledge?.index?.vector_index,
-      }} /> : <>
+  return <PageShell className="page overview-page" page="overview" tabs={<div className="tabs" aria-label="概览内容"><button data-label="优化成果" className={tab === "project" ? "active" : ""} aria-pressed={tab === "project"} onClick={() => setTab("project")}>优化成果</button><button data-label="业务架构" className={tab === "business" ? "active" : ""} aria-pressed={tab === "business"} onClick={() => setTab("business")}>业务架构</button><button data-label="技术架构" className={tab === "technical" ? "active" : ""} aria-pressed={tab === "technical"} onClick={() => setTab("technical")}>技术架构</button></div>} resetKey={tab}>
+    {tab !== "project" ? <KnowledgeDiagrams kind={tab} /> : <>
     <OverviewSummary correct={pair("correct")} total={baseResult?.total ?? expectedCount}
       destination={candidateName && (currentReleased ? `线上 ${candidateName}` : candidateName)}
       fixedCount={Array.isArray(finalResult?.all_fixed_question_ids) ? finalResult.all_fixed_question_ids.length : null}

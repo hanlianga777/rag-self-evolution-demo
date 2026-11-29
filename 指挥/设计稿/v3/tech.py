@@ -1,6 +1,6 @@
-import sys
-sys.path.insert(0, "/home/claude/diagrams")
-from kit import Svg, T, page
+from pathlib import Path
+
+from kit import Svg, T
 
 W, H = 1120, 1084
 X0, RIGHT = 136, 1096
@@ -79,9 +79,9 @@ for a, b in zip(stn, stn[1:]):
 # 04 评测层
 y4 = 528
 s.band(y4, 120, "04", "评测层", ["给每次回答", "打分并归因"])
-ev = [("规则计算", ["Recall@K·MRR·耗时", "引文是否在原文"]), ("LLM-as-Judge", ["正确·忠实·完整", "温度 0·3 次取中位"]),
+ev = [("规则计算", ["Recall@K·MRR·耗时", "引文是否在原文"]), ("LLM-as-Judge", ["温度 0·Baseline 三样本", "Sandbox 判定变化时复核"]),
       ("Hard Gate", ["11 项逐项过线", "质量·安全·速度"]), ("Bad Case 诊断", ["四层归因", "证据排名追踪"]),
-      ("Regression Check", ["50 题逐题对照", "新增错题为 0"])]
+      ("Regression Check", ["同卷逐题对照", "区分严重回退与新增错题"])]
 evx = row(5, 176, 20)
 en = [node(x, y4 + 28, 176, 64, t, l) for x, (t, l) in zip(evx, ev)]
 for a, b in zip(en, en[1:]):
@@ -90,7 +90,7 @@ for a, b in zip(en, en[1:]):
 # 05 知识处理层
 y5 = 696
 s.band(y5, 120, "05", "知识处理层", ["离线建库，回答", "时只读索引"])
-kp = [("PDF 原文", ["6 份 ABB 手册"]), ("版面解析", ["MinerU vlm"]), ("清洗去噪", ["页眉页脚·目录"]),
+kp = [("PDF 原文", ["6 个 ABB PDF"]), ("版面解析", ["MinerU vlm"]), ("清洗去噪", ["页眉页脚·目录"]),
       ("Parent-Child", ["1400 / 300 tok"]), ("Embedding", ["1024 维向量"]), ("建立索引", ["FAISS + BM25"]),
       ("主题聚类", ["K-means"])]
 kx = row(7, 120, 20)
@@ -129,6 +129,5 @@ s.label(560, 668, "回答时读取同一份索引", color=T["accent"])
 s.legend(1036, [("line", "调用关系"), ("dash", "读取同一份索引"), ("dot", "Agent 可调参数（13 项）"),
                 ("zone", "被优化的 RAG Pipeline")])
 
-open("/home/claude/diagrams/tech.svg", "w").write(s.render())
-open("/home/claude/diagrams/tech.html", "w").write(page(s.render(), "技术架构"))
+Path(__file__).with_suffix(".svg").write_text(s.render(), encoding="utf-8")
 print("\n".join(warn) or "widths ok")

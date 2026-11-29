@@ -98,7 +98,6 @@ button, a, summary { touch-action: manipulation; }
 .next-action p { color: var(--status); margin: 0; }
 .next-action .primary { flex: none; }
 .overview-page > .panel { margin: 0; }
-.architecture-view > .panel { display: flex; flex-direction: column; min-height: 0; }
 .architecture-image-area { align-items: center; display: flex; flex: 1; justify-content: center; min-height: 0; }
 .architecture-image-area img { display: block; max-height: 100%; max-width: 100%; object-fit: contain; }
 .visually-hidden { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
@@ -461,8 +460,6 @@ progress[aria-invalid="true"]::-moz-progress-bar { background:var(--card-bad-ink
   .page > .panel { min-height: 0; overflow: auto; }
   .tabs { min-height: 43px; }
   .overview-page { display: grid; gap: 14px; grid-template-rows: auto auto auto auto auto minmax(0, 1fr); }
-  .overview-page.architecture-view { grid-template-rows: auto auto minmax(0, 1fr); }
-  .architecture-view > .panel { overflow: hidden; }
   .knowledge-page { display: flex; flex-direction: column; gap: 14px; }
   .knowledge-page > .panel { flex: 1; }
   .knowledge-page > .panel, .governance-page > .panel, .evaluation-page > .panel { display: flex; flex-direction: column; }
@@ -1333,7 +1330,6 @@ button { border-radius:8px; }
 .evolution-page .price-pause-notice > button { margin-left:auto; }
 
 /* Static diagram-design SVG exports shared with docs/images. */
-.knowledge-diagrams { min-width:0; }
 .architecture-figure { margin:0; }
 .architecture-figure svg { display:block; width:100%; height:auto; }
 .architecture-challenges { display:grid; grid-template-columns:1.05fr 1fr 1.1fr; gap:12px; margin:0 0 12px; }

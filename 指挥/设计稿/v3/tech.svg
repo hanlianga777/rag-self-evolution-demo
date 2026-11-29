@@ -163,8 +163,8 @@
 <text x="148" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">引文是否在原文</text>
 <rect x="332" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
 <text x="344" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">LLM-as-Judge</text>
-<text x="344" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">正确·忠实·完整</text>
-<text x="344" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">温度 0·3 次取中位</text>
+<text x="344" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">温度 0·Baseline 三样本</text>
+<text x="344" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Sandbox 判定变化时复核</text>
 <rect x="528" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
 <text x="540" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Hard Gate</text>
 <text x="540" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">11 项逐项过线</text>
@@ -175,11 +175,11 @@
 <text x="736" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">证据排名追踪</text>
 <rect x="920" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
 <text x="932" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Regression Check</text>
-<text x="932" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">50 题逐题对照</text>
-<text x="932" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">新增错题为 0</text>
+<text x="932" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">同卷逐题对照</text>
+<text x="932" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">区分严重回退与新增错题</text>
 <rect x="136" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
 <text x="148" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">PDF 原文</text>
-<text x="148" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">6 份 ABB 手册</text>
+<text x="148" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">6 个 ABB PDF</text>
 <rect x="276" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
 <text x="288" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">版面解析</text>
 <text x="288" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">MinerU vlm</text>
