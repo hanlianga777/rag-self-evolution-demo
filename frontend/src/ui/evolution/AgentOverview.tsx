@@ -1,102 +1,164 @@
-import { QualificationVersions } from '../../components/AgentStrategySummary';
-import {storyText,recommendationOf,recommendationReason} from '../../components/EvolutionStory';
-import type {EvolutionModel} from './model';
-import { ChartPlot } from "../ChartPlot";
+import type { ReactNode } from "react";
+import { pipelineValue } from "../../display";
+import { QualificationVersions } from "../../components/AgentStrategySummary";
+import { storyText, recommendationOf, recommendationReason } from "../../components/EvolutionStory";
 import { CountUp } from "../CountUp";
-import { IconLabel } from "../icons";
+import { Icon, IconLabel, type IconName } from "../icons";
 import { Card, ResultIcon } from "../Primitives";
-import { AgentStats, evaluationBudgetText } from "../overview/OverviewSummary";
-import { shortId } from "./model";
-import { idsText, scoreText, shortName, type BadCaseDiagnosis, type Run, type WorkbenchData } from "./workbenchData";
+import { AgentStats } from "../overview/OverviewSummary";
+import { shortId, type EvolutionModel } from "./model";
+import { adoptedRepairChanges } from "./repairAttribution";
+import { dComposition, idsText, regressionCounts, scoreText, shortName, type BadCaseDiagnosis, type RouteStage, type Run, type WorkbenchData, type WorkbenchRound } from "./workbenchData";
 
-export function AgentOverview({ data, cases, chosenId, released, keepBaseline, status }: {
+export function AgentOverview({ data, cases, chosenId, released, keepBaseline, status, onRoute }: {
   data: WorkbenchData; cases: BadCaseDiagnosis[]; chosenId?: string; released: boolean; keepBaseline: boolean; status?: string;
+  onRoute: (stage: RouteStage) => void;
 }) {
-  const { baseline, runs, budget } = data;
+  const { baseline, runs } = data;
   const chosen = runs.find(run => run.id === chosenId && run.complete);
   const tested = runs.filter(run => run.complete);
   const rounds = new Set(tested.filter(run => run.letter !== "D").map(run => run.round)).size;
-  const assessed = tested.filter(run => run.qualified != null);
+  const counts = chosen && regressionCounts(baseline, chosen);
+  const badCount = counts && counts[1] + counts[3];
   const score = chosen ? scoreText(chosen) : scoreText(baseline);
-  const conclusion = chosen ? `推荐 ${chosen.name}${released ? "，已发布到线上" : ""}`
-    : keepBaseline ? "最终方案：保持 Baseline" : status;
+  const outcome = chosen ? (released ? `${shortName(chosen)} 已上线` : `推荐 ${shortName(chosen)}`) : undefined;
+  const conclusion = counts && badCount
+    ? `Agent 修好了 ${badCount} 道 Bad Case 中的 ${counts[1]} 道，新增错题 ${counts[2]}，${outcome}。`
+    : outcome || (keepBaseline ? "最终方案：保持 Baseline" : status);
+  const byQuestion = new Map(cases.filter(row => row.run_id === baseline.id && row.question_id).map(row => [row.question_id, row]));
+  const ids = [...byQuestion.keys()].sort((a, b) => shortId(a).localeCompare(shortId(b), "en", { numeric: true }));
+  const hasBaselineCases = baseline.complete && ids.length > 0 && baseline.total != null && baseline.score === baseline.total - ids.length;
 
-  return <div className="agent-workbench">
-    {(conclusion || score || tested.length > 0 || budget) && <Card variant="focus" className="wb-summary" aria-label="实验结论">
+  return <div className="agent-workbench wb-overview">
+    {(conclusion || score || tested.length > 0) && <Card variant="focus" className="wb-summary" aria-label="实验结论">
+      {conclusion && <p>{conclusion}</p>}
       <dl>
-        {conclusion && <div><dt><IconLabel name="recommend">实验结论</IconLabel></dt><dd>{conclusion}</dd></div>}
-        {score && <div><dt><IconLabel name="correct">答对题数</IconLabel></dt><dd>{chosen && baseline.score != null && <small>{baseline.score} → </small>}{score}</dd></div>}
+        {counts && badCount != null && <div><dt><IconLabel name="fixed">修好</IconLabel></dt><dd><CountUp value={counts[1]} />/{badCount}</dd></div>}
+        {counts && <div><dt><IconLabel name="bad">新增错题</IconLabel></dt><dd><CountUp value={counts[2]} /></dd></div>}
+        {score && <div><dt><IconLabel name="correct">答对</IconLabel></dt><dd>{chosen && baseline.score != null && `${baseline.score} → `}<CountUp value={(chosen ?? baseline).score!} />/{(chosen ?? baseline).total}</dd></div>}
         {tested.length > 0 && <div><dt><IconLabel name="candidate">实测方案</IconLabel></dt><dd>{rounds > 0 && `${rounds} 轮 · `}<CountUp value={tested.length} /> 个</dd></div>}
-        {assessed.length > 0 && <div><dt><IconLabel name="correct">合格方案</IconLabel></dt><dd><CountUp value={assessed.filter(run => run.qualified).length} /> 个</dd></div>}
-        {budget && <div><dt><IconLabel name="budget">评测预算</IconLabel></dt><dd>{evaluationBudgetText(budget)}</dd></div>}
       </dl>
     </Card>}
-    <div className="wb-overview-grid">
-      <Scatter baseline={baseline} runs={tested} />
-      <RepairMatrix data={data} cases={cases} />
-    </div>
+    {hasBaselineCases && chosen?.passed && <RepairGroups data={data} chosen={chosen} ids={ids} byQuestion={byQuestion} />}
+    <OverviewRoute data={data} published={released ? chosen : undefined} onRoute={onRoute} />
+    {hasBaselineCases && <RepairMatrix data={data} ids={ids} byQuestion={byQuestion} />}
   </div>;
 }
 
-function Scatter({ baseline, runs }: { baseline: Run; runs: Run[] }) {
-  const points = [baseline, ...runs].filter(run => run.complete && run.score != null && run.p50 != null && (run === baseline || run.qualified != null));
-  if (!points.includes(baseline) || points.length < 2) return null;
-  const maxTime = Math.max(...points.map(run => run.p50!));
-  const timeStep = Math.max(1, Math.ceil(maxTime / 4));
-  const xMax = timeStep * 4;
-  const scores = points.map(run => run.score!);
-  const scoreStep = Math.max(1, Math.ceil((Math.max(...scores) - Math.min(...scores)) / 4));
-  const yMin = Math.max(0, Math.floor((Math.min(...scores) - 1) / scoreStep) * scoreStep);
-  const yMax = Math.ceil((Math.max(...scores) + 1) / scoreStep) * scoreStep;
-  const y = (value: number) => 100 * (yMax - value) / (yMax - yMin);
-  const yTicks = Array.from({ length: 1 + (yMax - yMin) / scoreStep }, (_, index) => yMin + index * scoreStep);
-  const title = "答对题数与回答耗时";
-  const chartPoints = points.map(run => ({ run, x: 100 * run.p50! / xMax, y: y(run.score!),
-    text: `${shortName(run)} · ${run.score} 题 · P50 ${run.p50!.toFixed(1)} 秒${run === baseline ? "" : run.qualified ? " · 合格" : " · 不合格"}` }));
-
-  return <Card className="wb-scatter" aria-label={title}>
-    <header><h2><IconLabel name="overview">{title}</IconLabel></h2><div className="wb-scatter-legend"><span><i className="is-qualified" />合格</span><span><i />不合格</span></div></header>
-    <figure aria-label={title}>
-      <ChartPlot className="wb-plot" points={chartPoints}>
-        {yTicks.map(tick => <div key={tick} className="wb-scatter-gridline" style={{ top: `${y(tick)}%` }}><span>{tick}</span></div>)}
-        {chartPoints.map(({ run, x, y, text }) => <div key={run.id} role="img" aria-label={text} tabIndex={0} title={text}
-          className={`wb-point${run === baseline ? " baseline" : ""}${run.qualified ? " is-qualified" : ""}${run.letter === "D" ? " is-d" : ""}`}
-          style={{ left: `${x}%`, top: `${y}%` }}><i /><span className={x > 69 ? "left" : ""}>{shortName(run)}</span></div>)}
-        {Array.from({ length: 5 }, (_, index) => <span className="wb-time-tick" key={index} style={{ left: `${index * 25}%` }}>{index * timeStep}</span>)}
-      </ChartPlot>
-      <figcaption>横轴为回答耗时 P50（秒），纵轴为答对题数。</figcaption>
-    </figure>
-  </Card>;
+function RepairGroups({ data, chosen, ids, byQuestion }: { data: WorkbenchData; chosen: Run; ids: string[]; byQuestion: Map<string, BadCaseDiagnosis> }) {
+  const repairs = adoptedRepairChanges(data.ledger, data.baseline.id, data.baseline.config, chosen.id);
+  const fixed = new Set(chosen.passed);
+  const remaining = ids.filter(id => !fixed.has(id));
+  const groups: { code: string; title: string; icon: IconName }[] = [
+    { code: "ranking", title: "排名靠后、没交给模型", icon: "rerank" },
+    { code: "recall", title: "没检索到", icon: "search" },
+  ];
+  const otherCodes = new Set(ids.map(id => byQuestion.get(id)?.result?.bad_case_fault?.code).filter(code => code !== "ranking" && code !== "recall"));
+  return <section className="wb-overview-section" aria-labelledby="wb-repairs-title">
+    <h2 id="wb-repairs-title"><IconLabel name="fixed">Agent 解决了哪些问题</IconLabel></h2>
+    <div className="wb-repair-groups">
+      {[...groups, ...(otherCodes.size ? [{ code: "other", title: "其他问题", icon: "bad" as const }] : [])].map(({ code, title, icon }) => {
+        const questions = ids.filter(id => {
+          const fault = byQuestion.get(id)?.result?.bad_case_fault?.code;
+          return code === "other" ? otherCodes.has(fault) : fault === code;
+        });
+        if (!questions.length) return null;
+        const changes = new Map<string, string[]>();
+        for (const id of questions) {
+          const change = fixed.has(id) && repairs.get(id);
+          if (change) changes.set(change, [...(changes.get(change) ?? []), id]);
+        }
+        return <Card key={code} className="wb-repair-card" aria-label={title}>
+          <h3><IconLabel name={icon}>{title} · {questions.length} 道</IconLabel></h3>
+          <p className="wb-repair-count"><strong>{questions.filter(id => fixed.has(id)).length}</strong> 道修好</p>
+          <div className="wb-repair-tags">{questions.map(id => <span className="ui-tag" key={id}>
+            <Icon name={fixed.has(id) ? "correct" : "incorrect"} label={fixed.has(id) ? "已修好" : "仍未修好"} className={fixed.has(id) ? "wb-correct" : ""} />{shortId(id)}
+          </span>)}</div>
+          {changes.size > 0 && <dl className="wb-repair-changes"><dt>靠什么修好</dt>{[...changes].map(([change, ids]) =>
+            <dd key={change}><b>{idsText(ids)}</b><span>{change}</span></dd>
+          )}</dl>}
+        </Card>;
+      })}
+      {remaining.length > 0 && <Card variant="secondary" className="wb-repair-card wb-open-cases" aria-label="仍未修好">
+        <h3><IconLabel name="bad">仍未修好 · {remaining.length} 道</IconLabel></h3>
+        <ul>{remaining.map(id => {
+          const note = remainingAnalysis(data.rounds, id);
+          return <li key={id}><strong>{shortId(id)}</strong><span>{note || "复盘未记录"}</span></li>;
+        })}</ul>
+      </Card>}
+    </div>
+  </section>;
 }
 
-function RepairMatrix({ data, cases }: { data: WorkbenchData; cases: BadCaseDiagnosis[] }) {
+function remainingAnalysis(rounds: WorkbenchRound[], id: string) {
+  const questionNumber = shortId(id).match(/^Q(\d+)$/)?.[1];
+  if (!questionNumber) return;
+  const reviews = [...rounds].reverse().map(round => round.analysis);
+  const reason = reviews.find(review => review?.boundaries?.[id]?.reason)?.boundaries?.[id]?.reason;
+  const savedNote = reviews.flatMap(review => review?.actions ?? [])
+    .filter(action => action.action === "engineering" && typeof action.reason === "string")
+    .flatMap(action => action.reason!.split(/(?:CSV-|Q)(?=\d{1,3}(?:[：:]|\s|的))/))
+    .find(part => new RegExp(`^${questionNumber}(?:[：:]|\\s|的).+建议`).test(part));
+  const direction = savedNote?.split("建议").at(-1)?.split(/[。；]/)[0]?.split("，或").at(-1)?.replace(/，属.+$/, "").trim();
+  const problem = reason?.replace(/（DOC-[^）]+）/g, "").replace(/在候选第 \d+ 位，重排第/g, "排在重排第").replace(/在候选第 \d+ 位，重排记录里无此证据，/g, "在重排结果中缺失，").replace(/未进入 Final/g, "未交给模型").replace(/候选池和 Final 均缺少/g, "候选池没有找到");
+  return [problem, direction && `建议${direction}。`].filter(Boolean).join("");
+}
+
+function OverviewRoute({ data, published, onRoute }: { data: WorkbenchData; published?: Run; onRoute: (stage: RouteStage) => void }) {
+  const { baseline, rounds, d, dParent, tuningKey } = data;
+  const completeRounds = rounds.filter(round => round.candidates.some(run => run.complete));
+  const composition = dComposition(data);
+  const merged = composition?.merged.map(item => item.replace(" 实测过的 ", " 的 ")) ?? [];
+  const prompt = tuningKey === "prompt_strategy" && pipelineValue(d?.changes?.prompt_strategy, tuningKey);
+  const tuning = prompt ? `Prompt ${prompt}` : composition?.tuning;
+  const sources = [dParent && shortName(dParent), ...merged, tuning].filter(Boolean);
+  if (!completeRounds.length && !d?.complete) return null;
+  const node = (label: string, icon: IconName, detail?: ReactNode, score?: string, target?: RouteStage) => {
+    const content = <><strong><IconLabel name={icon}>{label}</IconLabel></strong>{score && <b>{score}</b>}{detail && <span className="wb-route-note">{detail}</span>}</>;
+    return target == null ? <div className="ui-card wb-route-node wb-route-start">{content}</div>
+      : <button type="button" className="ui-card wb-route-node" onClick={() => onRoute(target)}>{content}</button>;
+  };
+  return <section className="wb-overview-section" aria-labelledby="wb-route-title">
+    <h2 id="wb-route-title"><IconLabel name="rounds">怎么找到这个方案</IconLabel></h2>
+    <ol className="wb-route-nodes">
+      {scoreText(baseline) && <li>{node("Baseline", "baseline", undefined, scoreText(baseline))}</li>}
+      {completeRounds.map(round => {
+        const tested = round.candidates.filter(run => run.complete);
+        const qualified = tested.filter(run => run.qualified);
+        const winner = round.winner;
+        const retained = winner && winner.round < round.round;
+        return <li key={round.round}>{node(`Round ${round.round}`, "rounds", <>
+          <span>{tested.length} 个方案{tested.every(run => run.qualified != null) && ` · ${qualified.length} 个合格`}</span>
+          {winner && <span>{retained && qualified.length === 1 && `${shortName(qualified[0])} 合格 · `}{retained ? "沿用" : "采用"} {shortName(winner)}</span>}
+        </>, winner && scoreText(winner), round.round)}</li>;
+      })}
+      {d?.complete && <li>{node("Candidate D", "candidate", sources.length > 0 && <span className="wb-route-composition">{sources.map((source, index) =>
+        <span key={source}>{index > 0 && "+ "}{source}{index < sources.length - 1 ? " " : ""}</span>)}</span>, scoreText(d), "D")}</li>}
+      {published && <li>{node("已发布", "release", undefined, undefined, published.letter === "D" ? "D" : published.round)}</li>}
+    </ol>
+  </section>;
+}
+
+function RepairMatrix({ data, ids, byQuestion }: { data: WorkbenchData; ids: string[]; byQuestion: Map<string, BadCaseDiagnosis> }) {
   const { baseline, rounds, d } = data;
-  const byQuestion = new Map(cases.filter(row => row.run_id === baseline.id && row.question_id).map(row => [row.question_id, row]));
-  const ids = [...byQuestion.keys()].sort((a, b) => shortId(a).localeCompare(shortId(b), "en", { numeric: true }));
-  const columns = [
+  const columns: { label: string; run: Run; detail?: string }[] = [
     { label: "Baseline", run: baseline },
-    ...rounds.filter(round => round.winner).map(({ round, winner }) => ({ label: `Round ${round} · ${winner === baseline ? baseline.name : winner!.letter}`, run: winner! })),
-    ...(d?.complete && d.passed ? [{ label: "D", run: d }] : []),
+    ...rounds.flatMap(({ round, winner }) => winner?.complete && (winner === baseline || Array.isArray(winner.passed))
+      ? [{ label: `Round ${round}`, run: winner, detail: `${winner.round < round ? "沿用 " : ""}${shortName(winner)}` }] : []),
+    ...(d?.complete && Array.isArray(d.passed) ? [{ label: "Candidate D", run: d }] : []),
   ];
-  if (!baseline.complete || !ids.length || baseline.total == null || baseline.score !== baseline.total - ids.length
-    || columns.length < 2 || columns.some(({ run }) => run !== baseline && !Array.isArray(run.passed))) return null;
-  const awarded = columns.map(({ run }) => new Set(ids.filter(id => run.passed?.includes(id))));
-  const remaining = ids.filter(id => !awarded.at(-1)!.has(id));
-  const gains = awarded.slice(1).flatMap((now, index) => {
-    const gained = [...now].filter(id => !awarded[index].has(id)).length;
-    return gained ? [`${columns[index + 1].label.split(" · ")[0]} 修好 ${gained} 道`] : [];
-  });
+  if (columns.length < 2) return null;
+  const awarded = columns.map(({ run }) => new Set(run.passed));
   const heading = `${ids.length} 道 Bad Case 的修复进度`;
   return <Card className="wb-matrix" aria-label={heading}>
     <h2><IconLabel name="fixed">{heading}</IconLabel></h2>
     <table>
-      <thead><tr><th scope="col">题号</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <thead><tr><th scope="col">题号</th>{columns.map(({ label, detail }) => <th key={label} scope="col"><span>{label}</span>{detail && <small>{detail}</small>}</th>)}</tr></thead>
       <tbody>{ids.map(id => <tr key={id}>
         <th scope="row" title={byQuestion.get(id)?.result?.question}>{shortId(id)}</th>
-        {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><span role="img" aria-label={set.has(id) ? "答对" : "答错"} className={set.has(id) ? "wb-correct" : "wb-wrong"}>{<ResultIcon result={set.has(id) ? "correct" : "incorrect"} decorative />}</span></td>)}
+        {awarded.map((set, index) => <td key={columns[index].label} className={set.has(id) ? "is-correct" : "is-wrong"}><ResultIcon result={set.has(id) ? "correct" : "incorrect"} /></td>)}
       </tr>)}</tbody>
     </table>
-    <p>{[...gains, remaining.length ? `${idsText(remaining)} 仍未修好` : "Baseline 错题已全部修好"].join("，")}。</p>
   </Card>;
 }
 

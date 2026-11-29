@@ -3,38 +3,9 @@ import { ClampText } from "../ClampText";
 import { ChartPlot } from "../ChartPlot";
 import { Icon, IconLabel } from "../icons";
 import { Card, TagRow } from "../Primitives";
-import { configChanges } from "../../components/comparisonData";
+import type { LedgerEntry } from "../evolution/repairAttribution";
 
-export type LedgerEntry = {
-  id: string;
-  round: number;
-  parent_id?: string;
-  passed: string[];
-  config?: Record<string, unknown>;
-  changes?: Record<string, unknown>;
-  labels?: { qualified?: boolean; promoted?: boolean; vs_parent?: { fixed?: string[]; broken?: string[] }; vs_baseline?: { fixed?: string[]; broken?: string[] }; vs_winner?: { fixed?: string[]; broken?: string[] } };
-};
 export type FixedItem = { id: string; question?: string; change?: string; questionLoading?: boolean };
-
-export function firstRepairChanges(ledger: LedgerEntry[], baselineId?: string, baselineConfig?: Record<string, unknown>) {
-  const repairs = new Map<string, string | undefined>();
-  const configs = new Map(ledger.map(row => [row.id, row.config]));
-  for (const row of ledger) {
-    const fixed = row.labels?.vs_parent?.fixed ?? row.labels?.vs_baseline?.fixed;
-    if (!Array.isArray(fixed)) continue;
-    const parent = !row.parent_id || row.parent_id === baselineId ? baselineConfig : configs.get(row.parent_id);
-    const changes = configChanges(parent, { ...parent, ...row.changes })
-      .sort((left, right) => Number(right.key === "query_rewrite") - Number(left.key === "query_rewrite"));
-    const tag = changes.map(({ key, label, before, after }) => {
-      const value = row.changes?.[key];
-      return value === true || (key === "multi_query" && typeof value === "number" && value > 1) ? label : `${label} ${before}→${after}`;
-    }).join(" + ");
-    for (const id of fixed) {
-      if (!repairs.has(id)) repairs.set(id, tag || undefined);
-    }
-  }
-  return repairs;
-}
 
 const candidateLetter = (row: LedgerEntry) => row.id.split("-").at(-1) || row.id;
 

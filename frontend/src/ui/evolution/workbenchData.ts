@@ -1,6 +1,7 @@
 import { pipelineValue } from "../../display";
 import { parameterNames } from "../../presentation/terms";
-import { roundAdoptions, type LedgerEntry } from "../overview/OverviewStory";
+import { roundAdoptions } from "../overview/OverviewStory";
+import type { LedgerEntry } from "./repairAttribution";
 import { shortId, type EvolutionModel } from "./model";
 
 export type GateResult = { metric: string; passed?: boolean; actual?: number; threshold?: number; operator?: string };
@@ -33,6 +34,8 @@ export type Run = {
   status: string;
 };
 export type DTrigger = { reason?: string; qualified_ids?: string[] };
+export type RouteStage = number | "D";
+type RoundAnalysis = { boundaries?: Record<string, { reason?: string }>; actions?: { action: string; reason?: string }[] };
 export type WorkbenchRound = {
   round: number;
   candidates: Run[];
@@ -42,6 +45,7 @@ export type WorkbenchRound = {
   next?: string;
   remaining?: string[];
   trigger?: DTrigger;
+  analysis?: RoundAnalysis;
 };
 
 export const scoreText = (run: Run) => run.score == null || run.total == null ? undefined : `${run.score}/${run.total}`;
@@ -106,7 +110,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
       winner: byId.get(winnerId) ?? (review && !winnerId ? baseline : undefined),
       reviewed: Boolean(review || winnerId),
       next: review?.next, remaining: review?.remaining_tools && typeof review.remaining_tools === "object" ? Object.keys(review.remaining_tools) : undefined,
-      trigger: review?.d_trigger,
+      trigger: review?.d_trigger, analysis: review,
     };
   });
   const d = model.d ? byId.get(model.d.id) : undefined;
@@ -120,7 +124,7 @@ export function workbenchData(experiment: any, evaluation: any, model: Evolution
   const dAdopted = d && (strategy?.final?.winner_id === d.id || entries.get(d.id)?.labels?.promoted === true);
   return { baseline, runs, rounds, byId, d, dAdopted, dParent, dSources, tuningKey: typeof tuningKey === "string" ? tuningKey : undefined,
     trigger: (reasoning?.d_trigger ?? rounds.find(round => round.round === d?.round)?.trigger) as DTrigger | undefined,
-    budget: model.budget };
+    budget: model.budget, ledger };
 }
 
 export type WorkbenchData = ReturnType<typeof workbenchData>;

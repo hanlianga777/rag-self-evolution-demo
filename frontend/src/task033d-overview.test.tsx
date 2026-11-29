@@ -10,7 +10,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => { invalidateReads(); sessionStorage.clear(); history.replaceState(null, '', '/'); });
 afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ''; vi.unstubAllGlobals(); });
 
-it('plots saved rounds and adopted candidates and shows the earliest observed repair per question', async () => {
+it('plots saved rounds and adopted candidates and shows repairs on the adopted path', async () => {
   const config = { top_k: 4, multi_query: false, query_rewrite: false };
   const rewrite = { multi_query: 2, query_rewrite: true };
   const entry = (round: number, name: string, passed: string[], qualified: boolean, promoted: boolean, changes: object, fixed: string[], parent_id = 'base') => ({
@@ -55,7 +55,7 @@ it('plots saved rounds and adopted candidates and shows the earliest observed re
   expect(points[2].style.left).not.toBe(points[3].style.left);
   const rows = [...document.querySelectorAll('.ui-ovs-fixed li')];
   expect(rows.map(row => [...row.querySelectorAll('.ui-tag')].map(n => n.textContent)))
-    .toEqual([['Top-K 4→6'], ['Query Rewrite + Multi-Query'], ['Top-K 4→6']]);
+    .toEqual([['Query Rewrite + Multi-Query'], ['Query Rewrite + Multi-Query'], ['Top-K 4→6']]);
   expect(rows[0].textContent).toContain('保存的Q01完整题目');
   expect(document.querySelector('[aria-label="修好的题目"] header')?.textContent).toContain('Q05');
   expect(document.querySelector('.ui-ov-side')?.textContent).toMatch(/评测预算已用 4 次/);

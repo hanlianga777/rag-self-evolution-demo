@@ -4,7 +4,7 @@ import { detailJson } from "../../preload";
 import { Icon, IconLabel, type IconName } from "../icons";
 import { Card, FillTagRow, TagRow } from "../Primitives";
 import { shortId } from "./model";
-import { changeTags, dComposition, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type DTrigger, type Run, type WorkbenchData } from "./workbenchData";
+import { changeTags, dComposition, deltaComplete, idsText, scoreText, shortName, type BadCaseDiagnosis, type DTrigger, type RouteStage, type Run, type WorkbenchData } from "./workbenchData";
 
 type Judgment = { icon: IconName; title: string; text: string };
 type SchemeCard = { run: Run; title?: string; role?: string; tags: string[]; details?: boolean; targets?: string[] };
@@ -35,12 +35,12 @@ function candidateJudgment(run: Run, delta: Run["comparison"], parent?: Run): Ju
   };
 }
 
-export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAdvanced }: {
+export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAdvanced, initialSelection }: {
   data: WorkbenchData; cases: BadCaseDiagnosis[]; releasedId?: string; onOpen: (id: string) => void;
-  gateName: (metric: string) => string; onAdvanced?: (round: number) => void;
+  gateName: (metric: string) => string; onAdvanced?: (round: number) => void; initialSelection?: RouteStage;
 }) {
   const { baseline, rounds, d, dAdopted, dParent, dSources, tuningKey, trigger, byId } = data;
-  const [selection, setSelection] = useState<number | "D">();
+  const [selection, setSelection] = useState(initialSelection);
   const round = rounds.find(item => item.round === selection) ?? rounds[0];
   const isD = selection === "D" || (!round && Boolean(d));
   const outcome = isD ? d : round?.winner;
@@ -132,7 +132,7 @@ export function WorkbenchRoute({ data, cases, releasedId, onOpen, gateName, onAd
     : `${roundLabel} ${retained ? "沿用" : "采用"} ${shortName(outcome)}，答对 ${score}${broken != null ? `，弄坏 ${broken} 题` : ""}。`
     : undefined;
 
-  const select = (value: number | "D", control: HTMLElement) => {
+  const select = (value: RouteStage, control: HTMLElement) => {
     setSelection(value);
     const scroll = control.closest<HTMLElement>(".page-content");
     if (scroll) scroll.scrollTop = 0;

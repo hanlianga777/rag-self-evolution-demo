@@ -16,7 +16,7 @@ import { EvolutionTimeline } from "../ui/evolution/EvolutionTimeline";
 import { WorkbenchRoute } from "../ui/evolution/WorkbenchRoute";
 import { WorkbenchCandidate } from "../ui/evolution/WorkbenchCandidate";
 import { WorkbenchReview } from "../ui/evolution/WorkbenchReview";
-import { workbenchData } from "../ui/evolution/workbenchData";
+import { workbenchData, type RouteStage } from "../ui/evolution/workbenchData";
 import { QuestionBadge, QuestionList, LoadingSkeleton, StatusBadge, ConclusionCard, Section, TableVerdict, Status, TruncatedText } from "../ui/Primitives";
 import { buildEvolutionModel } from "../ui/evolution/model";
 import { usePageTab } from "../usePageTab";
@@ -52,6 +52,8 @@ function EvolutionWorkspace({ data }: { data: any }) {
   const [savedStage, setStage] = usePageTab("evolution", ["overview", "route", "candidate-comparison", "comparison", "review", "candidates", "sandbox", "regression", "recommendation"] as const, "overview");
   const stage = ["candidates","sandbox","comparison"].includes(savedStage) ? "route" : ["candidate-comparison","regression","recommendation"].includes(savedStage) ? "review" : savedStage;
   useEffect(() => { if (savedStage !== stage) setStage(stage); }, [savedStage, stage]);
+  const [overviewRoute, setOverviewRoute] = useState<RouteStage>();
+  const openRoute = (target?: RouteStage) => { setOverviewRoute(target); setStage("route"); };
   const openDiagnosis = () => { location.hash = "evaluation?tab=cases"; };
   useEffect(() => {
     const redirect = () => { const params = new URLSearchParams(location.hash.split("?")[1]); if (location.hash.startsWith("#evolution?") && ["bad", "diagnosis"].includes(params.get("tab") || params.get("stage") || "")) openDiagnosis(); };
@@ -317,7 +319,7 @@ function EvolutionWorkspace({ data }: { data: any }) {
 
 
     </Section>;
-  return <PageShell className="page evolution-page" page="evolution" actions={hasRunning && <button className="secondary" onClick={() => setStage("route")}>查看 Sandbox 进度</button>} tabs={<div className="tabs"><button data-label="概览" aria-pressed={stage === "overview"} className={stage === "overview" ? "active" : ""} onClick={() => setStage("overview")}>概览</button><button data-label="进化路线" aria-pressed={stage === "route"} className={stage === "route" ? "active" : ""} onClick={() => setStage("route")}>进化路线</button><button data-label="回归与推荐" aria-pressed={stage === "review"} className={stage === "review" ? "active" : ""} onClick={() => setStage("review")}>回归与推荐</button></div>} resetKey={stage}>
+  return <PageShell className="page evolution-page" page="evolution" actions={hasRunning && <button className="secondary" onClick={() => openRoute()}>查看 Sandbox 进度</button>} tabs={<div className="tabs"><button data-label="概览" aria-pressed={stage === "overview"} className={stage === "overview" ? "active" : ""} onClick={() => setStage("overview")}>概览</button><button data-label="进化路线" aria-pressed={stage === "route"} className={stage === "route" ? "active" : ""} onClick={() => openRoute()}>进化路线</button><button data-label="回归与推荐" aria-pressed={stage === "review"} className={stage === "review" ? "active" : ""} onClick={() => setStage("review")}>回归与推荐</button></div>} resetKey={stage}>
     {!experiment?.id && <p className="workbench-status" role="status">尚未开始</p>}
     <ConfirmDialog open={!!confirmationAction} onOpenChange={open => !open && setConfirmationAction(null)} title={confirmationAction?.title || "确认操作"} onConfirm={() => { const next = confirmationAction; setConfirmationAction(null); next?.execute(); }}><div className="muted-prose"><TruncatedText lines={3}>{confirmationAction?.description}</TruncatedText></div></ConfirmDialog>
     <PricePauseNotice pause={pricePause} experimentId={experiment?.id} onChanged={refresh} />
@@ -340,8 +342,8 @@ function EvolutionWorkspace({ data }: { data: any }) {
     <p className="agent-identity sr-only">{evaluation.id ? `当前 Baseline：${baselineName(evaluation)}` : "当前有效 Baseline 尚未就绪。"}</p>
 
     {stage === "overview" && workbench && <AgentOverview data={workbench} cases={badCases} chosenId={chosenView?.id}
-      released={productionReleased} keepBaseline={keepBaseline} status={experiment ? agentStatus : undefined} />}
-    {stage === "route" && workbench && <WorkbenchRoute key={experiment?.id} data={workbench} cases={badCases}
+      released={productionReleased} keepBaseline={keepBaseline} status={experiment ? agentStatus : undefined} onRoute={openRoute} />}
+    {stage === "route" && workbench && <WorkbenchRoute key={experiment?.id} data={workbench} cases={badCases} initialSelection={overviewRoute}
       releasedId={production?.provenance === "published" ? production.snapshot?.candidate_id : undefined}
       onOpen={id => setSelectedCandidate(candidates.find(candidate => candidate.id === id))}
       gateName={metric => gateNames[metric] ?? metric}
