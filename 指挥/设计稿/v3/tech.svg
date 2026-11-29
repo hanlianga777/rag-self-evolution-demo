@@ -1,0 +1,237 @@
+<svg viewBox="0 0 1120 1084" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tech-title tech-desc" style="width:100%;height:auto;display:block"><title id="tech-title">RAG 自进化技术架构</title><desc id="tech-desc">六层技术架构：交互层、服务层、被优化的 RAG Pipeline（标出 13 个 Agent 可调参数）、评测层、离线知识处理层、模型与存储。</desc><defs><marker id="tech-arr-m" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#AEAEB2"/></marker><marker id="tech-arr-a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0071E3"/></marker></defs><rect width="100%" height="100%" fill="#FFFFFF"/>
+<rect x="8" y="0" width="1104" height="96" rx="12" fill="#F5F5F7"/>
+<line x1="124" y1="16" x2="124" y2="80" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="28" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#6E6E73" text-anchor="start">01</text>
+<text x="24" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">交互层</text>
+<text x="24" y="76" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">React + Vite</text>
+<rect x="8" y="140" width="1104" height="120" rx="12" fill="#F5F5F7"/>
+<line x1="124" y1="156" x2="124" y2="244" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="168" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#6E6E73" text-anchor="start">02</text>
+<text x="24" y="192" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">服务层</text>
+<text x="24" y="216" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">FastAPI 后端</text>
+<rect x="8" y="308" width="1104" height="172" rx="12" fill="#F2F7FE"/>
+<line x1="124" y1="324" x2="124" y2="464" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="336" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#0071E3" text-anchor="start">03</text>
+<text x="24" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">RAG Pipeline</text>
+<text x="24" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">被优化的对象</text>
+<text x="24" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">五段流水线</text>
+<rect x="8" y="528" width="1104" height="120" rx="12" fill="#F5F5F7"/>
+<line x1="124" y1="544" x2="124" y2="632" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="556" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#6E6E73" text-anchor="start">04</text>
+<text x="24" y="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">评测层</text>
+<text x="24" y="604" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">给每次回答</text>
+<text x="24" y="622" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">打分并归因</text>
+<rect x="8" y="696" width="1104" height="120" rx="12" fill="#F5F5F7"/>
+<line x1="124" y1="712" x2="124" y2="800" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="724" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#6E6E73" text-anchor="start">05</text>
+<text x="24" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">知识处理层</text>
+<text x="24" y="772" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">离线建库，回答</text>
+<text x="24" y="790" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">时只读索引</text>
+<rect x="8" y="856" width="1104" height="160" rx="12" fill="#F5F5F7"/>
+<line x1="124" y1="872" x2="124" y2="1000" stroke="#E5E5EA" stroke-width="1"/>
+<text x="24" y="884" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" fill="#6E6E73" text-anchor="start">06</text>
+<text x="24" y="908" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1D1D1F" text-anchor="start">模型与存储</text>
+<text x="24" y="932" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">按用途分组，</text>
+<text x="24" y="950" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">全部固定不调</text>
+<rect x="136" y="876" width="228" height="128" rx="8" fill="none" stroke="#D2D2D7" stroke-dasharray="4,3"/>
+<text x="148" y="896" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#6E6E73" text-anchor="start">解析与向量</text>
+<rect x="380" y="876" width="228" height="128" rx="8" fill="none" stroke="#D2D2D7" stroke-dasharray="4,3"/>
+<text x="392" y="896" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#6E6E73" text-anchor="start">检索与排序</text>
+<rect x="624" y="876" width="228" height="128" rx="8" fill="none" stroke="#D2D2D7" stroke-dasharray="4,3"/>
+<text x="636" y="896" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#6E6E73" text-anchor="start">生成与判分</text>
+<rect x="868" y="876" width="228" height="128" rx="8" fill="none" stroke="#D2D2D7" stroke-dasharray="4,3"/>
+<text x="880" y="896" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#6E6E73" text-anchor="start">记录与原文</text>
+<path d="M312 396.0 L332 396.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M508 396.0 L528 396.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M704 396.0 L724 396.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M900 396.0 L920 396.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M312 588.0 L332 588.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M508 588.0 L528 588.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M704 588.0 L724 588.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M900 588.0 L920 588.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M256 756.0 L276 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M396 756.0 L416 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M536 756.0 L556 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M676 756.0 L696 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M816 756.0 L836 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M956 756.0 L976 756.0" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M574 60 L574 168" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M696.0 232 L696.0 276 Q696.0 284 688.0 284 L232.0 284 Q224.0 284 224.0 292 L224.0 336" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M1008.0 456 L1008.0 504 Q1008.0 512 1000.0 512 L232.0 512 Q224.0 512 224.0 520 L224.0 556" fill="none" stroke="#AEAEB2" stroke-width="1.2" marker-end="url(#tech-arr-m)"/>
+<path d="M896.0 728 L896.0 688 Q896.0 680 888.0 680 L136 680 Q128 680 128 672 L128 504 Q128 496 136 496 L452.0 496 Q460.0 496 460.0 488 L460.0 456" fill="none" stroke="#0071E3" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#tech-arr-a)"/>
+<rect x="622" y="111" width="89" height="18" rx="4" fill="#FFFFFF"/>
+<text x="666.5" y="124" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="middle">HTTP / JSON</text>
+<rect x="400.0" y="263" width="120" height="18" rx="4" fill="#FFFFFF"/>
+<text x="460.0" y="276" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="middle">下发配置、逐题提问</text>
+<rect x="706.0" y="491" width="108" height="18" rx="4" fill="#FFFFFF"/>
+<text x="760.0" y="504" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="middle">回答、证据、耗时</text>
+<rect x="494.0" y="655" width="132" height="18" rx="4" fill="#FFFFFF"/>
+<text x="560.0" y="668" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#0071E3" text-anchor="middle">回答时读取同一份索引</text>
+<rect x="136" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="190.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">RAG 自进化概览</text>
+<rect x="256" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="310.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">知识库</text>
+<rect x="376" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="430.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">Golden Dataset</text>
+<rect x="496" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="550.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">Pipeline 配置</text>
+<rect x="616" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="670.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">Baseline</text>
+<rect x="736" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="790.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">Agent 工作台</text>
+<rect x="856" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="910.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">发布</text>
+<rect x="976" y="36" width="108" height="24" rx="6" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="1030.0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="500" fill="#1D1D1F" text-anchor="middle">问答验证</text>
+<rect x="136" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="148" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">知识库管理</text>
+<text x="148" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">解析·分块·索引</text>
+<text x="148" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">主题聚类</text>
+<rect x="298" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="310" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">题卷治理</text>
+<text x="310" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">出题·硬校验</text>
+<text x="310" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Probe·QC·冻结</text>
+<rect x="460" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="472" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">评测治理</text>
+<text x="472" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">逐题评测·判分</text>
+<text x="472" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Hard Gate·归因</text>
+<rect x="622" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="634" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Agent 优化</text>
+<text x="634" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">策略·Candidate</text>
+<text x="634" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Sandbox·回归</text>
+<rect x="784" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="796" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">发布治理</text>
+<text x="796" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">发布资格·Gate</text>
+<text x="796" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">快照·回滚·审计</text>
+<rect x="946" y="168" width="148" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="958" y="190" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">线上监控</text>
+<text x="958" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">问答记录·标注</text>
+<text x="958" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">监控 Agent</text>
+<rect x="136" y="336" width="176" height="120" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="148" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">查询理解</text>
+<circle cx="152" cy="380" r="3.5" fill="#0071E3"/>
+<text x="164" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Query Rewrite</text>
+<circle cx="152" cy="398" r="3.5" fill="#0071E3"/>
+<text x="164" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Multi-Query</text>
+<circle cx="152" cy="416" r="3.5" fill="#0071E3"/>
+<text x="164" y="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">HyDE</text>
+<circle cx="152" cy="434" r="3.5" fill="#0071E3"/>
+<text x="164" y="438" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Query Decompose</text>
+<rect x="332" y="336" width="176" height="120" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="344" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">检索召回</text>
+<circle cx="348" cy="380" r="3.5" fill="#0071E3"/>
+<text x="360" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Candidate K</text>
+<circle cx="348" cy="398" r="3.5" fill="#0071E3"/>
+<text x="360" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Hybrid Search</text>
+<circle cx="348" cy="416" r="3.5" fill="#0071E3"/>
+<text x="360" y="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Hybrid Alpha</text>
+<circle cx="348" cy="434" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="360" y="438" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">FAISS 语义 + BM25</text>
+<rect x="528" y="336" width="176" height="120" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="540" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">筛选排序</text>
+<circle cx="544" cy="380" r="3.5" fill="#0071E3"/>
+<text x="556" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Rerank</text>
+<circle cx="544" cy="398" r="3.5" fill="#0071E3"/>
+<text x="556" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Min Score</text>
+<circle cx="544" cy="416" r="3.5" fill="#0071E3"/>
+<text x="556" y="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Top-K（Parent 数）</text>
+<circle cx="544" cy="434" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="556" y="438" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">qwen3-rerank</text>
+<rect x="724" y="336" width="176" height="120" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="736" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">上下文组装</text>
+<circle cx="740" cy="380" r="3.5" fill="#0071E3"/>
+<text x="752" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Max Tokens</text>
+<circle cx="740" cy="398" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="752" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Child 命中回填 Parent</text>
+<circle cx="740" cy="416" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="752" y="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">生成前容量检查</text>
+<circle cx="740" cy="434" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="752" y="438" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">引用编号</text>
+<rect x="920" y="336" width="176" height="120" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="932" y="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">回答生成</text>
+<circle cx="936" cy="380" r="3.5" fill="#0071E3"/>
+<text x="948" y="384" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Prompt Strategy</text>
+<circle cx="936" cy="398" r="3.5" fill="#0071E3"/>
+<text x="948" y="402" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#1D1D1F" text-anchor="start">Thinking</text>
+<circle cx="936" cy="416" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="948" y="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Temperature 0 固定</text>
+<circle cx="936" cy="434" r="3" fill="none" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="948" y="438" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">deepseek-flash</text>
+<rect x="136" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="148" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">规则计算</text>
+<text x="148" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Recall@K·MRR·耗时</text>
+<text x="148" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">引文是否在原文</text>
+<rect x="332" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="344" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">LLM-as-Judge</text>
+<text x="344" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">正确·忠实·完整</text>
+<text x="344" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">温度 0·3 次取中位</text>
+<rect x="528" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="540" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Hard Gate</text>
+<text x="540" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">11 项逐项过线</text>
+<text x="540" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">质量·安全·速度</text>
+<rect x="724" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="736" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Bad Case 诊断</text>
+<text x="736" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">四层归因</text>
+<text x="736" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">证据排名追踪</text>
+<rect x="920" y="556" width="176" height="64" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="932" y="578" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Regression Check</text>
+<text x="932" y="596" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">50 题逐题对照</text>
+<text x="932" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">新增错题为 0</text>
+<rect x="136" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="148" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">PDF 原文</text>
+<text x="148" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">6 份 ABB 手册</text>
+<rect x="276" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="288" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">版面解析</text>
+<text x="288" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">MinerU vlm</text>
+<rect x="416" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="428" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">清洗去噪</text>
+<text x="428" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">页眉页脚·目录</text>
+<rect x="556" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="568" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Parent-Child</text>
+<text x="568" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">1400 / 300 tok</text>
+<rect x="696" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="708" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">Embedding</text>
+<text x="708" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">1024 维向量</text>
+<rect x="836" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="848" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">建立索引</text>
+<text x="848" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">FAISS + BM25</text>
+<rect x="976" y="728" width="120" height="56" rx="8" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1"/>
+<text x="988" y="750" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">主题聚类</text>
+<text x="988" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">K-means</text>
+<rect x="144" y="908" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="156" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">MinerU vlm</text>
+<text x="344" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">OpenDataLab</text>
+<rect x="144" y="940" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="156" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">text-embedding-v4</text>
+<text x="344" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">阿里云百炼</text>
+<rect x="388" y="908" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="400" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">qwen3-rerank</text>
+<text x="588" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">阿里云百炼</text>
+<rect x="388" y="940" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="400" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">FAISS</text>
+<text x="588" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">Meta 开源</text>
+<rect x="388" y="972" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="400" y="990" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">BM25</text>
+<text x="588" y="990" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">关键词检索</text>
+<rect x="632" y="908" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="644" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">deepseek-flash</text>
+<text x="832" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">回答生成</text>
+<rect x="632" y="940" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="644" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">deepseek-flash</text>
+<text x="832" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">LLM-as-Judge</text>
+<rect x="876" y="908" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="888" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">SQLite</text>
+<text x="1076" y="926" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">评测·快照·审计</text>
+<rect x="876" y="940" width="212" height="28" rx="6" fill="#FFFFFF" stroke="#D2D2D7"/>
+<text x="888" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#1D1D1F" text-anchor="start">本地 PDF</text>
+<text x="1076" y="958" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="end">引用原页</text>
+<line x1="16" y1="1036" x2="1104" y2="1036" stroke="#E5E5EA" stroke-width="1"/>
+<line x1="16" y1="1060" x2="40" y2="1060" stroke="#AEAEB2" stroke-width="1.2"/>
+<text x="48" y="1064" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">调用关系</text>
+<line x1="128" y1="1060" x2="152" y2="1060" stroke="#0071E3" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="160" y="1064" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">读取同一份索引</text>
+<circle cx="288" cy="1060" r="4" fill="#0071E3"/>
+<text x="308" y="1064" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">Agent 可调参数（13 项）</text>
+<rect x="487" y="1052" width="24" height="16" rx="4" fill="#F2F7FE" stroke="#E5E5EA"/>
+<text x="519" y="1064" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#6E6E73" text-anchor="start">被优化的 RAG Pipeline</text>
+</svg>
