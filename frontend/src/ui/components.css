@@ -182,6 +182,7 @@ tr:hover .ui-row-go, tr:focus-visible .ui-row-go { opacity: 1; }
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-1);
 }
+.ui-segmented[data-indicator-hidden]::after { opacity: 0; }
 .ui-segmented > button {
   position: relative;
   z-index: 1;

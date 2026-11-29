@@ -9,16 +9,18 @@ type Segment = {
   online?: boolean;
 };
 
-export function SegmentedControl({ label, options, selected, onChange }: {
+export function SegmentedControl({ label, options, selected, showIndicator = true, onChange }: {
   label: string;
   options: Segment[];
   selected?: string;
+  showIndicator?: boolean;
   onChange: (key: string) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
-  useSelectionIndicator(track, "", '[aria-checked="true"]', options);
+  const anchor = !showIndicator && options.some(option => option.online) ? "button.online" : '[aria-checked="true"]';
+  useSelectionIndicator(track, "", anchor, options);
   const tabStop = options.find(option => option.key === selected && !option.disabled) ?? options.find(option => !option.disabled);
-  return <div className="ui-pg-seg ui-segmented" role="radiogroup" aria-label={label} ref={track}
+  return <div className="ui-pg-seg ui-segmented" role="radiogroup" aria-label={label} ref={track} data-indicator-hidden={showIndicator ? undefined : ""}
     onKeyDown={event => {
       const direction = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
       if (direction == null) return;

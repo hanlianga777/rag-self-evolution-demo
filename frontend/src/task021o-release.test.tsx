@@ -77,14 +77,37 @@ it('uses the online option as the emphasis and compares it with the frozen Basel
  }))));
  await mount(<SettingsPage data={{}} />);
  const row = document.querySelector('[data-parameter="query_rewrite"]')!;
+ const track = row.querySelector('[role="radiogroup"]')!;
+ const select = async (label: string) => act(async () => [...row.querySelectorAll("button")].find(button => button.textContent === label)!.click());
  expect(row.querySelector('button.online')?.textContent).toBe('开启');
  expect(row.querySelector('button[aria-checked="true"] .dot.base')).not.toBeNull();
+ expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
+ await select('开启');
+ expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
+ await select('关闭');
+ expect(track.hasAttribute('data-indicator-hidden')).toBe(false);
+ expect(row.querySelector('button[aria-checked="true"]')?.textContent).toBe('关闭');
+ await select('开启');
+ expect(track.hasAttribute('data-indicator-hidden')).toBe(true);
  expect(document.querySelector('[data-parameter="temperature"]')).toBeNull();
  await act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === '参数说明')!.click());
  const table = document.querySelector('[role="dialog"] table')!;
  expect([...table.querySelectorAll('th')].map(el => el.textContent)).toEqual(['参数', '作用', '可选值', 'Baseline', '线上']);
  expect(table.querySelector('td.parameter-changed')?.textContent).toBe('开启');
  expect(table.querySelectorAll('td.parameter-changed')).toHaveLength(1);
+});
+
+it('omits unrecorded comparison columns from the parameter drawer', async () => {
+ invalidatePipeline();
+ vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+   config: { query_rewrite: false },
+   search_space: { query_rewrite: { allowed: [false, true] } },
+ }))));
+ await mount(<SettingsPage data={{}} />);
+ await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === '参数说明')!.click());
+ const table = document.querySelector('[role="dialog"] table')!;
+ expect([...table.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['参数', '作用', '可选值']);
+ expect(table.querySelectorAll('tbody td')).toHaveLength(3);
 });
 
 it('uses the saved release and linked Baseline in the history and snapshot', async () => {

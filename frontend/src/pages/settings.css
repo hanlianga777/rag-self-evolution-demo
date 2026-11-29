@@ -1,10 +1,27 @@
-.settings-page .frozen-facts > div, .ui-pg-group {
+.settings-page .frozen-facts { gap: 0; }
+.settings-page .frozen-facts > div { padding: 8px 12px; }
+.settings-page .frozen-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.settings-page .frozen-facts dd {
+  margin-inline-start: 24px;
+  color: var(--ui-ink);
+  font-size: 13px;
+}
+@media (min-width: 701px) {
+  .settings-page .frozen-facts > div:not(:nth-child(4n + 1)) { border-inline-start: 1px solid var(--ui-rule); }
+  .settings-page .frozen-facts > div:nth-child(n + 5) { border-block-start: 1px solid var(--ui-rule); }
+}
+.settings-page .ui-pg-group {
   border: 1px solid var(--ui-rule);
-  border-radius: var(--ui-r-inner);
-  padding: 9px 12px;
+  box-shadow: none;
+  padding: 20px;
   min-width: 0;
 }
-.settings-page .frozen-facts dd { font-weight: 600; }
 .ui-pg { display: grid; gap: 12px; }
 .ui-pg-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: flex-end; font-size: var(--ui-fs-meta); color: var(--ui-muted); }
 .ui-pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -13,6 +30,7 @@
 .ui-pg-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--ui-rule-2); }
 .ui-pg-name { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ui-fs-body); white-space: nowrap; }
 .ui-pg-info { display: inline-flex; color: var(--ui-faint); cursor: help; }
+.settings-page .ui-pg-seg { background: var(--ui-rule-2); }
 .parameter-space-drawer .drawer-body { background: var(--ui-page); }
 .parameter-space-drawer .parameter-explainer { padding: 4px 12px; overflow-x: auto; }
 .parameter-space-drawer .parameter-explainer .search-space-table { table-layout: auto; }
@@ -24,5 +42,7 @@
 @media (max-width: 1100px) { .ui-pg-groups { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .settings-page .frozen-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-page .frozen-facts > div:nth-child(even) { border-inline-start: 1px solid var(--ui-rule); }
+  .settings-page .frozen-facts > div:nth-child(n + 3) { border-block-start: 1px solid var(--ui-rule); }
   .ui-pg-row { grid-template-columns: 1fr; gap: 4px; }
 }

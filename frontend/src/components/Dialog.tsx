@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useOperation } from "../operation";
 import { pageHeadings, PageNavigationContext } from "./PageShell";
 import type { Page } from "../types";
+import { IconLabel, type IconName } from "../ui/icons";
 
 const DrawerContext = createContext<{ title: string; footer: HTMLDivElement | null } | null>(null);
 
@@ -19,6 +20,7 @@ type DrawerShellProps = {
   open: boolean;
   onOpenChange: (value: boolean) => void;
   title: string;
+  titleIcon?: IconName;
   titleTooltip?: string;
   children: ReactNode;
   origin?: string;
@@ -33,7 +35,7 @@ type DrawerShellProps = {
   stack?: boolean;
 };
 
-export function DrawerShell({ open, onOpenChange, title, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey, stack = false }: DrawerShellProps) {
+export function DrawerShell({ open, onOpenChange, title, titleIcon, titleTooltip, children, origin, identity, headerTags, headerBadge, actions, className = "", guardEdits = false, editDirty, contentKey, stack = false }: DrawerShellProps) {
   const parent = useContext(DrawerContext);
   const stacked = stack && !!parent;
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
@@ -94,7 +96,7 @@ export function DrawerShell({ open, onOpenChange, title, titleTooltip, children,
                   <ChevronLeft size={14} aria-hidden="true" />{backLabel}
                 </button>
               </nav>}
-              <Dialog.Title title={titleTooltip || title}>{title}</Dialog.Title>
+              <Dialog.Title title={titleTooltip || title}>{titleIcon ? <IconLabel name={titleIcon}>{title}</IconLabel> : title}</Dialog.Title>
               <Dialog.Description className="sr-only">详情内容，可按 Esc 关闭。</Dialog.Description>
               {identityParts.length > 0 && <TagRow className="drawer-identity" tags={identityParts} />}
               {headerTags && <TagRow className="drawer-identity" tags={headerTags} />}
