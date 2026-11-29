@@ -132,13 +132,18 @@ function KnowledgeSummary({ documents, index }: { documents: DocumentCounts[]; i
     ["chunk", "Child", format(children)],
     ["coverage", "平均每个 Parent", parents && children != null ? `${(children / parents).toFixed(1)} 个 Child` : "—"],
   ];
-  if (index?.embedding_model && index.vector_index && index.keyword_retrieval) {
-    const vectorIndex = index.vector_index.startsWith("FAISS ") ? "FAISS" : index.vector_index;
-    values.push(["data", "Embedding / 索引", `${index.embedding_model} · ${vectorIndex} + ${index.keyword_retrieval}`]);
-  }
+  const vectorIndex = index?.vector_index?.startsWith("FAISS ") ? "FAISS" : index?.vector_index;
   return <section className="ui-card knowledge-summary" aria-label="知识库汇总">
     <dl>{values.map(([icon, label, value]) => <div key={label}>
       <dt><IconLabel name={icon}>{label}</IconLabel></dt><dd title={value}>{value}</dd>
-    </div>)}</dl>
+    </div>)}
+      {index?.embedding_model && vectorIndex && index.keyword_retrieval && <div>
+        <dt><IconLabel name="data">Embedding / 索引</IconLabel></dt>
+        <dd>
+          <span className="knowledge-index-model" title={index.embedding_model}>{index.embedding_model}</span>
+          <small className="knowledge-index-caption">{vectorIndex} + {index.keyword_retrieval} 混合索引</small>
+        </dd>
+      </div>}
+    </dl>
   </section>;
 }

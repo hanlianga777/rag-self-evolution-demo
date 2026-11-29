@@ -25,6 +25,12 @@ const flatTable = (line: string) =>
   /^\s*\d+\s*\|\s*[^=＝|；;]{1,24}[=＝].*?[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
 
 const citationTableLine = (line: string) => /^\s*\||\s\|\s|[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
+const cleanCitationTableLine = (line: string) => line.replace(/\s*[|=＝；;]+\s*/g, " ").trim();
+
+export function citationPlainText(text: string) {
+  return text.split(/\r?\n/).filter(line => !tableRule(line))
+    .map(line => citationTableLine(line) ? cleanCitationTableLine(line) : line).join("\n");
+}
 
 function richTable(header: string[], body: string[][], key: number): ReactNode {
   return <div className="rich-table-scroll" key={key} tabIndex={0} role="region" aria-label="表格">
@@ -42,7 +48,7 @@ function citationTable(lines: string[], key: number) {
   const headers = rows[0].map(([field]) => field);
   if (headers.length < 2 || headers.some(field => !field) || new Set(headers).size !== headers.length ||
       rows.some(row => row.length !== headers.length || row.some(([field], index) => field !== headers[index]))) {
-    return <div className="rich-evidence-text" key={key}>{lines.map(line => line.replace(/\s*[|=＝；;]+\s*/g, " ").trim()).join("\n")}</div>;
+    return <div className="rich-evidence-text" key={key}>{lines.map(cleanCitationTableLine).join("\n")}</div>;
   }
   return richTable(headers, rows.map(row => row.map(([, value]) => value)), key);
 }
