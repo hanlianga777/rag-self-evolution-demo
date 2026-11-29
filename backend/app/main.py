@@ -793,6 +793,13 @@ def governance_frozen_paper(snapshot_id: str):
     return view
 
 
+@app.get("/api/governance/recent-candidates")
+@read_view()
+def governance_recent_candidates():
+    from .golden_read import recent_candidates
+    return recent_candidates(store)
+
+
 @app.post("/api/governance/aliases", status_code=201, dependencies=[Depends(require_trusted_origin)])
 def approve_alias(payload: AliasRequest):
     try:

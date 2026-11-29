@@ -24,8 +24,9 @@ const flatTable = (line: string) =>
   /(?:^|[；;])\s*定期[^=＝；;]{0,24}[=＝][^；;]*[；;]\s*每\s*12\s*个月[^=＝；;]{0,12}[=＝]/.test(line) ||
   /^\s*\d+\s*\|\s*[^=＝|；;]{1,24}[=＝].*?[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
 
-const citationTableLine = (line: string) => /^\s*\||\s\|\s|[；;]\s*[^=＝|；;]{1,24}[=＝]/.test(line);
-const cleanCitationTableLine = (line: string) => line.replace(/\s*[|=＝；;]+\s*/g, " ").trim();
+const citationTableLine = (line: string) =>
+  /\||｜|[；;]\s*[^=＝|；;]{1,24}[=＝]|^\s*[\p{Script=Han}][\p{Script=Han}\w /（）()-]{0,23}\s*[=＝]/u.test(line);
+const cleanCitationTableLine = (line: string) => line.replace(/\s*[|｜=＝；;]+\s*/g, " ").trim();
 
 export function citationPlainText(text: string) {
   return text.split(/\r?\n/).filter(line => !tableRule(line))

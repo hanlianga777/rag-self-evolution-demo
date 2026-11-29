@@ -288,10 +288,11 @@ export function GovernancePage({ data }: { data: any }) {
   const loadingWorkspace = !metadataLoaded || checkingSnapshot || !reanchorDetailsLoaded || !!workRun && !current.length && listing;
   const exportRunId = frozenPaper.view?.paper.generation_run_id;
   return <PageShell className={`page governance-page governance-${tab} ${!workRun && !showingFrozenPaper && tab === "run" ? "is-empty" : ""}`} page="governance"
+    titleStatus={tab === "run" && frozenPaper.view && <IconLabel name="approval" className="golden-frozen-label">已冻结 · {frozenPaper.view.paper.questions.length} 题</IconLabel>}
     actions={showingFrozenPaper && tab === "run" && exportRunId && <a className="secondary" href={apiUrl(`/api/governance/generation-runs/${encodeURIComponent(exportRunId)}/export?format=csv`)} download>导出考卷</a>}
     tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
 
-    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} workspace={data.workspace} />}
+    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} baselineId={data.workspace?.current_baseline_id} />}
     {frozenPaper.error && <p className="error-notice" role="alert">{frozenPaper.error} <button className="text-button" onClick={frozenPaper.retry}>重试</button></p>}
 
     {!showingFrozenPaper && <>

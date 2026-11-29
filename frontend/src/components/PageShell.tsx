@@ -18,8 +18,8 @@ export const pageHeadings = {
 } satisfies Record<Page, { title: string; icon: IconName }>;
 
 /** Shared viewport shell: headers stay visible; only the content scrolls. */
-export function PageShell({ page, className = "page", actions, tabs, resetKey, children }: {
-  page: Page; className?: string; actions?: ReactNode; tabs?: ReactNode; resetKey?: string; children: ReactNode;
+export function PageShell({ page, className = "page", actions, titleStatus, tabs, resetKey, children }: {
+  page: Page; className?: string; actions?: ReactNode; titleStatus?: ReactNode; tabs?: ReactNode; resetKey?: string; children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -30,7 +30,7 @@ export function PageShell({ page, className = "page", actions, tabs, resetKey, c
     <header className="page-shell-header" ref={header}>
       <div className="page-title">
         <div className="page-heading">
-          <h1><IconTile name={icon} /><span title={title}>{title}</span></h1>
+          <h1><IconTile name={icon} /><span className="page-heading-text" title={title}>{title}</span>{titleStatus}</h1>
           <p className="ui-kicker page-purpose" title={pagePurpose[page]}>{pagePurpose[page]}</p>
         </div>
         {actions && <div className="header-actions">{actions}</div>}

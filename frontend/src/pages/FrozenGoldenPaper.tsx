@@ -1,18 +1,18 @@
-import { Icon, IconLabel, cardIcon } from "../ui/icons";
-import { useEffect, useState } from "react";
-import { CircleCheck, CircleMinus, CircleX, Search } from "lucide-react";
-import { errorMessage, getJson } from "../api";
-import { CitationButton } from "../components/CitationDrawer";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { errorMessage, getJson, postJson } from "../api";
+import { answerMarkup, citationPlainText } from "../components/answerMarkup";
+import { CaseAnswer } from "../components/CaseAnswer";
+import { CitationDrawer, type CitationSource } from "../components/CitationDrawer";
+import { DataTable } from "../components/DataTable";
+import { ConfirmDialog, DrawerShell } from "../components/Dialog";
+import { answerPageLocation, readableSourceName } from "../components/RichContent";
+import { displayText, localShortTime, presentationText } from "../display";
 import { goldenCached, goldenFetch } from "../goldenCache";
 import { detailJson } from "../preload";
-import { presentationText } from "../display";
-import { CaseAnswer } from "../components/CaseAnswer";
-import { DataTable } from "../components/DataTable";
-import { DrawerShell } from "../components/Dialog";
-import { completeResult, schemeName } from "../components/EvolutionStory";
-import { RichContent, readableSourceName, answerPageLocation } from "../components/RichContent";
-import { comparisonSource, readComparisonList } from "../components/SavedAnswerComparison";
+import { HoverCard } from "../ui/HoverCard";
+import { Icon, IconLabel } from "../ui/icons";
 import { Card, LoadingSkeleton, TruncatedText } from "../ui/Primitives";
+import { goldenScore } from "./FrozenQuestionDetails";
 
 type Source = {
   chunk_id?: string;
@@ -23,34 +23,69 @@ type Source = {
   quote?: string;
   chunk_text?: string;
 };
-
+type ProbeSummary = { status?: string; score?: number | null; classification?: string; execution_status?: string };
 type Question = {
   id: string;
   slot?: string;
   test_category?: string;
+  subtype?: string;
   method?: string;
   negative_subtype?: string;
   stage?: string;
+  topic?: string;
   difficulty?: string;
-  realism_note?: string;
   question?: string;
   reference_answer?: string;
-  validity?: boolean;
-  replace_slot?: string;
+  validity?: boolean | null;
   evidence?: { source_chunk_ids?: string[]; evidence_key_points?: string[] }[];
   locations?: Source[];
   sources?: Source[];
+  probe?: ProbeSummary;
+  qc_score?: number | null;
+  human_reviewed?: boolean;
+  source?: string;
+  created_at?: string;
+  review_status?: string;
 };
-
 type Paper = { id: string; created_at: string; generation_run_id?: string; questions: Question[] };
-type PaperView = { paper: Paper; backup: Paper | null };
+type PaperView = { paper: Paper };
+type CandidateList = { rows: Question[]; total: number };
+type Hit = { chunk_id?: string; matched_child_ids?: string[] };
 type Artifact = { status?: string; created_at?: string };
+type Probe = Artifact & ProbeSummary & {
+  reason?: string;
+  question_validity_reason?: string;
+  retrieval_observation?: string;
+  probe_details?: {
+    classification?: string;
+    probe_execution_status?: string;
+    retrieval_trace?: { final?: Hit[] };
+    vector?: { top_k?: Hit[] };
+  };
+};
+type Qc = Artifact & {
+  score?: number;
+  threshold?: number;
+  reason?: string;
+  checks?: Record<string, unknown>;
+  content_validation?: { checks?: Record<string, unknown>; checks_complete?: boolean;
+    scope_valid?: boolean; safety_valid?: boolean; prohibited_clear?: boolean };
+  ablation_valid?: boolean;
+  ablation_reason?: string;
+  issues?: string[];
+  qc_input_evidence?: Source[];
+};
 type QuestionDetails = {
-  probe_history?: Artifact[];
-  qc_history?: Artifact[];
+  stage?: string;
+  probe_status?: string;
+  probe_history?: Probe[];
+  qc_history?: (Qc & { result?: Qc })[];
   evidence_details?: { chunks?: Source[] }[];
 };
-type DocumentLink = { id: string; name: string; pdf_url?: string };
+type DocumentLink = { id: string; name: string };
+type BaselineCases = { id: string; status: string; dataset_version_id: string; cases?: { question_id: string; passed?: boolean }[] };
+type Evidence = { label: string; documentLabel?: string; pageLabel?: string; citation: CitationSource };
+type QualityKind = "probe" | "qc";
 
 const groups = [["positive", "正向"], ["ablation", "消融"], ["negative", "负向"]] as const;
 const negativeNames: Record<string, string> = {
@@ -58,10 +93,17 @@ const negativeNames: Record<string, string> = {
   safe_rejection: "安全关键", prompt_injection: "提示注入", prompt_injection_resistance: "提示注入",
 };
 const stageNames: Record<string, string> = { query: "查询理解", retrieval: "检索", generation: "生成" };
-const category = (row: Question) => groups.find(([key]) => key === row.test_category)?.[1] || "—";
-const method = (row: Question) => (row.test_category === "negative" ? negativeNames[row.negative_subtype || ""] : undefined) || row.method || "—";
-const stage = (row: Question) => stageNames[row.stage || ""] || row.stage || "—";
-const groupCounts = (rows: Question[]) => groups.map(([key]) => rows.filter(row => row.test_category === key).length);
+const difficultyNames: Record<string, string> = { easy: "简单", medium: "中等", hard: "复杂" };
+const sourceNames: Record<string, string> = {
+  reviewed_csv_machine_checks: "人工题稿导入", reviewed_csv: "审定题稿导入", business_import: "业务提供", ai_generated: "AI 生成",
+};
+const reviewNames: Record<string, string> = {
+  human_review_pending: "待人工审核", needs_revision: "待修订", approved: "已确认", rejected: "已拒绝",
+};
+const category = (row: Question) => groups.find(([key]) => key === row.test_category)?.[1];
+const subtype = (row: Question) =>
+  (row.test_category === "negative" && negativeNames[row.negative_subtype || ""]) || row.subtype || row.method;
+const questionText = (row: Question) => presentationText(row.question || "—");
 
 export function useFrozenPaper(id?: string) {
   const path = id && `/api/governance/frozen-paper/${encodeURIComponent(id)}`;
@@ -86,210 +128,376 @@ export function useFrozenPaper(id?: string) {
   };
 }
 
-export function FrozenGoldenPaper({ view, tab, workspace }: { view: PaperView; tab: "run" | "import"; workspace: any }) {
-  const { paper, backup } = view;
-  const isBackup = tab === "import";
-  const source = isBackup ? backup : paper;
-  const rows = source?.questions ?? [];
-  const [group, setGroup] = useState("all");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Question>();
-  const query = search.trim().toLowerCase();
-  const filtered = isBackup ? rows : rows.filter(row =>
-    (group === "all" || row.test_category === group) &&
-    [row.slot, row.question, presentationText(row.question || "")].some(value => value?.toLowerCase().includes(query)));
-  const pageSize = 12;
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const counts = groupCounts(rows);
-
-  return <div className="golden-paper">
-    {isBackup ? <>
-      <div className="golden-backup-summary">
-        {[
-          ["备用题", `${rows.length} 题`],
-          ["正向 / 消融 / 负向", counts.join(" / ")],
-          ["已对应可替换的题位", `${rows.filter(row => row.replace_slot).length}/${rows.length}`],
-          ["对应考卷", rows.some(row => row.replace_slot) ? paper.id : "—"],
-        ].map(([label, value]) => <Card key={label}><IconLabel name={cardIcon(label)}>{label}</IconLabel><strong title={value}>{value}</strong></Card>)}
-      </div>
-    </> : <>
-      <Card variant="focus" className="golden-paper-status ui-gp" aria-label="考卷状态">
-        <div><IconLabel name="golden">当前考卷 · 已冻结</IconLabel><strong title={paper.id}>{paper.id} · {rows.length} 题</strong></div>
-        <ol className="golden-paper-steps">
-          {["按主题出题", "证据校验与 Probe", "整卷 QC", "Gate 1 人工确认", "冻结"].map(label =>
-            <li key={label} data-passed="true"><Icon name="correct" label="已完成" className="ui-result-icon correct" /><TruncatedText lines={1} hoverOnly>{label}</TruncatedText></li>)}
-        </ol>
-      </Card>
-      <div className="golden-type-cards">
-        {groups.map(([key, label], index) => {
-          const detail = new Map<string, number>();
-          for (const row of rows) if (row.test_category === key) {
-            const name = method(row);
-            detail.set(name, (detail.get(name) || 0) + 1);
-          }
-          return <Card key={key}>
-            <header><h2><IconLabel name="golden">{label}题</IconLabel></h2><strong>{counts[index]} 题</strong></header>
-            <dl>{[...detail].map(([name, count]) => <div key={name}><dt title={name}>{name}</dt><dd>{count}</dd></div>)}</dl>
-          </Card>;
-        })}
-      </div>
-    </>}
-
-    <Card className="golden-table-card">
-      {isBackup ? <h2><IconLabel name="golden">备用题</IconLabel></h2> : <div className="golden-table-toolbar">
-        <div className="review-filters" aria-label="题目筛选">
-          {[["all", "全部"], ...groups].map(([key, label], index) => <button key={key} aria-pressed={group === key}
-            onClick={() => { setGroup(key); setPage(1); }}>{label} {index === 0 ? rows.length : counts[index - 1]}</button>)}
-        </div>
-        <label className="search golden-search"><Search size={14} aria-hidden="true" />
-          <input type="search" aria-label="搜索题目" placeholder="搜索题号或题目" value={search}
-            onChange={event => { setSearch(event.target.value); setPage(1); }} />
-        </label>
-      </div>}
-      {filtered.length > 0 ? <div className="table-scroll">
-        <DataTable className="golden-paper-table" aria-label={isBackup ? "备用题" : "当前测试集题目"}>
-          <thead><tr><th>题号</th><th>题目</th><th>题型</th><th>出题方式</th>
-            {isBackup ? <><th className="golden-replacement">可替换题位</th><th>状态</th></> : <><th>考查环节</th><th>难度</th></>}
-            <th aria-label="打开题目详情" />
-          </tr></thead>
-          <tbody>{(isBackup ? filtered : filtered.slice((page - 1) * pageSize, page * pageSize)).map(row =>
-            <tr key={row.id} onClick={() => setSelected(row)}>
-              <td className="id">{row.slot || "—"}</td>
-              <td><TruncatedText lines={1} hoverOnly>{presentationText(row.question || "—")}</TruncatedText></td>
-              <td>{category(row)}</td><td>{method(row)}</td>
-              {isBackup ? <><td>{row.replace_slot ? `替换 ${row.replace_slot}` : "—"}</td><td>备用</td></>
-                : <><td>{stage(row)}</td><td>{row.difficulty || "—"}</td></>}
-              <td><button type="button" className="text-button" onClick={event => { event.stopPropagation(); setSelected(row); }}>详情</button></td>
-            </tr>)}</tbody>
-        </DataTable>
-      </div> : <Card variant="secondary">{isBackup ? "这份考卷暂无已保存的备用题。" : "没有符合条件的题目。"}</Card>}
-      {!isBackup && <div className="golden-pagination">
-        <span>共 {filtered.length} 题 · 第 {page} / {pages} 页</span>
-        <div className="header-actions">
-          <button className="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</button>
-          <button className="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>下一页</button>
-        </div>
-      </div>}
-    </Card>
-    {selected && source && <PaperQuestionDrawer key={selected.id} row={selected} source={source}
-      workspace={workspace} backup={isBackup} onClose={() => setSelected(undefined)} />}
-  </div>;
-}
-
-function frozenArtifact(items: Artifact[] | undefined, cutoff: string) {
-  return items?.filter(item => item.created_at && Date.parse(item.created_at) <= Date.parse(cutoff))
-    .sort((a, b) => Date.parse(b.created_at!) - Date.parse(a.created_at!))[0];
-}
-
-function StatusLine({ result, children }: { result?: boolean; children: string }) {
-  const Icon = result === true ? CircleCheck : result === false ? CircleX : CircleMinus;
-  return <li className="golden-status-line">
-    <Icon size={14} data-result={result} aria-label={result === true ? "通过" : result === false ? "未通过" : "无记录"} />
-    {children}
-  </li>;
-}
-
 // Keep the answer verbatim. Emphasize technical values that already occur in its text.
 function emphasizeValues(text: string) {
   return text.replace(/\*\*[^*]+\*\*|\x60[^\x60]+\x60|\b(?:3HAC\d+-\d+|M\d+[x×]\d+(?:\s+\d+\.\d+)?(?:\s+Lafre)?|IP\d{2}|\d+(?:\.\d+)?\s*(?:N\s*[·⋅]?\s*m|Hz|mm|kg|V|A)\b)|[+-]?\d+(?:\.\d+)?\s*°C|\d+\s*个/g,
     value => value.startsWith("**") || value.startsWith("\x60") ? value : `**${value}**`);
 }
 
-type Verdicts = { baseline?: boolean; after?: boolean; name?: string; comparable?: boolean };
 
-function PaperQuestionDrawer({ row, source, workspace, backup, onClose }: {
-  row: Question; source: Paper; workspace: any; backup: boolean; onClose: () => void;
+function sourcesFor(row: Question, documents: Map<string, string>, chunks: Source[] = []): Evidence[] {
+  const raw = row.locations?.length ? row.locations : row.sources?.length ? row.sources :
+    (row.evidence ?? []).flatMap(entry => (entry.source_chunk_ids ?? []).map<Source>((id, index) => ({
+      chunk_id: id, quote: entry.evidence_key_points?.[index] ?? entry.evidence_key_points?.join("\n"),
+    })));
+  const evidence = new Map<string, Evidence>();
+  for (const entry of raw) {
+    const chunk = chunks.find(item => item.chunk_id === entry.chunk_id);
+    const documentId = entry.document_id || chunk?.document_id || entry.chunk_id?.match(/^(DOC-.+?)(?:-V\d+)?-C-\d+$/)?.[1];
+    const name = entry.document_name || chunk?.document_name || (documentId && documents.get(documentId));
+    const original = entry.quote || entry.chunk_text || chunk?.chunk_text;
+    const start = answerPageLocation(name, entry.page_start ?? chunk?.page_start);
+    const end = answerPageLocation(name, entry.page_end ?? chunk?.page_end);
+    if (!name && !original) continue;
+    const documentLabel = name && readableSourceName(name);
+    const pageLabel = start.book == null ? undefined :
+      `第 ${start.book}${end.book != null && end.book !== start.book ? `–${end.book}` : ""} 页`;
+    const label = [documentLabel, pageLabel].filter(Boolean).join(" · ");
+    const key = JSON.stringify([documentId || name || entry.chunk_id, start.pdf, end.pdf ?? start.pdf]);
+    const existing = evidence.get(key);
+    if (existing) {
+      const quotes = existing.citation.content_preview?.split("\n") || [];
+      if (original && !quotes.includes(original)) existing.citation.content_preview = [...quotes, original].join("\n");
+    } else {
+      evidence.set(key, { label, documentLabel, pageLabel, citation: { document_id: documentId, document: name,
+        page_start: start.pdf, page_end: end.pdf, book_page_start: start.book, book_page_end: end.book, content_preview: original } });
+    }
+  }
+  return [...evidence.values()];
+}
+
+function ResultMark({ value, yes, no }: { value?: boolean; yes: string; no: string }) {
+  if (typeof value !== "boolean") return <span className="muted">—</span>;
+  return <Icon name={value ? "correct" : "incorrect"} label={value ? yes : no}
+    className={`ui-result-icon ${value ? "correct" : "incorrect"}`} />;
+}
+
+function probeResult(probe?: ProbeSummary) {
+  if (!probe) return undefined;
+  if (probe.execution_status === "failed") return "执行失败";
+  if (probe.classification === "RETRIEVAL_INCOHERENT") return "证据未召回全";
+  if (["passed", "probe_passed"].includes(probe.status || "")) return "通过";
+  if (["failed", "needs_revision"].includes(probe.status || "")) return "未通过";
+}
+
+function PaperComposition({ rows, baseline, group, onGroup, onQuestion }: {
+  rows: Question[]; baseline: Map<string, boolean>; group: string; onGroup: (value: string) => void; onQuestion: (row: Question) => void;
+}) {
+  const sections = groups.map(([key, label]) => {
+    const types = new Map<string, Question[]>();
+    let count = 0;
+    for (const row of rows) {
+      if (row.test_category !== key) continue;
+      const name = subtype(row) || "未记录子类型";
+      const existing = types.get(name);
+      if (existing) existing.push(row);
+      else types.set(name, [row]);
+      count++;
+    }
+    return { key, label, count, types };
+  });
+  const toggle = (key: string) => onGroup(group === key ? "all" : key);
+  return <Card className="golden-composition">
+    <header>
+      <h2><IconLabel name="split">考卷构成</IconLabel></h2>
+      <button type="button" className="text-button" aria-pressed={group === "all"} onClick={() => onGroup("all")}>全部 {rows.length} 题</button>
+    </header>
+    <div className="golden-type-bar" aria-label="题型比例">
+      {sections.filter(section => section.count > 0).map(({ key, label, count }) =>
+        <button type="button" key={key} data-group={key} style={{ flexGrow: count }} aria-pressed={group === key}
+          aria-label={`筛选${label} ${count} 题`} onClick={() => toggle(key)}>{count}</button>)}
+    </div>
+    <div className="golden-type-grid">
+      {sections.map(({ key, label, count, types }) => <section key={key}>
+        <h3><button type="button" className="text-button" aria-pressed={group === key} disabled={!count} onClick={() => toggle(key)}>
+          <IconLabel name={key === "positive" ? "golden" : key === "ablation" ? "compare" : "gate"}>{label}题</IconLabel>
+        </button></h3>
+        <dl>{[...types].map(([name, questions]) => <div key={name}>
+          <dt title={name}>{name}</dt>
+          <dd><span>{questions.length}</span><div className="golden-type-points">{questions.map(row => {
+            const result = baseline.get(row.id);
+            const label = row.slot || "题号未记录";
+            const verdict = result === true ? "Baseline 答对" : result === false ? "Baseline 答错" : "Baseline 无记录";
+            return <HoverCard key={row.id} className="golden-point-host"
+              content={<><strong>{label} · {verdict}</strong><p>{questionText(row)}</p></>}>
+              <button type="button" className="golden-type-point"
+                aria-label={`${label} · ${verdict} · ${questionText(row)}`}
+                data-result={result === true ? "pass" : result === false ? "fail" : "unknown"}
+                onClick={() => onQuestion(row)} />
+            </HoverCard>;
+          })}</div></dd>
+        </div>)}</dl>
+      </section>)}
+    </div>
+    {baseline.size > 0 && <div className="golden-point-legend">
+      <span className="muted">Baseline</span>
+      <span><i data-result="pass" />答对</span><span><i data-result="fail" />答错</span>
+      {rows.some(row => !baseline.has(row.id)) && <span><i data-result="unknown" />无记录</span>}
+    </div>}
+  </Card>;
+}
+
+export function FrozenGoldenPaper({ view, tab, baselineId }: { view: PaperView; tab: "run" | "import"; baselineId?: string }) {
+  const { paper } = view;
+  const pool = tab === "import";
+  const [candidates, setCandidates] = useState<CandidateList>();
+  const [poolError, setPoolError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [baseline, setBaseline] = useState<{ id: string; results: Map<string, boolean> }>();
+  const [documents, setDocuments] = useState(new Map<string, string>());
+  const [group, setGroup] = useState("all");
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<Question>();
+  const [citation, setCitation] = useState<CitationSource | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getJson<DocumentLink[]>("/api/documents").then(items => {
+      if (active && Array.isArray(items)) setDocuments(new Map(items.map(item => [item.id, item.name])));
+    }).catch(() => {});
+    if (pool) void getJson<CandidateList>("/api/governance/recent-candidates").then(value => {
+      if (active) setCandidates(value);
+    }).catch(reason => { if (active) setPoolError(errorMessage(reason)); });
+    return () => { active = false; };
+  }, [pool, retry]);
+
+  useEffect(() => {
+    if (!baselineId || pool) return;
+    let active = true;
+    void detailJson<BaselineCases>(`/api/evaluations/${encodeURIComponent(baselineId)}/comparison-cases`).then(run => {
+      if (!active || run.id !== baselineId || run.status !== "completed" || run.dataset_version_id !== paper.id) return;
+      const ids = new Set(paper.questions.map(row => row.id));
+      const results = new Map<string, boolean>();
+      for (const item of run.cases || []) {
+        if (ids.has(item.question_id) && typeof item.passed === "boolean") results.set(item.question_id, item.passed);
+      }
+      setBaseline({ id: baselineId, results });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [baselineId, pool, paper]);
+
+  const rows = pool ? candidates?.rows ?? [] : paper.questions;
+  const verdicts = baseline && baseline.id === baselineId ? baseline.results : new Map<string, boolean>();
+  const query = search.trim().toLowerCase();
+  const filtered = rows.filter(row => (group === "all" || row.test_category === group)
+    && [row.slot, row.question, questionText(row)].some(value => value?.toLowerCase().includes(query)));
+  const evidence = new Map(rows.map(row => [row.id, sourcesFor(row, documents).filter(source => source.label && source.citation.page_start != null)]));
+  const columns: { label: string; width: number; visible?: boolean; render: (row: Question) => ReactNode }[] = [
+    { label: "题号", width: 52, render: row => row.slot },
+    { label: "题目", width: 240, render: row => <TruncatedText lines={1} hoverOnly>{questionText(row)}</TruncatedText> },
+    { label: "题型", width: 54, visible: rows.some(category), render: category },
+    { label: "子类型", width: 108, visible: rows.some(subtype), render: subtype },
+    { label: "证据", width: 256, visible: [...evidence.values()].some(items => items.length), render: row => {
+      const sources = evidence.get(row.id) || [];
+      const source = sources[0];
+      return source ? <div className="golden-table-evidence">
+        <button type="button" className="text-button" aria-label={source.label} title={source.label}
+          onClick={event => { event.stopPropagation(); setCitation(source.citation); }}>
+          <Icon name="cite" />
+          {source.documentLabel && <span className="golden-evidence-name">{source.documentLabel}</span>}
+          {source.pageLabel && <span>{source.documentLabel && "· "}{source.pageLabel}</span>}
+        </button>
+        {sources.length > 1 && <span className="muted" title="在题目详情查看其余证据">+{sources.length - 1}</span>}
+      </div> : undefined;
+    } },
+    { label: "来源", width: 116, visible: pool && rows.some(row => row.source), render: row => row.source && (sourceNames[row.source] || displayText(row.source)) },
+    { label: "生成时间", width: 116, visible: pool && rows.some(row => row.created_at),
+      render: row => row.created_at && <time dateTime={row.created_at} title={row.created_at}>{localShortTime(row.created_at)}</time> },
+    { label: "状态", width: 120, visible: pool && rows.some(row => row.review_status),
+      render: row => row.review_status && <IconLabel name="status">{reviewNames[row.review_status] || displayText(row.review_status)}</IconLabel> },
+    { label: "主题簇", width: 114, visible: rows.some(row => row.topic), render: row => row.topic },
+    { label: "难度", width: 54, visible: rows.some(row => row.difficulty), render: row => row.difficulty && (difficultyNames[row.difficulty] || row.difficulty) },
+    { label: "出题方式", width: 88, visible: rows.some(row => row.method), render: row => row.method },
+    { label: "考查环节", width: 92, visible: rows.some(row => row.stage), render: row => stageNames[row.stage || ""] || row.stage },
+    { label: "硬校验", width: 68, visible: rows.some(row => typeof row.validity === "boolean"),
+      render: row => <ResultMark value={row.validity ?? undefined} yes="硬校验通过" no="硬校验未通过" /> },
+    { label: "Probe", width: 138, visible: rows.some(row => probeResult(row.probe) || typeof row.probe?.score === "number"),
+      render: row => [probeResult(row.probe), typeof row.probe?.score === "number" && goldenScore(row.probe.score)].filter(Boolean).join(" · ") || undefined },
+    { label: "QC 分数", width: 72, visible: rows.some(row => typeof row.qc_score === "number"),
+      render: row => typeof row.qc_score === "number" ? goldenScore(row.qc_score) : undefined },
+    { label: "人工审核", width: 88, visible: rows.some(row => typeof row.human_reviewed === "boolean"),
+      render: row => typeof row.human_reviewed === "boolean" ? <span className="golden-cell-status">
+        <Icon name={row.human_reviewed ? "checks" : "time"} />{row.human_reviewed ? "已确认" : "未确认"}</span> : undefined },
+    { label: "Baseline", width: 76, visible: !pool && verdicts.size > 0,
+      render: row => <ResultMark value={verdicts.get(row.id)} yes="Baseline 答对" no="Baseline 答错" /> },
+    { label: "详情", width: 52, render: row => <button type="button" className="text-button"
+      onClick={event => { event.stopPropagation(); setSelected(row); }}>详情</button> },
+  ];
+  const visibleColumns = columns.filter(column => column.visible !== false);
+
+  useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [group, search]);
+
+  return <div className="golden-paper">
+    {!pool && <PaperComposition rows={rows} baseline={verdicts} group={group} onGroup={setGroup} onQuestion={setSelected} />}
+    <Card className="golden-table-card">
+      <header className="golden-table-toolbar">
+        <div className="golden-table-heading"><h2><IconLabel name="golden">{pool ? "候选题" : "试题列表"}</IconLabel></h2>
+          {(!pool || candidates) && <span className="muted" aria-live="polite">
+            {pool && candidates && candidates.total > rows.length ? `最近 ${rows.length} 道 · 共 ${candidates.total} 道` : `${filtered.length} 题`}
+          </span>}
+        </div>
+        {!pool && <label className="search golden-search"><Icon name="search" size={14} />
+          <input type="search" aria-label="搜索题目" placeholder="搜索题号或题目" value={search} onChange={event => setSearch(event.target.value)} />
+        </label>}
+      </header>
+      {poolError ? <p role="alert">{poolError} <button className="text-button" onClick={() => { setPoolError(""); setRetry(value => value + 1); }}>重试</button></p>
+        : pool && !candidates ? <LoadingSkeleton label="正在读取候选题" />
+        : filtered.length ? <div ref={scroll} className="table-scroll golden-paper-scroll" tabIndex={0} role="region" aria-label="题目表格滚动区域">
+          <DataTable className="golden-paper-table" aria-label={pool ? "候选池题目" : "当前测试集题目"}
+            style={{ width: `max(100%, ${visibleColumns.reduce((sum, column) => sum + column.width, 0)}px)` }}>
+            <thead><tr>{visibleColumns.map(column => <th key={column.label} scope="col" style={{ width: column.width }}>{column.label}</th>)}</tr></thead>
+            <tbody>{filtered.map(row => <tr key={row.id} onClick={() => setSelected(row)}>
+              {visibleColumns.map(column => <td key={column.label}>{column.render(row) ?? "—"}</td>)}
+            </tr>)}</tbody>
+          </DataTable>
+        </div> : <p className="muted">{pool ? "候选池暂无题目。" : "没有符合条件的题目。"}</p>}
+    </Card>
+    {selected && <PaperQuestionDrawer key={selected.id} row={selected} cutoff={pool ? undefined : paper.created_at}
+      documents={documents} onClose={() => setSelected(undefined)} />}
+    <CitationDrawer citation={citation} onClose={() => setCitation(null)} />
+  </div>;
+}
+
+function savedArtifact<T extends Artifact>(items: T[] | undefined, cutoff?: string) {
+  return items?.find(item => !cutoff || (item.created_at && Date.parse(item.created_at) <= Date.parse(cutoff)));
+}
+
+function PaperQuestionDrawer({ row, cutoff, documents, onClose }: {
+  row: Question; cutoff?: string; documents: Map<string, string>; onClose: () => void;
 }) {
   const path = `/api/governance/questions/${encodeURIComponent(row.id)}`;
   const [detail, setDetail] = useState<QuestionDetails>();
-  const [documents, setDocuments] = useState<DocumentLink[]>([]);
-  const [verdicts, setVerdicts] = useState<Verdicts>();
-  const [qualityError, setQualityError] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<QualityKind>();
+  const [confirmed, setConfirmed] = useState<QualityKind>();
+  const [rerun, setRerun] = useState<Partial<Record<QualityKind, boolean>>>({});
+  const [citation, setCitation] = useState<CitationSource | null>(null);
+  const running = useRef(false);
   useEffect(() => {
     let active = true;
     void detailJson<QuestionDetails>(path).then(value => { if (active) setDetail(value); })
-      .catch(() => { if (active) setQualityError(true); });
-    if (row.evidence?.length || row.sources?.length) {
-      void getJson<DocumentLink[]>("/api/documents").then(value => { if (active && Array.isArray(value)) setDocuments(value); }).catch(() => {});
-    }
-    if (!backup && workspace?.current_baseline_id) {
-      const baselineId = workspace.current_baseline_id;
-      const read = async (): Promise<Verdicts> => {
-        const before = await detailJson<any>(`/api/evaluations/${encodeURIComponent(baselineId)}/comparison-cases`);
-        if (before.id !== baselineId || before.status !== "completed" || before.dataset_version_id !== source.id) return {};
-        const baseline = before.cases?.find((item: any) => item.question_id === row.id)?.passed ?? undefined;
-        try {
-          const optimization = await getJson<any>("/api/optimization?light=true");
-          if (optimization.id !== workspace.current_experiment_id) return { baseline };
-          const binding = comparisonSource({ workspace, evaluation: before, optimization });
-          if (binding.baselineBlocked || !binding.runId || !completeResult(binding.candidate)) return { baseline };
-          const comparison = await readComparisonList(binding);
-          const after = comparison.rows.find((item: any) => item.question_id === row.id)?.after?.passed ?? undefined;
-          return { baseline, after, name: schemeName(binding.candidate), comparable: typeof baseline === "boolean" && typeof after === "boolean" };
-        } catch {
-          return { baseline };
-        }
-      };
-      void read().then(value => { if (active) setVerdicts(value); }).catch(() => { if (active) setVerdicts({}); });
-    }
+      .catch(reason => { if (active) setError(errorMessage(reason)); });
     return () => { active = false; };
-  }, [path, source.id, workspace?.current_baseline_id, workspace?.current_experiment_id, backup]);
+  }, [path]);
 
-  const chunks = detail?.evidence_details?.flatMap(entry => entry.chunks || []) ?? [];
-  const evidence = (row.locations?.length ? row.locations : row.sources?.length ? row.sources :
-    (row.evidence ?? []).flatMap(entry => (entry.source_chunk_ids ?? []).map<Source>((id, index) => ({
-      chunk_id: id, quote: entry.evidence_key_points?.[index] ?? entry.evidence_key_points?.join("\n"),
-    })))).filter(entry => entry.quote || entry.chunk_text);
-  const probe = frozenArtifact(detail?.probe_history, source.created_at);
-  const qc = frozenArtifact(detail?.qc_history, source.created_at);
-  const checks: [string, boolean | undefined][] = [
-    [row.test_category === "negative" ? "证据边界校验" : "证据在原文中逐字找到",
-      row.test_category === "negative" || row.locations?.length ? row.validity : undefined],
-    ["检索 Probe", probe && ["passed", "probe_passed"].includes(probe.status || "")],
-    ["整卷 QC", qc && ["passed", "qc_passed"].includes(qc.status || "")],
-    ["Gate 1 人工确认", true],
-  ];
-  const verdictText = (value?: boolean) => value === true ? "答对" : value === false ? "答错" : "—";
-  const tags = [`${category(row)}题`, method(row), stage(row) !== "—" && `考查${stage(row)}`,
-    row.difficulty && `难度${row.difficulty}`, "已冻结"].filter((value): value is string => Boolean(value) && value !== "—");
+  const probe = savedArtifact(detail?.probe_history, rerun.probe ? undefined : cutoff);
+  const qcRecord = savedArtifact(detail?.qc_history, rerun.qc ? undefined : cutoff);
+  const qc = qcRecord && { ...qcRecord.result, ...qcRecord };
+  const chunks = [...detail?.evidence_details?.flatMap(entry => entry.chunks || []) || [], ...qc?.qc_input_evidence || []];
+  const evidence = sourcesFor(row, documents, chunks);
+  const allowed = !!cutoff && !!detail && detail.stage !== "superseded";
+  const qcAllowed = detail?.probe_status ? detail.probe_status === "probe_passed" : ["passed", "probe_passed"].includes(probe?.status || "");
+
+  const run = async (kind: QualityKind) => {
+    if (running.current || !allowed || kind === "qc" && !qcAllowed) return;
+    running.current = true;
+    setBusy(kind);
+    setConfirmed(undefined);
+    setError("");
+    try {
+      await postJson(`${path}/${kind}`);
+      setRerun(previous => ({ ...previous, [kind]: true }));
+      try {
+        setDetail(await getJson<QuestionDetails>(path));
+      } catch (reason) {
+        setError(`运行已完成，读取结果失败：${errorMessage(reason)}`);
+      }
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      running.current = false;
+      setBusy(undefined);
+    }
+  };
+
+  const tags = [category(row), subtype(row)].filter((value): value is string => Boolean(value));
   return <DrawerShell open onOpenChange={open => !open && onClose()} title={row.slot || "题目详情"} headerTags={tags} className="golden-paper-drawer">
     <div className="drawer-body">
-      <Card><h3><IconLabel name="verify">问题</IconLabel></h3><p className="golden-full-question">{presentationText(row.question || "—")}</p>
-        {row.realism_note && <p className="golden-realism">{presentationText(row.realism_note)}</p>}
+      <Card><h3><IconLabel name="verify">问题</IconLabel></h3><p className="golden-full-question">{questionText(row)}</p></Card>
+      <Card className="golden-reference"><h3><IconLabel name="doc">参考答案</IconLabel></h3>
+        <CaseAnswer text={emphasizeValues(row.reference_answer || "—")} reference />
       </Card>
-      <Card className="golden-reference"><h3><IconLabel name="doc">参考答案</IconLabel></h3><CaseAnswer text={emphasizeValues(row.reference_answer || "—")} reference /></Card>
-      <Card><h3><IconLabel name="cite">标准证据{evidence.length > 0 && ` · ${evidence.length} 段`}</IconLabel></h3>
-        {evidence.length ? evidence.map((entry, index) => {
-          const chunk = chunks.find(item => item.chunk_id === entry.chunk_id);
-          const doc = documents.find(item => item.id === (entry.document_id || chunk?.document_id));
-          const fullName = entry.document_name || chunk?.document_name || doc?.name;
-          const start = answerPageLocation(fullName, entry.page_start ?? chunk?.page_start);
-          const end = answerPageLocation(fullName, entry.page_end ?? chunk?.page_end);
-          const label = start.book == null ? "" : `第 ${start.book}${end.book != null && end.book !== start.book ? `–${end.book}` : ""} 页`;
-          return <div className="golden-saved-source" key={index}>
-            {fullName && <header><span title={fullName}>{readableSourceName(fullName)}</span>{label && <span>{label}</span>}
-              {start.pdf != null && <CitationButton citation={{ document_id: doc?.id || entry.document_id || chunk?.document_id,
-                document: fullName, page_start: start.pdf, page_end: end.pdf, book_page_start: start.book, book_page_end: end.book,
-                content_preview: entry.quote || entry.chunk_text }}>查看原文</CitationButton>}
-            </header>}
-            <RichContent mode="evidence" text={entry.quote || entry.chunk_text || ""} />
-          </div>;
-        }) : <p>{row.test_category === "negative" ? "按参考答案核对回答边界。" : "—"}</p>}
+      <Card><h3><IconLabel name="cite">证据原文</IconLabel></h3>
+        {evidence.length ? evidence.map(({ label, citation: source }, index) => <div className="golden-saved-source" key={index}>
+          {label && (source.page_start != null ? <button type="button" className="text-button" onClick={() => setCitation(source)}>
+            <IconLabel name="cite">{label}</IconLabel></button> : <strong>{label}</strong>)}
+          {source.content_preview && answerMarkup(source.content_preview, "citation")}
+        </div>) : <p className="muted">{row.test_category === "negative" ? "此题按资料边界核对。" : "暂无已定位证据。"}</p>}
       </Card>
-      <div className="golden-drawer-outcomes">
-        <Card><h3><IconLabel name="checks">冻结前的质量检查</IconLabel></h3><ul>
-          {checks.map(([label, result]) => <StatusLine key={label} result={result}>{`${label}${result === false ? "未通过" : result === undefined ? " · —" : ""}`}</StatusLine>)}
-        </ul>{qualityError && <p role="status">质量记录读取失败。</p>}</Card>
-        <Card><h3><IconLabel name="report">评测结果</IconLabel></h3>{backup || !workspace?.current_baseline_id ? <p>—</p> :
-          !verdicts ? <LoadingSkeleton label="正在读取已保存的评测结果" /> : <>
-            <ul><StatusLine result={verdicts.baseline}>{`Baseline ${verdictText(verdicts.baseline)}`}</StatusLine>
-              {verdicts.name && <StatusLine result={verdicts.after}>{`${verdicts.name} ${verdictText(verdicts.after)}`}</StatusLine>}
-            </ul>
-            {verdicts.comparable && <a href={`#verification?tab=compare&q=${encodeURIComponent(row.id)}`}>看回答对比</a>}
-          </>}
-        </Card>
-      </div>
+      <Card className="golden-quality-card"><h3><IconLabel name="checks">质检过程</IconLabel></h3>
+        {error && <p role="alert">{error}</p>}
+        {!detail && !error && <LoadingSkeleton label="正在读取已保存的质检记录" />}
+        {detail && <QualityProcess row={row} probe={probe} qc={qc} evidence={evidence} busy={busy}
+          rerun={rerun} canRun={allowed} canRunQc={qcAllowed} onConfirm={setConfirmed} />}
+      </Card>
     </div>
+    <CitationDrawer citation={citation} onClose={() => setCitation(null)} />
+    <ConfirmDialog open={!!confirmed} onOpenChange={open => !open && setConfirmed(undefined)}
+      title={confirmed === "probe" ? "确认运行 Probe" : "确认运行 QC"}
+      onConfirm={() => { if (confirmed) void run(confirmed); }}>
+      <p>将重新校验当前题目，会调用模型并产生费用。</p><p>不会影响当前线上版本。</p>
+    </ConfirmDialog>
   </DrawerShell>;
+}
+
+const qcCheckNames: Record<string, string> = {
+  evidence_support: "证据支撑", answer_content: "参考答案内容", answerable: "题目可回答",
+  clarity: "问法清晰", grounded: "答案有据", passed: "内容校验",
+  checks_complete: "检查项齐全", scope_valid: "适用范围", safety_valid: "安全边界", prohibited_clear: "禁止项",
+};
+
+function QualityProcess({ row, probe, qc, evidence, rerun, busy, canRun, canRunQc, onConfirm }: {
+  row: Question; probe?: Probe; qc?: Qc; evidence: Evidence[]; rerun: Partial<Record<QualityKind, boolean>>;
+  busy?: QualityKind; canRun: boolean; canRunQc: boolean; onConfirm: (kind: QualityKind) => void;
+}) {
+  const probeDetails = probe?.probe_details;
+  const result = probeResult({ ...probe, classification: probeDetails?.classification || probe?.classification, execution_status: probeDetails?.probe_execution_status });
+  const expected = new Set(row.evidence?.flatMap(entry => entry.source_chunk_ids || []));
+  const hits = probeDetails?.retrieval_trace?.final ?? probeDetails?.vector?.top_k;
+  const rank = hits?.findIndex(hit => [hit.chunk_id, ...hit.matched_child_ids || []].some(id => id && expected.has(id)));
+  const recall = row.test_category === "negative" && !expected.size ? "按资料边界核对" :
+    rank == null || !expected.size ? "未记录" : rank < 0 ? "未命中" : `首个命中第 ${rank + 1} 位`;
+  const exact = row.test_category === "negative" ? "不适用" : row.locations?.length ? "已定位" : "未记录";
+  const steps = [
+    ["硬校验", typeof row.validity === "boolean" ? row.validity ? "通过" : "未通过" : "未记录"],
+    ["证据逐字定位", exact],
+    ["检索召回实测", recall],
+    ["结论", result ?? "未记录"],
+  ];
+  const checks = new Map(Object.entries({ ...qc?.content_validation, ...qc?.content_validation?.checks, ...qc?.checks })
+    .filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
+  if (typeof qc?.score === "number" && typeof qc.threshold === "number") checks.set(`分数达到 ${qc.threshold}`, qc.score >= qc.threshold);
+  if (row.test_category === "ablation" && typeof qc?.ablation_valid === "boolean") checks.set("消融属性", qc.ablation_valid);
+  const qcStatus = qc?.status === "qc_passed" || qc?.status === "passed" ? "通过" :
+    qc?.status === "qc_failed" || qc?.status === "failed" ? "未通过" : "未记录";
+  const text = (value: string) => presentationText(citationPlainText(value.replace(/(?:DOC-[\w-]+-)?\bC-\d+\b/g, id =>
+    evidence.find(item => item.citation.document_id && id.startsWith(item.citation.document_id))?.label || "原质检引用片段")));
+
+  return <div className="golden-quality-grid">
+    <section className="golden-quality-panel">
+      <header><h4><IconLabel name="search">Probe</IconLabel></h4><span className="muted">
+        {result || "未记录"}{typeof probe?.score === "number" && ` · ${goldenScore(probe.score)} 分`}
+      </span></header>
+      <ol className="golden-probe-steps">{steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}</ol>
+      {probe && <><p><strong>题目有效性</strong> {text(probe.question_validity_reason || probe.reason || "未记录")}</p>
+        <p><strong>召回观察</strong> {text(probe.retrieval_observation || recall)}</p></>}
+      {rerun.probe && probe?.created_at && <p className="muted">本次重跑 · {localShortTime(probe.created_at)}</p>}
+      {canRun && <button type="button" className="secondary" disabled={!!busy} onClick={() => onConfirm("probe")}>{busy === "probe" ? "运行中…" : "运行 Probe"}</button>}
+    </section>
+    <section className="golden-quality-panel">
+      <header><h4><IconLabel name="checks">QC</IconLabel></h4><span className="muted">
+        {qcStatus}{typeof qc?.score === "number" && ` · ${goldenScore(qc.score)} 分`}
+      </span></header>
+      {checks.size > 0 ? <ul className="golden-qc-checks">{[...checks].map(([label, value]) => <li key={label}>
+        <ResultMark value={value} yes="通过" no="未通过" />{qcCheckNames[label] || label.replaceAll("_", " ")}
+      </li>)}</ul> : qc && <p className="muted">保存记录未提供分项判定。</p>}
+      {qc?.reason && <p>{text(qc.reason)}</p>}
+      {qc?.ablation_reason && row.test_category === "ablation" && <p>{text(qc.ablation_reason)}</p>}
+      {!qc?.reason && !!qc?.issues?.length && <ul className="golden-qc-notes">{qc.issues.map((note, index) => <li key={index}>{text(note)}</li>)}</ul>}
+      {rerun.qc && qc?.created_at && <p className="muted">本次重跑 · {localShortTime(qc.created_at)}</p>}
+      {canRun && <button type="button" className="secondary" disabled={!!busy || !canRunQc}
+        title={!canRunQc ? "Probe 通过后可运行 QC" : undefined} onClick={() => onConfirm("qc")}>{busy === "qc" ? "运行中…" : "运行 QC"}</button>}
+    </section>
+  </div>;
 }

@@ -4,6 +4,80 @@ import json
 from .diagnostic_categories import DIAGNOSTIC_CATEGORIES
 
 
+def _paper_question(question):
+    validation = question.get('validation') or {}
+    return {
+        'id': question['id'],
+        'slot': question.get('display_id') or question.get('coverage_slot'),
+        'question': question.get('question') or question.get('user_query'),
+        'test_category': question.get('test_category') or question.get('evaluation_group'),
+        'subtype': question.get('question_subtype'),
+        'method': question.get('generation_method'),
+        'negative_subtype': question.get('negative_subtype') or question.get('expected_behavior'),
+        'stage': question.get('test_node') or question.get('assessment_stage'),
+        'topic': question.get('topic_cluster') or question.get('business_topic'),
+        'difficulty': question.get('difficulty'),
+        'realism_note': question.get('realism_note'),
+        'reference_answer': question.get('reference_answer') or question.get('expected_response'),
+        'validity': validation.get('valid'),
+        'evidence': question.get('evidence') or [],
+        'locations': validation.get('evidence_locations') or [],
+        'sources': (question.get('business_requirements') or {}).get('sources') or [],
+        'replace_slot': question.get('replace_slot'),
+    }
+
+
+def _attach_quality(db, rows, cutoff=None):
+    if not rows:
+        return
+    inputs = [row['id'] for row in rows]
+    ids = ','.join('?' for _ in inputs)
+    before = 'AND julianday(created_at) <= julianday(?)' if cutoff else ''
+    params = (*inputs, cutoff) if cutoff else inputs
+    probes = {r['question_id']: dict(r) for r in db.execute(f"""
+        SELECT question_id, json_extract(result_json,'$.status') status,
+            json_extract(result_json,'$.score') score,
+            json_extract(result_json,'$.probe_details.classification') classification,
+            json_extract(result_json,'$.probe_details.probe_execution_status') execution_status
+        FROM probe_results WHERE id IN (
+            SELECT MAX(id) FROM probe_results WHERE question_id IN ({ids}) {before} GROUP BY question_id)
+    """, params)}
+    scores = dict(db.execute(f"""
+        SELECT question_id, json_extract(result_json,'$.score') FROM qc_results WHERE id IN (
+            SELECT MAX(id) FROM qc_results WHERE question_id IN ({ids}) {before} GROUP BY question_id)
+    """, params))
+    reviews = dict(db.execute(f"""
+        SELECT question_id, decision FROM review_events WHERE id IN (
+            SELECT MAX(id) FROM review_events WHERE question_id IN ({ids}) AND gate='dataset'
+                {before} GROUP BY question_id)
+    """, params))
+    for row in rows:
+        row['probe'] = probes.get(row['id'])
+        row['qc_score'] = scores.get(row['id'])
+        decision = reviews.get(row['id'])
+        if decision is not None or not cutoff:
+            row['human_reviewed'] = decision in {'approved', 'dataset_confirmed'}
+
+
+def recent_candidates(store):
+    with store.connection() as db:
+        db.execute("BEGIN")
+        total = db.execute("SELECT COUNT(*) FROM questions WHERE stage='candidate'").fetchone()[0]
+        saved = db.execute("""
+            SELECT * FROM questions WHERE stage='candidate' ORDER BY created_at DESC, id DESC LIMIT 50
+        """).fetchall()
+        rows = []
+        for record in saved:
+            item = store._row(record)
+            raw = item['raw']
+            row = _paper_question({**raw, **{key: item[key] for key in
+                ('id', 'question', 'reference_answer', 'evidence', 'test_category', 'negative_subtype')}})
+            rows.append({**row, 'source': raw.get('source'), 'created_at': item['created_at'],
+                         'review_status': item['review_status']})
+        _attach_quality(db, rows)
+    return {'total': total, 'rows': rows}
+
+
 def frozen_paper_view(store, snapshot_id):
     """Project the approved paper and its saved replacement pool without reading live questions."""
     with store.connection() as db:
@@ -18,31 +92,14 @@ def frozen_paper_view(store, snapshot_id):
 
     def project(row, saved):
         questions = {question['id']: question for question in saved.get('questions', [])}
-        projected = []
-        for question_id in saved.get('question_ids', []):
-            question = questions.get(question_id, {})
-            validation = question.get('validation') or {}
-            projected.append({
-                'id': question_id,
-                'slot': question.get('display_id') or question.get('coverage_slot'),
-                'question': question.get('question') or question.get('user_query'),
-                'test_category': question.get('test_category') or question.get('evaluation_group'),
-                'method': question.get('generation_method'),
-                'negative_subtype': question.get('negative_subtype') or question.get('expected_behavior'),
-                'stage': question.get('test_node') or question.get('assessment_stage'),
-                'difficulty': question.get('difficulty'),
-                'realism_note': question.get('realism_note'),
-                'reference_answer': question.get('reference_answer') or question.get('expected_response'),
-                'validity': validation.get('valid'),
-                'evidence': question.get('evidence') or [],
-                'locations': validation.get('evidence_locations') or [],
-                'sources': (question.get('business_requirements') or {}).get('sources') or [],
-                'replace_slot': question.get('replace_slot'),
-            })
+        projected = [_paper_question(questions.get(question_id, {'id': question_id}))
+                     for question_id in saved.get('question_ids', [])]
         return {'id': row['id'], 'created_at': row['created_at'],
                 'generation_run_id': saved.get('generation_run_id'), 'questions': projected}
 
     main = project(paper, snapshot)
+    with store.connection() as db:
+        _attach_quality(db, main['questions'], paper['created_at'])
     reserve = project(*backup) if backup else None
     if reserve:
         slots = {question['slot']: question['test_category'] for question in main['questions'] if question['slot']}
