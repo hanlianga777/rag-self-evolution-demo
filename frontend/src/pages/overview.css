@@ -11,6 +11,7 @@
   margin-bottom:calc(14px - var(--score-growth) * .6);
 }
 .overview-page .ui-ov-big :is(.from,.to,.unit,.arrow) { font-size:inherit; }
+.overview-page .ui-ov-big :is(.from,.to) { letter-spacing:-.03em; }
 .overview-page .ui-ov-big .from { font-weight:700; }
 .overview-page .ui-ov-facts { gap:12px 20px; }
 .overview-page .ui-ov-fact { align-items:center; padding:0; color:var(--ui-ink); }
