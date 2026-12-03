@@ -50,10 +50,9 @@ it("does not invent manual publication evidence for incomplete historical snapsh
 it("keeps answer telemetry out of chat and preserves request metadata in the local saved record", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => streamResponse({ baseline: { answer: "实际完整回答", evidence: [], sources: [], version: "PROD-audit", config: { prompt_strategy: "Abstention" }, latency_ms: 130, input_tokens: 41, output_tokens: 12, source: { provider_id: "internal-provider", corpus_fingerprint: "internal-corpus" } }, model: "internal-model", mode: "live", latency_ms: 130 })));
   await render(<AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} productionVersion="PROD-audit" isReleased badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
-  await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
   vi.useFakeTimers();
   try {
-    await act(async () => document.querySelector<HTMLButtonElement>(".chat-composer button")!.click());
+    await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
     expect(document.querySelector(".chat-message.assistant .comparison-body")?.textContent).toBe("实");
     await act(async () => { await vi.advanceTimersByTimeAsync(8); });
     expect(document.querySelector(".chat-message.assistant .comparison-body")?.textContent).toBe("实际");

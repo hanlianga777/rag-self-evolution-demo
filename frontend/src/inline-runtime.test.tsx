@@ -11,22 +11,32 @@ import { OperationProvider } from "./operation";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { document.body.innerHTML = ""; localStorage.clear(); sessionStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it("shows assistant waiting inline and renders the streamed answer from a completion frame", async () => {
+it("sends an example card directly, shows inline waiting and renders the answer", async () => {
   let respond!: (value: Response) => void;
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { respond = resolve; })));
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<OperationProvider restore={false}><AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} onOpenDocument={() => {}} /></OperationProvider>));
   const send = () => document.querySelector<HTMLButtonElement>(".chat-composer button")!;
   expect(send().disabled).toBe(true);
-  await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
-  expect(fetch).not.toHaveBeenCalled();
-  expect(document.querySelector<HTMLInputElement>(".chat-composer input")!.value).toBe("冻结正向示例");
-  expect(send().getAttribute("aria-label")).toBe("发送");
-  await act(async () => send().click());
-  expect(send().getAttribute("aria-label")).toBe("停止");
-  expect(document.querySelector(".thinking-message")?.textContent).toContain("思考中…");
-  expect(document.querySelector(".ui-run")).toBeNull();
-  await act(async () => respond(new Response('data: '+JSON.stringify({type:'done',result:{ baseline: { answer: "完整回答内容", sources: [], evidence: [] }, model: "DeepSeek", mode: "live" }})+'\n\n', { status: 200 })));
+  vi.useFakeTimers();
+  try {
+    await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/preview/stream"),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ question: "冻结正向示例" }) }));
+    expect(document.querySelector(".chat-message.user")?.textContent).toBe("冻结正向示例");
+    expect(document.querySelector<HTMLInputElement>(".chat-composer input")!.value).toBe("");
+    expect(send().getAttribute("aria-label")).toBe("停止");
+    expect(document.querySelector(".thinking-message")?.textContent).toContain("思考中…");
+    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 0 秒");
+    await act(async () => { await vi.advanceTimersByTimeAsync(2200); });
+    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 2 秒");
+    expect(document.querySelector(".ui-run")).toBeNull();
+    await act(async () => respond(new Response('data: '+JSON.stringify({type:'done',result:{ baseline: { answer: "完整回答内容", sources: [], evidence: [] }, model: "DeepSeek", mode: "live" }})+'\n\n', { status: 200 })));
+    expect(document.querySelector(".thinking-message")).toBeNull();
+    expect(document.querySelector(".chat-message.assistant .comparison-body")?.textContent).toBe("完");
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+  } finally { vi.useRealTimers(); }
   expect(document.querySelector(".thinking-message")).toBeNull();
   expect(document.body.textContent).toContain("完整回答内容");
   expect(document.querySelector(".typing-cursor")).toBeNull();
@@ -43,7 +53,6 @@ it("stops the current chat request without an error or a stale answer", async ()
   await act(async () => root.render(<AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} />));
   const button = () => document.querySelector<HTMLButtonElement>(".chat-composer button")!;
   await act(async () => document.querySelector<HTMLButtonElement>(".chat-example")!.click());
-  await act(async () => button().click());
   const signal = fetcher.mock.calls[0][1]?.signal;
   expect(signal?.aborted).toBe(false);
   await act(async () => button().click());
