@@ -122,14 +122,14 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
   const [exampleFailureId, setExampleFailureId] = useState<string>();
   useEffect(() => {
     let cancelled = false;
-    if (tab !== "qa" || !exampleBaselineId || exampleBaseline.status !== "completed" || Array.isArray(exampleBaseline.cases)) return;
+    if (!exampleBaselineId || exampleBaseline.status !== "completed" || Array.isArray(exampleBaseline.cases)) return;
     setExampleFailureId(undefined);
     void getJson<any>(`/api/evaluations/${encodeURIComponent(exampleBaselineId)}`).then(run => {
       if (run.id !== exampleBaselineId) throw new Error("示例身份不匹配");
       if (!cancelled) setExampleRun(run);
     }).catch(() => { if (!cancelled) setExampleFailureId(exampleBaselineId); });
     return () => { cancelled = true; };
-  }, [tab, exampleBaselineId, exampleBaseline?.status]);
+  }, [exampleBaselineId, exampleBaseline?.status]);
   const exampleSource = Array.isArray(exampleBaseline?.cases) ? exampleBaseline : exampleRun?.id === exampleBaselineId ? exampleRun : null;
   const examples = !data.workspace?.requires_new_golden && !data.workspace?.requires_new_baseline && !data.workspace?.baseline_unavailable_reason && data.workspace?.current_baseline_id === exampleBaselineId ? frozenChatExamples(exampleSource, data.workspace?.current_golden_id) : [];
   const examplesLoading = !!exampleBaselineId && exampleBaseline?.status === "completed" && !exampleSource && exampleFailureId !== exampleBaselineId;
@@ -146,7 +146,7 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
   return <PageShell className={`page verification-page verification-${tab}`} page="verification" tabs={<div className="tabs"><button data-label="Before/After" aria-pressed={tab === "compare"} className={tab === "compare" ? "selected" : ""} onClick={() => setTab("compare")}>Before/After</button><button data-label="实时问答" aria-pressed={tab === "qa"} className={tab === "qa" ? "selected" : ""} onClick={() => setTab("qa")}>实时问答</button><button data-label="Monitoring" aria-pressed={tab === "monitoring"} className={tab === "monitoring" ? "selected" : ""} onClick={() => setTab("monitoring")}>Monitoring</button></div>} resetKey={tab}>
     {tab === "qa" && <AssistantPage examples={examples} examplesLoading={examplesLoading} examplesFailed={!!exampleBaselineId && exampleFailureId === exampleBaselineId} onAnswered={()=>{void refresh().catch(reason=>setError(errorMessage(reason)));}} events={monitoring.events} assessmentBusy={busy} onAssess={assessAnswer} badCases={data.badCases || []} onOpenBadCase={() => { location.hash = "evaluation"; }} onOpenCitation={setCitation} />}
     {tab === "qa" && error && !eventDetail && <p className="error-notice" role="alert">{error}</p>}
-    {(tab === "compare" || !pagesWarming) && <div hidden={tab !== "compare"}><SavedAnswerComparison questionId={questionId} data={data} onOpenCitation={setCitation}/></div>}
+    {(tab === "compare" || !pagesWarming) && <div className="comparison-page-content" hidden={tab !== "compare"}><SavedAnswerComparison questionId={questionId} data={data} onOpenCitation={setCitation}/></div>}
     {tab === "monitoring" && <div className="monitoring-layout">
     <Section title={<IconLabel name="status">线上运行</IconLabel>}>
       <div className="monitoring-stats" aria-label="线上问答统计">{stats.map(({icon, label, value}) => <div key={label}>
@@ -224,10 +224,40 @@ export function VerificationPage({ data }: { data: any; onOpenCitation?: (citati
     </Section>}
     </div>}
     <ConfirmDialog open={agentConfirm} onOpenChange={setAgentConfirm} title="确认启动监控 Agent" busy={busy} onConfirm={() => { setAgentConfirm(false); void startAgent(); }}><p>将为所选反馈生成 Round 1 优化 Candidate，会调用模型并产生费用。</p><p>不会影响当前线上版本。</p></ConfirmDialog>
-    <DrawerShell className="workbench-drawer" open={!!eventDetail} onOpenChange={open => !open && setEventDetail(null)} title="线上问答与来源"><div className="drawer-body story-details"><Section title="反馈结论"><p>{eventDetail?.localOnly ? "仅本机保存，未关联线上反馈记录" : eventDetail?.determinable ? eventDetail.bad_case ? "人工判定为 Bad Case，后续以关联 Trigger 为准" : "人工判定正常" : "等待人工判断，尚非已确认 Bad Case"}</p></Section><Section title="问题"><CaseAnswer text={eventDetail?.question || "—"}/></Section><Section title="实际回答"><CaseAnswer text={eventDetail?.answer || "—"} final={eventDetail?.metrics?.retrieval_trace?.final ?? []}/></Section><Section title="版本与引用来源"><p>请求时版本：{productionName((data.versions || []).find((version:any)=>version.id===eventDetail?.source?.production_version_id))}</p><p>引用以保存检索记录为准；反馈记录未单独采集引用正文时，不推测来源。</p></Section>{eventDetail && !eventDetail.localOnly && <Section title={assessmentLabel ? `人工标注 · ${monitoringLabels[assessmentLabel]}` : "人工标注"}><label>问题原因（必填）<textarea aria-label="Bad Case 原因" value={assessmentReason} onChange={e=>setAssessmentReason(e.target.value)} maxLength={2000}/></label>{!assessmentLabel && <label>严重程度<select aria-label="标注严重程度" value={assessmentSeverity} onChange={e=>setAssessmentSeverity(e.target.value as 'ordinary'|'critical')}><option value="ordinary">一般</option><option value="critical">严重</option></select></label>}<div className="monitoring-assessment">
-      {!assessmentLabel && <button className="secondary" disabled={busy} onClick={() => void assess(eventDetail, false, "ordinary")}>标为正常</button>}
-      <button className="primary" disabled={busy || !assessmentReason.trim()} onClick={() => void assess(eventDetail, true, assessmentSeverity, assessmentLabel)}>{assessmentLabel ? "保存标注" : "保存 Bad Case 标注"}</button>
-    </div>{error && <p role="alert">{error}</p>}</Section>}</div></DrawerShell>
+    <DrawerShell className="workbench-drawer monitoring-event-drawer" open={!!eventDetail} onOpenChange={open => !open && setEventDetail(null)} title="线上问答与来源">
+      <div className="drawer-body story-details">
+        <Section title={<IconLabel name="verify">问答记录</IconLabel>}>
+          <div className="monitoring-event-summary">
+            <span>{eventDetail?.localOnly ? "仅本机保存" : eventDetail?.determinable
+              ? eventDetail.bad_case ? "已标注 Bad Case" : "已标为正常" : "待人工标注"}</span>
+            <span>{productionName((data.versions || []).find((version:any) => version.id === eventDetail?.source?.production_version_id))}</span>
+          </div>
+          <div className="monitoring-event-question"><CaseAnswer text={eventDetail?.question || "—"} /></div>
+          <CaseAnswer text={eventDetail?.answer || "—"} final={eventDetail?.metrics?.retrieval_trace?.final ?? []} full onOpenCitation={setCitation} />
+          {eventDetail && !monitoringCitationCount(eventDetail) && <p className="ui-body-muted">本次记录没有引用来源。</p>}
+        </Section>
+        {eventDetail && !eventDetail.localOnly && <Section title={<IconLabel name="checks">{assessmentLabel ? `人工标注 · ${monitoringLabels[assessmentLabel]}` : "人工标注"}</IconLabel>}>
+          <div className="monitoring-event-fields">
+            <label>问题原因 <small>标记问题时必填</small>
+              <textarea aria-label="Bad Case 原因" rows={3} placeholder="请说明回答中需要复核或修正的地方" value={assessmentReason}
+                onChange={event => setAssessmentReason(event.target.value)} maxLength={2000} />
+            </label>
+            {!assessmentLabel && <label>严重程度
+              <select aria-label="标注严重程度" value={assessmentSeverity} onChange={event => setAssessmentSeverity(event.target.value as "ordinary" | "critical")}>
+                <option value="ordinary">一般</option><option value="critical">严重</option>
+              </select>
+            </label>}
+          </div>
+          <div className="monitoring-assessment">
+            {!assessmentLabel && <button className="secondary" disabled={busy} onClick={() => void assess(eventDetail, false, "ordinary")}>标为正常</button>}
+            <button className="primary" disabled={busy || !assessmentReason.trim()} onClick={() => void assess(eventDetail, true, assessmentSeverity, assessmentLabel)}>
+              {assessmentLabel ? "保存标注" : "保存 Bad Case 标注"}
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </Section>}
+      </div>
+    </DrawerShell>
     <DrawerShell className="workbench-drawer" open={contextDetail} onOpenChange={setContextDetail} title="监控触发与实验上下文"><div className="drawer-body"><Section title="反馈与实验上下文"><p>反馈状态：{trigger ? displayText(trigger.status) : "暂无反馈"}</p>{!linkedContext && contextId ? error ? <p role="alert">{error}</p> : <LoadingSkeleton label="正在读取关联上下文" /> : <p>关联优化：{linkedContext ? "已建立" : "尚未确认，未创建上下文"}</p>}{linkedContext && <><p>Baseline：{currentContext ? "当前 Baseline" : "历史上下文，只读"}</p><p>{linkedContext.status === "pending_agent" ? "待启动 Round 1" : `Agent 状态：${displayText(linkedContext.status)} · Round ${linkedContext.result?.round ?? linkedContext.rounds?.at(-1)?.round ?? "未记录"}`}</p></>}</Section></div></DrawerShell>
     <CitationDrawer citation={citation} onClose={()=>setCitation(null)}/>
   </PageShell>;

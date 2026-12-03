@@ -85,20 +85,30 @@
 .document-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .knowledge-page .page-content > .panel .table-scroll table > :is(thead, tbody) > tr > :first-child { width: 35%; }
 .document-drawer { --drawer-width: 800px; }
-.document-drawer .detail-content { padding: 0; background: var(--canvas); }
+.document-drawer .detail-content { padding: 0; background: var(--canvas); overflow: hidden; }
+.document-inspector { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .document-drawer .document-tabs { background: var(--ui-surface); padding-inline: 24px; margin: 0; position: sticky; top: 0; z-index: 1; }
 .document-tabs button { border-radius:0; }
-.document-tab-content { padding: 18px 24px 28px; }
+.document-tab-content { flex: 1; min-height: 0; padding: 18px 24px 24px; overflow: auto; }
 .document-tab-content > .ui-card { padding: 14px 16px; }
-.document-pdf-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.document-chunks { display: grid; grid-template-columns: minmax(0, 245px) minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.document-parent-list { padding: 8px; display: grid; align-content: start; gap: 4px; max-height: calc(100dvh - 180px); overflow: auto; }
-.document-parent-list button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; padding: 7px 9px; text-align: left; white-space: normal; }
+.document-pdf-document { height: 100%; }
+.document-pdf-reader { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.document-pdf-reader figure { margin: 0 0 12px; border: 1px solid var(--ui-rule); border-radius: var(--ui-r-card); background: var(--ui-surface); overflow: hidden; }
+.document-pdf-reader figcaption { padding: 8px 12px; border-bottom: 1px solid var(--ui-rule); color: var(--ui-muted); font-size: var(--ui-fs-meta); }
+.document-pdf-image { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1.414; }
+.document-pdf-image > p { position: absolute; inset: 12px auto auto; margin: 0; }
+.document-pdf-image .citation-page-image { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; margin: 0; border: 0; }
+.citation-page-image[data-loading] { visibility: hidden; }
+.document-chunks { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 245px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+.document-parent-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; }
+.document-parent-list button { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; height: auto; padding: 7px 9px; text-align: left; white-space: normal; }
+.document-parent-list .document-name { white-space: normal; overflow-wrap: anywhere; }
 .document-parent-list button[aria-pressed="true"] { background: var(--ui-accent-tint); border: var(--ui-selected-border); }
 .document-parent-list button > span:first-child, .document-children header { display: flex; align-items: baseline; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }
 .document-chunks small { color: var(--ui-muted); }
-.document-children { min-width: 0; padding: 12px 14px; overflow-wrap: anywhere; }
+.document-children { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px 14px; overflow-wrap: anywhere; }
 .document-children > header { margin-bottom: 10px; }
+.document-child-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .document-child { border: 1px solid var(--ui-rule); border-radius: var(--ui-r-inner); padding: 8px 10px; }
 .document-child + .document-child { margin-top: 8px; }
 .document-child header button { padding: 0; white-space: nowrap; }
@@ -110,6 +120,5 @@
   .knowledge-page .table-scroll table { min-width: 680px !important; }
   .document-drawer .document-tabs { padding-inline: 16px; }
   .document-tab-content { padding-inline: 16px; }
-  .document-chunks { grid-template-columns: minmax(0, 1fr); }
-  .document-parent-list { max-height: 180px; }
+  .document-chunks { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(72px, min(28%, 180px)) minmax(0, 1fr); }
 }

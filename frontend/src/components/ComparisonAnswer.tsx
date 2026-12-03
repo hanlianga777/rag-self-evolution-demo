@@ -28,7 +28,7 @@ export function ComparisonAnswer({ row, points, side, onOpenCitation, aligned = 
 }) {
   return <StructuredAnswer
     {...comparisonAnswerData(row)}
-    scroll={aligned}
+    full={aligned}
     showSources={!aligned}
     points={points}
     side={side}

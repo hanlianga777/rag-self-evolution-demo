@@ -19,6 +19,7 @@ import {
   ReleaseSnapshot, correctCount, parameterRows, releaseDate, score, sourceName, versionName, versionResult,
 } from "../ui/release/ReleaseSnapshot";
 import { hardGateScore, ReleaseGovernance, releaseSteps, useGoldenFreeze, useReleaseReview } from "../ui/release/ReleaseGovernance";
+import { ReleaseEvaluationReport } from "../ui/release/ReleaseEvaluationReport";
 import { ConfirmDialog, DrawerShell } from "../components/Dialog";
 import { useOperation } from "../operation";
 
@@ -125,6 +126,13 @@ export function VersionsPage({ data }: { data: any }) {
     config: currentVersion.config,
     result: snapshot.evaluation_result || publishedCandidate?.result,
   } : null;
+  const reportPublished = !!report && released(report);
+  const reportBaselineId = reportPublished ? publishedBaselineId : report?.result?.baseline_run_id ?? data.optimization?.baseline_run_id;
+  const reportBaselineRun = reportBaselineId && reportBaselineId === data.evaluation?.id ? data.evaluation : undefined;
+  const reportRollback = reportBaselineId && previousVersion?.provenance === "bootstrap"
+    && previousVersion.snapshot?.baseline_run_id === reportBaselineId ? previousVersion : undefined;
+  const reportLedger = data.optimization?.baseline_run_id === reportBaselineId ? data.optimization?.result?.strategy126c?.ledger : undefined;
+  const rehearsal = currentReview?.rollback_rehearsal;
   return <PageShell className="page versions-page" page="versions">
     {error && <p className="error-notice" role="alert">{error}</p>}
     {currentVersion ? <Card variant="focus" className="release-current" aria-label="当前线上">
@@ -207,17 +215,23 @@ export function VersionsPage({ data }: { data: any }) {
       rollbackName={selectedRollback ? sourceName(selectedRollback, candidates) : undefined}
       result={versionResult(selectedVersion, data.evaluation)} onClose={() => setSelectedVersion(null)} />}
     <DrawerShell className="workbench-drawer" open={!!report} onOpenChange={open => !open && setReport(null)} title={`${candidateName(report)} · 发布报告`}>
-      <div className="drawer-body story-details">{report && <>
-        <Section title="发布资格结论"><QualificationVersions result={report.result}/><p>{blocker(report)}</p>
+      <div className="drawer-body story-details release-evaluation-report">{report && <>
+        <ReleaseEvaluationReport candidate={report} baselineId={reportBaselineId}
+          baseline={reportBaselineRun?.result ?? versionResult(reportRollback, data.evaluation)}
+          baselineConfig={reportBaselineRun?.config ?? reportRollback?.config}
+          ledger={Array.isArray(reportLedger) ? reportLedger : []}
+          qualification={reportPublished ? { gates: snapshot.hard_gate_results, regression: snapshot.regression,
+            rehearsed: rehearsal?.version_id === currentVersion.id && rehearsal?.rollback_version_id === reportRollback?.id && rehearsal?.passed } : undefined} />
+        {!reportPublished && <Section title="发布资格结论"><QualificationVersions result={report.result}/><p>{blocker(report)}</p>
           <p>Hard Gate：{report.result?.gates ? `${report.result.gates.passed_count} / ${report.result.gates.total}` : "未评测"} · Regression Check：{displayText(report.result?.regression?.status || "未评测")}</p>
-        </Section>
+        </Section>}
         {!released(report) && <Section title="优化假设与风险">
           <div className="muted-prose"><TruncatedText lines={3}>{agentDisplayText(report.reasoning?.hypothesis || "未记录")}</TruncatedText></div>
           <div className="muted-prose"><TruncatedText lines={3}>风险：{agentDisplayText(report.reasoning?.risk || "未记录")}</TruncatedText></div>
         </Section>}
-        <Section title={released(report) ? "当前运行配置与已发布方案" : "当前运行配置与待发布方案"}>
+        {!released(report) && <Section title="当前运行配置与待发布方案">
           {currentVersion?.config ? <ParameterDiff before={currentVersion.config} after={report.config}/> : <p>缺少当前运行配置，无法核对参数差异。</p>}
-        </Section>
+        </Section>}
       </>}</div>
     </DrawerShell>
     <ConfirmDialog danger={confirmation?.kind === "rollback"} open={!!confirmation} onOpenChange={open => !open && setConfirmation(null)}

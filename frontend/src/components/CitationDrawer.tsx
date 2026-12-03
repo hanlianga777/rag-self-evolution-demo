@@ -10,7 +10,7 @@ type PageSource = { document_id?: string; document?: string; page_start?: number
 export type CitationSource = PageSource & Partial<Pick<Citation,
   "page_end" | "book_page_start" | "book_page_end" | "section_path" | "content_preview">>;
 
-export function SourcePage({ source }: { source: PageSource }) {
+export function SourcePage({ source, lazy = false }: { source: PageSource; lazy?: boolean }) {
   const { document_id, document, page_start } = source;
   if ((!document_id && !document) || page_start == null || !Number.isInteger(page_start) || page_start < 1) {
     return <p className="muted">引用未记录本地 PDF 或页码。</p>;
@@ -19,16 +19,17 @@ export function SourcePage({ source }: { source: PageSource }) {
   if (document_id) query.set("document_id", document_id);
   if (document) query.set("name", document);
   const url = apiUrl(`/api/source-page?${query}`);
-  return <PageImage key={url} url={url} page={page_start} />;
+  return <PageImage key={url} url={url} page={page_start} lazy={lazy} />;
 }
 
-function PageImage({ url, page }: { url: string; page: number }) {
+function PageImage({ url, page, lazy }: { url: string; page: number; lazy: boolean }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   if (state === "error") return <p role="status" className="muted">本机原页暂不可用。</p>;
   return <>
-    {state === "loading" && <p role="status">正在渲染原页…</p>}
-    <img className="citation-page-image" src={url} alt={`引用 PDF 原页 · 第 ${page} 页`}
-      hidden={state === "loading"} onLoad={() => setState("ready")} onError={() => setState("error")} />
+    {state === "loading" && !lazy && <p role="status">正在渲染原页…</p>}
+    <img className="citation-page-image" src={url} alt={`PDF 原页 · 第 ${page} 页`}
+      loading={lazy ? "lazy" : "eager"} decoding="async" data-loading={state === "loading" || undefined}
+      onLoad={() => setState("ready")} onError={() => setState("error")} />
   </>;
 }
 

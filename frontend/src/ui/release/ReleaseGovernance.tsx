@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { getJson } from "../../api";
+import { goldenCached, goldenFetch } from "../../goldenCache";
 import { DrawerShell } from "../../components/Dialog";
 import { localShortTime } from "../../display";
 import { Card } from "../Primitives";
@@ -30,14 +30,15 @@ type Step = {
 
 export function useReleaseReview(candidateId?: string) {
   const [record, setRecord] = useState<{ id: string; review: ReleaseReview }>();
+  const path = candidateId && `/api/release-review?candidate_id=${encodeURIComponent(candidateId)}`;
   useEffect(() => {
-    if (!candidateId) return;
+    if (!candidateId || !path) return;
     let mounted = true;
-    void getJson<ReleaseReview>(`/api/release-review?candidate_id=${encodeURIComponent(candidateId)}`)
+    void goldenFetch<ReleaseReview>(candidateId, path)
       .then(review => { if (mounted) setRecord({ id: candidateId, review }); }).catch(() => {});
     return () => { mounted = false; };
-  }, [candidateId]);
-  return record?.id === candidateId ? record?.review : undefined;
+  }, [candidateId, path]);
+  return record?.id === candidateId ? record?.review : path && candidateId ? goldenCached<ReleaseReview>(candidateId, path) : undefined;
 }
 
 const goldenId = (version: any) => version?.snapshot?.golden_snapshot || version?.snapshot?.dataset_snapshot_version;
@@ -45,15 +46,17 @@ const recordedTime = (date?: string) => date && Number.isFinite(Date.parse(date)
 
 export function useGoldenFreeze(version: any) {
   const id = goldenId(version);
+  const path = "/api/governance/snapshots?light=true";
   const [records, setRecords] = useState<GoldenFreeze[]>();
   useEffect(() => {
     if (!id) return;
     let mounted = true;
-    void getJson<GoldenFreeze[]>("/api/governance/snapshots?light=true")
+    void goldenFetch<GoldenFreeze[]>(id, path)
       .then(rows => { if (mounted && Array.isArray(rows)) setRecords(rows); }).catch(() => {});
     return () => { mounted = false; };
   }, [id]);
-  return records?.find(row => row.id === id && row.status === "approved" && row.source === "human_review");
+  const saved = id && goldenCached<GoldenFreeze[]>(id, path);
+  return (records ?? saved)?.find?.((row: GoldenFreeze) => row.id === id && row.status === "approved" && row.source === "human_review");
 }
 
 export function hardGateScore(gates: any) {

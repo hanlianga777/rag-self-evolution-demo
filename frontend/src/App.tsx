@@ -1,5 +1,5 @@
 import { mergeEvaluationProgress, hasEvaluationDetails } from "./evaluationProgress";
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ErrorInfo, type MouseEvent, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ErrorInfo, type MouseEvent, type ReactNode } from "react";
 import { Bot, Menu } from "lucide-react";
 import { ICONS } from "./ui/icons";
 import { appDataVersion, identityKey, loadAppData } from "./api";
@@ -10,22 +10,25 @@ import { PageShell, pageHeadings } from "./components/PageShell";
 import { useOperation } from "./operation";
 import type { AppData, Page } from "./types";
 
+type Route = Exclude<Page, "overview">;
+type RouteProps = { data: AppData; navigate?: (page: Page) => void; onChanged?: () => Promise<void> };
 const pageModules = {
-  evaluation: () => import("./pages/EvaluationPage"),
-  evolution: () => import("./pages/EvolutionPage"),
-  governance: () => import("./pages/GovernancePage"),
-  knowledge: () => import("./pages/KnowledgePage"),
-  settings: () => import("./pages/SettingsPage"),
-  verification: () => import("./pages/VerificationPage"),
-  versions: () => import("./pages/VersionsPage"),
-};
-const EvaluationPage = lazy(() => pageModules.evaluation().then(module => ({ default: module.EvaluationPage })));
-const EvolutionPage = lazy(() => pageModules.evolution().then(module => ({ default: module.EvolutionPage })));
-const GovernancePage = lazy(() => pageModules.governance().then(module => ({ default: module.GovernancePage })));
-const KnowledgePage = lazy(() => pageModules.knowledge().then(module => ({ default: module.KnowledgePage })));
-const SettingsPage = lazy(() => pageModules.settings().then(module => ({ default: module.SettingsPage })));
-const VerificationPage = lazy(() => pageModules.verification().then(module => ({ default: module.VerificationPage })));
-const VersionsPage = lazy(() => pageModules.versions().then(module => ({ default: module.VersionsPage })));
+  evaluation: () => import("./pages/EvaluationPage").then(module => module.EvaluationPage),
+  evolution: () => import("./pages/EvolutionPage").then(module => module.EvolutionPage),
+  governance: () => import("./pages/GovernancePage").then(module => module.GovernancePage),
+  knowledge: () => import("./pages/KnowledgePage").then(module => module.KnowledgePage),
+  settings: () => import("./pages/SettingsPage").then(module => module.SettingsPage),
+  verification: () => import("./pages/VerificationPage").then(module => module.VerificationPage),
+  versions: () => import("./pages/VersionsPage").then(module => module.VersionsPage),
+} satisfies Record<Route, () => Promise<ComponentType<RouteProps>>>;
+const pageViews: Partial<Record<Route, ComponentType<RouteProps>>> = {};
+const pendingViews: Partial<Record<Route, Promise<void>>> = {};
+
+function loadPageView(page: Page) {
+  if (page === "overview" || pageViews[page]) return Promise.resolve();
+  return pendingViews[page] ??= pageModules[page]().then(view => { pageViews[page] = view; })
+    .finally(() => { delete pendingViews[page]; });
+}
 
 const pagesInNav = Object.keys(pageHeadings) as Page[];
 const pageFromHash = (): Page => pagesInNav.find(page => `#${page}` === location.hash.split("?")[0]) || "overview";
@@ -34,6 +37,7 @@ export default function App() {
   const [pages, setPages] = useState<Partial<Record<Page, AppData>>>({}); const [error, setError] = useState(""); const [page, setPage] = useState<Page>(pageFromHash);
   const [pagesWarming, setPagesWarming] = useState(true);
   const data = pages[page];
+  const activePage = useRef(page); activePage.current = page;
   const [menuOpen, setMenuOpen] = useState(false);
   const requests = useRef(0); const completed = useRef(new Set<string>()); const operation = useOperation();
   const foreground = useRef<Promise<void>>(Promise.resolve());
@@ -41,7 +45,7 @@ export default function App() {
     const read = (async () => {
       const request = ++requests.current; setError("");
       try {
-        const next = await loadAppData(true, page);
+        const [next] = await Promise.all([loadAppData(true, page), loadPageView(page)]);
         if (request === requests.current) setPages(previous => {
           if (appDataVersion(next) && appDataVersion(next) === appDataVersion(previous[page])) return previous;
           const old = Object.values(previous)[0];
@@ -54,7 +58,6 @@ export default function App() {
   }, [page]);
   useEffect(() => {
     let cancelled = false;
-    if (page !== "overview") void pageModules[page]().catch(() => {});
     void Promise.resolve().then(() => { if (!cancelled) void refresh(); });
     return () => { cancelled = true; };
   }, [page, refresh]);
@@ -65,11 +68,12 @@ export default function App() {
   const prefetched = useRef(new Map<Page, Promise<AppData | undefined>>());
   const latestPages = useRef(pages); latestPages.current = pages;
   const prefetch = useCallback((target: Page) => {
-    const module = target !== "overview" ? pageModules[target]() : Promise.resolve();
+    const module = loadPageView(target);
     void module.catch(()=>{});
     if (latestPages.current[target]) return Promise.resolve(latestPages.current[target]);
     if (!prefetched.current.has(target)) prefetched.current.set(target, loadAppData(true, target).then(async next => {
-      await Promise.all([module, warmPageData(target, next)]);
+      await module;
+      await warmPageData(target, next).catch(() => {});
       setPages(previous => {
         const current = Object.values(previous)[0];
         if (previous[target] || current && identityKey(current.workspace) !== identityKey(next.workspace)) return previous;
@@ -79,32 +83,23 @@ export default function App() {
     }).catch(() => undefined).finally(() => prefetched.current.delete(target)));
     return prefetched.current.get(target)!;
   }, []);
-  const workspaceIdentity = data ? identityKey(data.workspace) : '';
+  const knownWorkspace = Object.values(pages)[0]?.workspace;
+  const workspaceIdentity = knownWorkspace ? identityKey(knownWorkspace) : '';
   useEffect(() => {
     if (!workspaceIdentity) return;
     setPagesWarming(true);
     let cancelled = false;
-    let cancelIdle = () => {};
-    const timer = window.setTimeout(() => {
-      cancelIdle = onIdle(async () => {
-        let verification: AppData | undefined;
-        for (const target of warmupRoute) {
-          await foreground.current;
-          if (cancelled) return;
-          if (target === page) continue;
-          const warmed = await prefetch(target);
-          if (target === "verification") verification = warmed;
-        }
+    const cancelIdle = onIdle(async () => {
+      for (const target of warmupRoute) {
+        await foreground.current;
         if (cancelled) return;
-        setPagesWarming(false);
-        if (verification) {
-          const { preloadComparison } = await import("./components/SavedAnswerComparison");
-          if (!cancelled) void preloadComparison(verification).catch(() => {});
-        }
-      });
-    }, 1500);
-    return () => { cancelled = true; window.clearTimeout(timer); cancelIdle(); };
-  }, [page, workspaceIdentity, prefetch]);
+        if (target === activePage.current) continue;
+        await prefetch(target);
+      }
+      if (!cancelled) setPagesWarming(false);
+    });
+    return () => { cancelled = true; cancelIdle(); };
+  }, [workspaceIdentity, prefetch]);
   const navigate = (next: Page) => {
     void prefetch(next);
     if (location.hash !== `#${next}`) {
@@ -116,7 +111,10 @@ export default function App() {
     setMenuOpen(false);
   };
   const skeleton = <PageShell className="page page-loading" page={page}><div className="golden-skeleton" role="status" aria-label="正在加载页面内容">{[1,2,3].map(index=><span key={index} aria-hidden="true"/>)}</div></PageShell>;
-  const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : page === "knowledge" ? <KnowledgePage data={data} onChanged={refresh} /> : page === "governance" ? <GovernancePage data={data} /> : page === "evaluation" ? <EvaluationPage data={data} navigate={navigate} /> : page === "evolution" ? <EvolutionPage data={data} /> : page === "versions" ? <VersionsPage data={data} /> : page === "verification" ? <VerificationPage data={data} /> : <SettingsPage data={data} />;
+  const PageView = page === "overview" ? undefined : pageViews[page];
+  const content = !data ? error ? <div className="state" role="alert"><h1>无法加载当前页面</h1><p>{error}</p><button className="primary" onClick={() => void refresh()}>重试</button></div> : skeleton
+    : PageView ? <PageView data={data} navigate={navigate} onChanged={refresh} />
+    : page === "overview" ? <OverviewPage data={data} navigate={navigate} /> : skeleton;
   const links = pagesInNav.map(target => <NavigationLink key={target} target={target} page={page} navigate={navigate} prefetch={prefetch} />);
   return <PageWarmupContext.Provider value={pagesWarming}>
     <div className="app-shell">
@@ -129,7 +127,7 @@ export default function App() {
         <button className="secondary mobile-menu" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}><Menu size={16} aria-hidden="true" />菜单</button>
         {menuOpen && <nav id="mobile-navigation" className="mobile-navigation" aria-label="移动导航">{links}</nav>}
         {data && error && <p className="error-notice" role="alert">{error}<button onClick={() => void refresh()}>重试</button></p>}
-        <PageErrorBoundary key={`${page}:${identityKey(data?.workspace)}`}><Suspense fallback={skeleton}>{content}</Suspense></PageErrorBoundary>
+        <PageErrorBoundary key={`${page}:${identityKey(data?.workspace)}`}>{content}</PageErrorBoundary>
       </main>
     </div>
   </PageWarmupContext.Provider>;

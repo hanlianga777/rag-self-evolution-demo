@@ -51,7 +51,14 @@ it("keeps answer telemetry out of chat and preserves request metadata in the loc
   vi.stubGlobal("fetch", vi.fn(async () => streamResponse({ baseline: { answer: "实际完整回答", evidence: [], sources: [], version: "PROD-audit", config: { prompt_strategy: "Abstention" }, latency_ms: 130, input_tokens: 41, output_tokens: 12, source: { provider_id: "internal-provider", corpus_fingerprint: "internal-corpus" } }, model: "internal-model", mode: "live", latency_ms: 130 })));
   await render(<AssistantPage examples={[{label:"正常问答",question:"冻结正向示例"}]} productionVersion="PROD-audit" isReleased badCases={[]} onOpenBadCase={() => {}} onOpenCitation={() => {}} onOpenDocument={() => {}} />);
   await act(async () => document.querySelector<HTMLButtonElement>(".empty-chat button")!.click());
-  await act(async () => document.querySelector<HTMLButtonElement>(".chat-composer button")!.click());
+  vi.useFakeTimers();
+  try {
+    await act(async () => document.querySelector<HTMLButtonElement>(".chat-composer button")!.click());
+    expect(document.querySelector(".chat-message.assistant .comparison-body")?.textContent).toBe("实");
+    await act(async () => { await vi.advanceTimersByTimeAsync(8); });
+    expect(document.querySelector(".chat-message.assistant .comparison-body")?.textContent).toBe("实际");
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+  } finally { vi.useRealTimers(); }
   expect(document.querySelector(".message-list")?.textContent).toContain("实际完整回答");
   expect(document.querySelector(".message-list")?.textContent).toContain("0.1 秒");
   for (const hidden of ["internal-provider", "internal-corpus", "internal-model", "未采集", "TTFT", "Judge"]) expect(document.querySelector(".message-list")?.textContent).not.toContain(hidden);
@@ -72,7 +79,7 @@ it("orders verification tabs and reduces Monitoring to question, state, judgemen
   expect(document.querySelector(".monitoring-table")?.textContent).not.toContain("33 ms");
   expect(document.querySelector(".stage-stepper")).toBeNull();
   await act(async () => document.querySelector<HTMLButtonElement>(".monitoring-table tbody .text-button")!.click());
-  expect(document.querySelector(".drawer")?.textContent).toContain("未单独采集引用正文");
+  expect(document.querySelector(".drawer")?.textContent).toContain("本次记录没有引用来源");
   expect(document.querySelector(".drawer .technical-record")).toBeNull();
 });
 

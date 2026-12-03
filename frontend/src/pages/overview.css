@@ -2,7 +2,7 @@
 .overview-page .ui-ov-hero { padding:20px 26px; border-radius:var(--ui-r-card); }
 .overview-page .ui-ov-label { font-size:var(--ui-fs-meta); }
 .overview-page .ui-ov-big :is(.from,.to,.unit,.arrow) { font-size:inherit; }
-.overview-page .ui-ov-big .from { font-weight:400; }
+.overview-page .ui-ov-big .from { font-weight:700; }
 .overview-page .ui-ov-facts { gap:12px 20px; }
 .overview-page .ui-ov-fact { align-items:center; padding:0; color:var(--ui-ink); }
 .overview-page .ui-ov-fact:first-child svg { color:var(--ui-green); }

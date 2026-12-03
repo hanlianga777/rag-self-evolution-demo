@@ -291,7 +291,7 @@ export function GovernancePage({ data }: { data: any }) {
     actions={showingFrozenPaper && tab === "run" && exportRunId && <a className="secondary" href={apiUrl(`/api/governance/generation-runs/${encodeURIComponent(exportRunId)}/export?format=csv`)} download>导出考卷</a>}
     tabs={<div className="tabs"><button data-label="当前测试集" aria-pressed={tab === "run"} className={tab === "run" ? "active" : ""} onClick={() => setTab("run")}>当前测试集</button><button data-label="候选池" aria-pressed={tab === "import"} className={tab === "import" ? "active" : ""} onClick={() => setTab("import")}>候选池</button></div>} resetKey={tab}>
 
-    {frozenPaper.view && <FrozenGoldenPaper key={`${paperId}:${tab}`} view={frozenPaper.view} tab={tab} />}
+    {frozenPaper.view && <FrozenGoldenPaper key={paperId} view={frozenPaper.view} tab={tab} />}
     {frozenPaper.error && <p className="error-notice" role="alert">{frozenPaper.error} <button className="text-button" onClick={frozenPaper.retry}>重试</button></p>}
 
     {!showingFrozenPaper && <>

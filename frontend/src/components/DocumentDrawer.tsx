@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { cachedJson } from "../api";
-import { CitationButton } from "./CitationDrawer";
+import { CitationButton, SourcePage } from "./CitationDrawer";
 import { detailJson } from "../preload";
 import { displayText } from "../display";
 import { Card, LoadingSkeleton, Status } from "../ui/Primitives";
@@ -61,7 +61,6 @@ export function DocumentDrawer({ document, category, initialPage = 1, onClose }:
   const [detail, setDetail] = useState(() => cachedJson<Detail>(path));
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("pdf");
-  const [page, setPage] = useState(initialPage);
   const [parentId, setParentId] = useState<string>();
   const id = useId();
   useEffect(() => {
@@ -98,23 +97,37 @@ export function DocumentDrawer({ document, category, initialPage = 1, onClose }:
           }}>{label}</button>)}
       </div>
       <div className="document-tab-content" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`}>
-        {tab === "pdf" ? (pdf ? <Card className="pdf-panel">
-          <div className="document-pdf-controls">
-            <span>第 <strong>{page}</strong>{pages != null && ` / ${pages}`} 页</span>
-            <div className="header-actions">
-              <button type="button" className="secondary small" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button>
-              <button type="button" className="secondary small" disabled={pages == null || page >= pages} onClick={() => setPage(page + 1)}>下一页</button>
-              <CitationButton citation={{ document_id: document.id, document: document.name, page_start: page }}>查看原页</CitationButton>
-            </div>
-          </div>
-        </Card> : <Card variant="secondary">未记录 PDF 原文链接，可查看分块结果。</Card>)
-          : error ? <p role="alert">{error}</p>
+        <div className="document-pdf-document" hidden={tab !== "pdf"}>
+          {pdf ? <DocumentPdf document={document} pages={pages} initialPage={initialPage} />
+          : !detail && !error ? <LoadingSkeleton label="正在读取 PDF 原文" />
+          : <Card variant="secondary">未记录 PDF 原文链接，可查看分块结果。</Card>}
+        </div>
+        {tab === "pdf" ? null : error ? <p role="alert">{error}</p>
           : !detail ? <LoadingSkeleton label="正在读取文档处理结果" />
           : tab === "chunks" ? <DocumentChunks detail={detail} parentId={parentId} onSelect={setParentId} source={pdf ? document : undefined} />
           : <DocumentIndex detail={detail} document={document} status={status} />}
       </div>
     </div>
   </DrawerShell>;
+}
+
+function DocumentPdf({ document, pages, initialPage }: { document: DocumentFile; pages?: number; initialPage: number }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const start = useRef<HTMLElement>(null);
+  const count = pages || 1;
+  const selected = Math.max(1, Math.min(initialPage, count));
+  useLayoutEffect(() => {
+    if (viewport.current && start.current) viewport.current.scrollTop = start.current.offsetTop;
+  }, [selected]);
+  return <div className="document-pdf-reader" ref={viewport} role="region" aria-label="PDF 原文滚动阅读区" tabIndex={0}>
+    {Array.from({ length: count }, (_, index) => {
+      const page = index + 1;
+      return <figure key={page} ref={page === selected ? start : undefined}>
+        <figcaption>第 {page}{pages ? ` / ${pages}` : ""} 页</figcaption>
+        <div className="document-pdf-image"><SourcePage lazy={page !== selected} source={{ document_id: document.id, document: document.name, page_start: page }} /></div>
+      </figure>;
+    })}
+  </div>;
 }
 
 function pageRange(chunk: Chunk) {
@@ -142,7 +155,7 @@ function DocumentChunks({ detail, parentId, onSelect, source }: {
   const selected = options.find(group => group.id === parentId) || options[0];
   if (!selected) return <Card variant="secondary">这份文档还没有已保存的分块。</Card>;
   return <div className="document-chunks">
-    <Card className="document-parent-list" aria-label="Parent 列表">
+    <Card className="document-parent-list" aria-label="Parent 列表" tabIndex={0}>
       {options.map(group => <button type="button" key={group.id} className="secondary" aria-pressed={group.id === selected.id} onClick={() => onSelect(group.id)}>
         <span><strong>{group.label}</strong>{group.parent && <small>{pageRange(group.parent)}</small>}</span>
         {group.heading && <span className="document-name" title={group.heading}>{group.heading}</span>}
@@ -153,8 +166,9 @@ function DocumentChunks({ detail, parentId, onSelect, source }: {
       <header><strong>{selected.label}{selected.heading && ` · ${selected.heading}`}</strong>
         {selected.parent && <small>{pageRange(selected.parent)}{selected.parent.token_count != null && ` · ${selected.parent.token_count.toLocaleString("zh-CN")} token`}</small>}
       </header>
-      {!selected.children.length && <Card variant="secondary">这个 Parent 暂无已保存的 Child。</Card>}
-      {selected.children.map((child, index) => <article className="document-child" key={child.chunk_id}>
+      <div className="document-child-list" key={selected.id} role="region" aria-label="Child 分块内容" tabIndex={0}>
+        {!selected.children.length && <Card variant="secondary">这个 Parent 暂无已保存的 Child。</Card>}
+        {selected.children.map((child, index) => <article className="document-child" key={child.chunk_id}>
         <header><small>{selected.parent ? "Child" : "分块"} {index + 1}</small>
           {child.page_start != null && source
             ? <CitationButton citation={{ document_id: source.id, document: source.name, page_start: child.page_start,
@@ -162,7 +176,8 @@ function DocumentChunks({ detail, parentId, onSelect, source }: {
             : <small>{pageRange(child)}</small>}
         </header>
         <RichContent mode="evidence" text={child.chunk_text || child.text || "正文未记录"} />
-      </article>)}
+        </article>)}
+      </div>
     </Card>
   </div>;
 }

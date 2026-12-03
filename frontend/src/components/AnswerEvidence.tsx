@@ -1,6 +1,5 @@
 import { citationPlainText } from "./answerMarkup";
 import { spaceHanNumbers } from "../presentation/format";
-import { ClampText } from "../ui/ClampText";
 import {comparisonPoints,isRubric,rubricValue,RUBRIC_NAMES,RUBRIC_THRESHOLDS,type RetrievalCheck} from './comparisonData';
 
 // One path per saved requirement. No guessing when neither ids nor quotes map it.
@@ -62,7 +61,7 @@ export function ComparisonRetrievalPaths({checks, row, question, topK}: {checks:
  if ((row.test_category || question?.test_category) === 'negative') return <p>负向题按资料边界判分。</p>;
  if (!checks.length) return <AnswerEvidence row={row} question={question} part="path"/>;
  return <ol className="comparison-paths">{checks.map((check, index) => <li key={index}>
-  <ClampText hoverOnly lines={1} text={citationPlainText(check.quote || '标准证据')}/>
+  <span>{citationPlainText(check.quote || '标准证据')}</span>
   <RetrievalPath candidate={check.candidate_rank} rerank={check.rerank_rank} final={check.final_rank} topK={topK}/>
  </li>)}</ol>;
 }
@@ -81,13 +80,13 @@ function RubricEvidence({row,question,part}:EvidenceProps) {
  if (part === 'judge') return <>
   <ul className="comparison-judges">{dims.map(([key,reason]) => <li key={key}>
    <span>{RUBRIC_NAMES[key]}</span><strong>{value(key)}</strong>
-   <ClampText hoverOnly lines={1} text={spaceHanNumbers(judge[reason] || '—')}/>
+   <span>{spaceHanNumbers(judge[reason] || '—')}</span>
   </li>)}</ul>
   {borderline && <p className="muted">边界分 · 建议人工抽查</p>}
  </>;
  if (part === 'path') return negative ? <p>负向题按资料边界判分。</p> : evidence.length
   ? <ol className="comparison-paths">{evidence.map((e:any,index:number) => <li key={e.id+index}>
-   <ClampText hoverOnly lines={1} text={citationPlainText(e.quote || '标准证据')}/>
+   <span>{citationPlainText(e.quote || '标准证据')}</span>
    <RetrievalPath candidate={rank('candidates',e.id)} rerank={rank('reranked',e.id)} final={rank('final',e.id)}/>
   </li>)}</ol> : <p>—</p>;
  return <section className="answer-evidence"><h3>判分与检索路径</h3>
@@ -102,10 +101,10 @@ export function AnswerEvidence({row,question,part}:EvidenceProps) {
  const negative=(row.test_category || question?.test_category)==='negative';
  if (part === 'judge') return points.length ? <ul className="comparison-judges">{points.map(p => <li key={p.number}>
   <span>要点 {p.number}</span><strong>{!p.known ? '未判定' : p.after ? '答到' : '没答到'}</strong>
-  <ClampText hoverOnly lines={1} text={p.text}/>
+  <span>{p.text}</span>
  </li>)}</ul> : <p>—</p>;
  if (part === 'path') return points.length ? <ol className="comparison-paths">{points.map(p => <li key={p.number}>
-  <ClampText hoverOnly lines={1} text={p.text}/><RetrievalPath candidate={p.candidate} rerank={p.rerank} final={p.final}/>
+  <span>{p.text}</span><RetrievalPath candidate={p.candidate} rerank={p.rerank} final={p.final}/>
  </li>)}</ol> : <p>{negative ? '负向题按资料边界判分。' : '—'}</p>;
  return <section className="answer-evidence"><h3>必答要点与检索路径</h3>{negative && <p>负向题按资料边界判分。</p>}{points.length?<ol>{points.map(p=><li key={p.number}><div><span className="comparison-pn">{p.number}</span><span>{p.text}</span><strong className={p.after?'point-met':'point-missed'}>{!p.known?'未判定':p.after?'答到':'没答到'}</strong></div><p className="point-path">召回：{position(p.candidate)} → 重排后：{position(p.rerank)} → 交给模型：{p.final===undefined?'—':p.final===null?'否':`是，第 ${p.final} 位`}</p></li>)}</ol>:<p className="muted">—</p>}</section>;
 }

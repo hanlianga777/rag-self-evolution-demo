@@ -77,6 +77,7 @@ it('presents the frozen paper and recent candidates, with quality actions limite
   }
 });
 
-it('restores the approved knowledge subtitle', () => {
-  expect(pagePurpose.knowledge).toBe('两款 ABB 机器人的手册经过版面解析、Parent-Child 分块和向量化后建立索引，这里可以查看每份文档的处理结果，并回溯到任意一段原文所在的页码。');
+it('describes the knowledge workflow without tying it to the installed corpus', () => {
+  expect(pagePurpose.knowledge).toMatch(/资料.*可检索.*分块.*原文/);
+  expect(Object.values(pagePurpose).join(" ")).not.toMatch(/ABB|IRB|\d+\s*(?:题|页|份)/);
 });

@@ -158,7 +158,7 @@
   padding: 0 min(6px, 0.5cqi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .golden-paper .golden-paper-table th { height: 34px; background: var(--ui-surface); }
-.golden-paper .golden-paper-table td { height: 36px; }
+.golden-paper .golden-paper-table td { height: 41px; }
 .golden-paper-table tbody tr { cursor: pointer; }
 .golden-question-button {
   display: block; width: 100%; min-width: 0; padding: 2px 0; border: 0; background: transparent;

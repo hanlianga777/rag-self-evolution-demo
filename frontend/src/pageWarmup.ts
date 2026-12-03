@@ -15,18 +15,28 @@ export async function warmPageData(page: Page, data: AppData) {
   }
   if (page === 'governance') {
     const identity = JSON.stringify(data.workspace?.current_corpus_fingerprint);
-    const [runs] = await Promise.all([
+    const [runs, snapshots] = await Promise.all([
       goldenFetch<any[]>(identity, '/api/governance/generation-runs?light=true'),
-      goldenFetch(identity, '/api/governance/snapshots?light=true'),
+      goldenFetch<any[]>(identity, '/api/governance/snapshots?light=true'),
     ]);
     const run = runs[0];
-    if (run?.question_ids?.length || run?.artifacts?.hard_validation?.slot_persistence_v1) {
+    const frozen = snapshots.find(snapshot => snapshot.id === data.workspace?.current_golden_id);
+    if (frozen && (!run || run.id === frozen.snapshot?.generation_run_id
+      && JSON.stringify(run.question_ids) === JSON.stringify(frozen.snapshot?.question_ids))) {
+      const { loadFrozenPaper } = await import('./pages/FrozenGoldenPaper');
+      await loadFrozenPaper(frozen.id);
+    } else if (run?.question_ids?.length || run?.artifacts?.hard_validation?.slot_persistence_v1) {
       const { preloadCandidates } = await import('./components/ScrollablePagedTable');
       await preloadCandidates(JSON.stringify([identity, run.id, run.profile?.name]), `/api/governance/candidates?run_id=${run.id}&status=all&group=all`);
     }
   }
-  if ((page === 'evaluation' || page === 'verification') && data.evaluation?.status === 'completed' && typeof data.evaluation.id === 'string')
-    data.evaluation = await getJson(`/api/evaluations/${encodeURIComponent(data.evaluation.id)}`);
+  if ((page === 'evaluation' || page === 'verification') && data.evaluation?.status === 'completed' && typeof data.evaluation.id === 'string') {
+    const evaluation = getJson<AppData["evaluation"]>(`/api/evaluations/${encodeURIComponent(data.evaluation.id)}`);
+    if (page === 'verification') {
+      const { preloadComparison } = await import('./components/SavedAnswerComparison');
+      await Promise.allSettled([evaluation.then(value => { data.evaluation = value; }), preloadComparison(data)]);
+    } else data.evaluation = await evaluation;
+  }
 }
 
 export const warmupRoute: Page[] = ['overview', 'knowledge', 'governance', 'settings', 'evaluation', 'evolution', 'versions', 'verification'];

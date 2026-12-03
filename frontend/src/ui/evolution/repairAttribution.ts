@@ -7,7 +7,7 @@ export type LedgerEntry = {
   passed: string[];
   config?: Record<string, unknown>;
   changes?: Record<string, unknown>;
-  labels?: { qualified?: boolean; promoted?: boolean; vs_parent?: { fixed?: string[]; broken?: string[] }; vs_baseline?: { fixed?: string[]; broken?: string[] }; vs_winner?: { fixed?: string[]; broken?: string[] } };
+  labels?: { qualified?: boolean; promoted?: boolean; safety_regression?: boolean; vs_parent?: { fixed?: string[]; broken?: string[] }; vs_baseline?: { fixed?: string[]; broken?: string[] }; vs_winner?: { fixed?: string[]; broken?: string[] } };
 };
 
 export function adoptedRepairChanges(ledger: LedgerEntry[], baselineId: string | undefined, baselineConfig: Record<string, unknown> | undefined, chosenId?: string) {

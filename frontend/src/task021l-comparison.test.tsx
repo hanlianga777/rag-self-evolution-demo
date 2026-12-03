@@ -26,7 +26,9 @@ it('loads the question list and selected answer pair, then filters and searches 
  expect(document.querySelectorAll('.comparison-ptable .ui-clamp')).toHaveLength(0);
  expect(document.querySelector('mark')?.textContent).toContain('只在室内');
  expect([...document.querySelectorAll('.comparison-ans')].map(column => [...column.querySelectorAll('[data-comparison-row]')].map(row => row.getAttribute('data-comparison-row')))).toEqual(Array(2).fill(['answer','sources','judge','path']));
- expect(document.querySelectorAll('.comparison-scroll')).toHaveLength(2);
+ expect(document.querySelector('.comparison-main[aria-label="逐题对照内容"] .comparison-scroll')).toBeNull();
+ expect(document.querySelector('.comparison-verdict')).toBeNull();
+ expect(document.querySelector('.comparison-telemetry .table-scroll')).toBeNull();
  expect(document.querySelector('.comparison-answers .answer-toggle')).toBeNull();
  expect(document.querySelector('.comparison-row-labels')).toBeNull();
  await act(async()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='仍未修好1')!.click());

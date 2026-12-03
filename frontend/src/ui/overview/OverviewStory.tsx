@@ -44,10 +44,8 @@ function CandidateChart({ baseline, total, ledger }: { baseline: number | null; 
   const y = (value: number) => 100 * (high + step / 2 - value) / (high - low + step);
   const positioned = points.map(point => {
     const peers = points.filter(peer => peer.column === point.column && peer.value === point.value);
-    const adoption = adoptions[point.column - 1];
-    const carryAtThisScore = adoption && !peers.some(peer => peer.adopted) && point.value === (adoption.winner?.passed.length ?? baseline);
     const separation = Math.min(5, 60 / columns.length / peers.length);
-    const offset = carryAtThisScore ? (peers.indexOf(point) + 1) * separation : (peers.indexOf(point) - (peers.length - 1) / 2) * separation;
+    const offset = (peers.indexOf(point) - (peers.length - 1) / 2) * separation;
     return { ...point, x: lane(point.column) + offset, y: y(point.value) };
   });
   const chartPoints = positioned.map(point => {

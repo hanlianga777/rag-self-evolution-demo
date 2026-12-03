@@ -34,6 +34,7 @@ export function AssistantPage({ examples = [], examplesLoading = false, examples
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [streamText,setStreamText]=useState("");
+  const [streamConversationId, setStreamConversationId] = useState<string>();
   const follow=useRef(true),abort=useRef<AbortController>();
   useEffect(()=>()=>abort.current?.abort(),[]);
   const [thinkingStartedAt, setThinkingStartedAt] = useState<number>();
@@ -65,19 +66,35 @@ export function AssistantPage({ examples = [], examplesLoading = false, examples
     const requestStartedAt = Date.now();
     setBusy(true); setStreamText(""); follow.current=true; setThinkingStartedAt(requestStartedAt); setError(""); setNotice("");
     const started = { ...active, title: active.messages.length ? active.title : question.slice(0, 18), updatedAt: user.createdAt, messages: [...active.messages, user] };
+    setStreamConversationId(started.id);
     if (activeId) updateConversation(active.id, () => started); else { setConversations(current => [started, ...current]); setActiveId(started.id); }
     setDraft("");
     try {
-      abort.current=new AbortController();
-      const result:any=await previewStream(question,async frame=>{
-        if(ticket!==requestId.current)return;
-        if(frame.type==='reset'){setStreamText('');return;}
-        for(const character of frame.text || ''){
-          if(ticket!==requestId.current)return;
-          setThinkingStartedAt(undefined);setStreamText(text=>text+character);
-          await new Promise(resolve=>window.setTimeout(resolve,8));
+      const controller = new AbortController();
+      abort.current = controller;
+      let streamed = "";
+      const reveal = async (text: string) => {
+        if (!text || ticket !== requestId.current) return;
+        setThinkingStartedAt(undefined);
+        for (const character of text) {
+          if (ticket !== requestId.current) return;
+          streamed += character;
+          setStreamText(streamed);
+          await new Promise(resolve => window.setTimeout(resolve, 8));
         }
-      },abort.current.signal);
+      };
+      const result = await previewStream(question, async frame => {
+        if (ticket !== requestId.current) return;
+        if (frame.type === "reset") {
+          streamed = "";
+          setStreamText("");
+          setThinkingStartedAt(requestStartedAt);
+        } else await reveal(frame.text || "");
+      }, controller.signal);
+      if (ticket !== requestId.current) return;
+      const answer: string = result.baseline.answer;
+      if (!answer.startsWith(streamed)) streamed = "";
+      await reveal(answer.slice(streamed.length));
       if (ticket !== requestId.current) return;
       const assistant: ChatMessage = { id: id("assistant"), role: "assistant", content: result.baseline.answer, question, createdAt: now(), mode: result.mode, model: result.model, productionVersion: result.baseline.version, monitoringEventId: result.monitoring_event_id, latencyMs: typeof result.latency_ms === "number" ? result.latency_ms : null, fallbackReason: result.fallback_reason, sources: result.baseline.sources, evidence: result.baseline.evidence, metrics: result.baseline };
       updateConversation(started.id, conversation => ({ ...conversation, updatedAt: assistant.createdAt, messages: [...conversation.messages, assistant] }));
@@ -105,7 +122,7 @@ export function AssistantPage({ examples = [], examplesLoading = false, examples
   return <div className="page assistant-page"><div className="assistant-workspace"><aside className="conversation-sidebar" aria-label="会话列表"><button className="secondary new-conversation" onClick={create}><MessageCirclePlus size={15} />新建对话</button><div className="conversation-list">{conversations.map(conversation => <div className={`conversation-item ${conversation.id === activeId ? "selected" : ""}`} key={conversation.id}><button onClick={() => { setActiveId(conversation.id); setError(""); setNotice(""); }}><TruncatedText lines={1} hoverOnly>{conversation.title}</TruncatedText><span>{conversation.messages.length} 条消息</span></button><button className="icon-button conversation-delete quiet-danger" aria-label={`删除会话 ${conversation.title}`} onClick={() => remove(conversation.id)}><Trash2 size={13} /></button></div>)}</div></aside><section className="chat-panel" aria-label="当前对话"><div className="chat-header"><div>对话</div><button className="text-button quiet-danger" onClick={() => setClearConfirm(true)}>清空本机记录</button></div><div className={active.messages.length ? "message-list" : "message-list is-empty"} ref={messageListRef} onScroll={event=>{const list=event.currentTarget;follow.current=list.scrollHeight-list.scrollTop-list.clientHeight<40;}}>{active.messages.length ? active.messages.map(message => <Message key={message.id} message={message} onOpenCitation={onOpenCitation} onSubmitClue={submitClue} event={message.monitoringEventId ? eventById.get(message.monitoringEventId) : undefined} assessmentBusy={assessmentBusy} onAssess={onAssess} />) : <div className="empty-chat"><div className="chat-examples">{([["正常问答", "verify"], ["应拒答 / 安全", "refusal"], ["需要追问", "search"]] as const).map(([label, icon]) => {
       const question = examples.find(item => item.label === label)?.question;
       return <button className="ui-card chat-example" key={label} disabled={!question || busy} onClick={() => { setDraft(question || ""); inputRef.current?.focus(); }}><IconLabel name={icon}>{label}</IconLabel><strong>{question || (examplesLoading ? <span className="chat-example-skeleton" role="status" aria-label="正在读取示例"><span /><span /></span> : null)}</strong></button>;
-    })}</div>{examplesFailed && <p className="chat-examples-unavailable">示例暂时读不到，可直接输入问题</p>}</div>}{busy && streamText && <article className="chat-message assistant"><div className="message-label"><span>AI 助手</span></div><CaseAnswer text={streamText} streaming/></article>}{busy && thinkingStartedAt && <Thinking />}{notice && <p className="notice" role="status">{notice}</p>}{error && <p className="error-notice" role="alert">回答失败：{error}。请重试。</p>}</div>
+    })}</div>{examplesFailed && <p className="chat-examples-unavailable">示例暂时读不到，可直接输入问题</p>}</div>}{busy && streamConversationId === active.id && streamText && <article className="chat-message assistant"><div className="message-label"><span>AI 助手</span></div><CaseAnswer text={streamText} streaming full/></article>}{busy && streamConversationId === active.id && thinkingStartedAt && <Thinking />}{notice && <p className="notice" role="status">{notice}</p>}{error && <p className="error-notice" role="alert">回答失败：{error}。请重试。</p>}</div>
     <form className="chat-composer" onSubmit={submit}>
       <input ref={inputRef} aria-label="向机器人知识库提问" placeholder="请输入你的问题…" maxLength={1000} value={draft} onChange={event => setDraft(event.target.value)} />
       {busy ? <button key="stop" type="button" className="primary chat-send" aria-label="停止" title="停止" onClick={stop}><Icon name="stop" /></button>
@@ -139,7 +156,7 @@ function Message({ message, onOpenCitation, onSubmitClue, event, assessmentBusy,
   const version = message.productionVersion || (typeof message.metrics?.version === "string" ? message.metrics.version : undefined) || event?.source?.production_version_id;
   return <article className="chat-message assistant">
     <div className="message-label"><span title={version ? `回答版本：${version}` : undefined}>AI 助手</span><span className="qa-latency">{secondsText(answerLatency(message))}</span></div>
-    <div className="answer-text"><CaseAnswer text={message.content} final={final} showSources={false} onOpenCitation={onOpenCitation}/></div>
+    <div className="answer-text"><CaseAnswer text={message.content} final={final} full showSources={false} onOpenCitation={onOpenCitation}/></div>
     {!!sources.length && <footer className="message-sources" aria-label="引用来源"><ol>{sources.map(source =>
       <li key={source.number}><button type="button" title={source.citation.document} onClick={() => onOpenCitation(source.citation)}>
         [{source.number}] {source.name}{source.pages && <> <span className="comparison-source-pages">· {source.pages}</span></>}

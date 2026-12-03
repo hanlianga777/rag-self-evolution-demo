@@ -152,3 +152,17 @@
 @media (prefers-reduced-motion: reduce) {
   .release-step:hover { translate: none; }
 }
+
+.drawer-body.release-evaluation-report .release-report-metrics { grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:8px; margin:0; }
+.release-report-metrics > div { padding:10px 12px; border:1px solid var(--ui-rule); border-radius:var(--ui-r-inner); }
+.release-report-metrics dt { font-size:var(--ui-fs-meta); }
+.release-report-metrics dd { margin-top:4px; font-variant-numeric:tabular-nums; }
+.release-report-list, .release-report-changes { display:grid; gap:10px; padding:0; margin:12px 0 0; list-style:none; }
+.release-report-list strong { margin-inline-end:10px; }
+.release-report-changes li { padding:10px 12px; border:1px solid var(--ui-rule); border-radius:var(--ui-r-inner); }
+.release-report-changes li > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; }
+.release-report-changes li > div span { color:var(--ui-accent); }
+.release-report-changes li p { margin:4px 0 0; color:var(--ui-muted); }
+.release-evaluation-report .release-report-metrics strong,
+.release-evaluation-report :is(.release-report-list,.release-report-changes) strong { font-weight:600; }
+.release-report-changes { grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); }

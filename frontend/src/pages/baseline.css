@@ -86,6 +86,7 @@
 .baseline-diagnosis .ui-bcl { grid-template-columns:repeat(5,minmax(0,1fr)); margin:0; }
 .baseline-diagnosis .ui-bcl > button { min-width:0; padding:12px 20px; }
 .baseline-diagnosis .ui-bcl > button strong { font-size:20px; font-weight:600; }
+.baseline-diagnosis .ui-bcl :is(.ui-filter-head,.ui-filter-note) { font-weight:400; }
 .baseline-diagnosis .ui-bcl > button[data-empty="true"] { color:var(--ui-muted); }
 .evidence-ranks { display:grid; gap:6px; padding-block:12px; }
 .evidence-rank-plot { min-width:0; }

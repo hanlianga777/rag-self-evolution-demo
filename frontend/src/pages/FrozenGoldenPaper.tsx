@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage, getJson, postJson } from "../api";
 import { answerMarkup, citationPlainText } from "../components/answerMarkup";
 import { CaseAnswer } from "../components/CaseAnswer";
@@ -109,18 +109,27 @@ const cellText = (value?: string) => {
 };
 const difficultyLevel = (value?: string) => difficultyLevels.find(level => level.some(entry => entry === value));
 
+const frozenPaperPath = (id: string) => `/api/governance/frozen-paper/${encodeURIComponent(id)}`;
+const recentCandidatesPath = "/api/governance/recent-candidates";
+const loadRecentCandidates = (id: string) => goldenFetch<CandidateList>(id, recentCandidatesPath);
+
+export function loadFrozenPaper(id: string) {
+  const path = frozenPaperPath(id);
+  return goldenFetch<PaperView>(id, path, async () => {
+    const view = await getJson<PaperView>(path);
+    if (view?.paper?.id !== id || !Array.isArray(view.paper.questions)) throw new Error("冻结考卷响应不完整");
+    return view;
+  });
+}
+
 export function useFrozenPaper(id?: string) {
-  const path = id && `/api/governance/frozen-paper/${encodeURIComponent(id)}`;
+  const path = id && frozenPaperPath(id);
   const [result, setResult] = useState<{ id: string; view?: PaperView; error?: string }>();
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!id || !path) return;
     let active = true;
-    void goldenFetch<PaperView>(id, path, async () => {
-      const view = await getJson<PaperView>(path);
-      if (view?.paper?.id !== id || !Array.isArray(view.paper.questions)) throw new Error("冻结考卷响应不完整");
-      return view;
-    }).then(view => {
+    void loadFrozenPaper(id).then(view => {
       if (active) setResult({ id, view });
     }).catch(error => { if (active) setResult({ id, error: errorMessage(error) }); });
     return () => { active = false; };
@@ -242,7 +251,7 @@ function PaperComposition({ rows, group, onGroup, onQuestion }: {
 export function FrozenGoldenPaper({ view, tab }: { view: PaperView; tab: "run" | "import" }) {
   const { paper } = view;
   const pool = tab === "import";
-  const [candidates, setCandidates] = useState<CandidateList>();
+  const [candidates, setCandidates] = useState(() => goldenCached<CandidateList>(paper.id, recentCandidatesPath));
   const [poolError, setPoolError] = useState("");
   const [retry, setRetry] = useState(0);
   const [documents, setDocuments] = useState(new Map<string, string>());
@@ -250,17 +259,23 @@ export function FrozenGoldenPaper({ view, tab }: { view: PaperView; tab: "run" |
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Question>();
   const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { setGroup("all"); setSearch(""); if (scroll.current) scroll.current.scrollTop = 0; }, [tab]);
 
   useEffect(() => {
     let active = true;
     void getJson<DocumentLink[]>("/api/documents").then(items => {
       if (active && Array.isArray(items)) setDocuments(new Map(items.map(item => [item.id, item.name])));
     }).catch(() => {});
-    if (pool) void getJson<CandidateList>("/api/governance/recent-candidates").then(value => {
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void loadRecentCandidates(paper.id).then(value => {
       if (active) setCandidates(value);
     }).catch(reason => { if (active) setPoolError(errorMessage(reason)); });
     return () => { active = false; };
-  }, [pool, retry]);
+  }, [paper.id, retry]);
 
   const rows = pool ? candidates?.rows ?? [] : paper.questions;
   const query = search.trim().toLowerCase();
@@ -327,7 +342,7 @@ export function FrozenGoldenPaper({ view, tab }: { view: PaperView; tab: "run" |
           <input type="search" aria-label="搜索题目" placeholder="搜索题号或题目" value={search} onChange={event => setSearch(event.target.value)} />
         </label>}
       </header>
-      {poolError ? <p role="alert">{poolError} <button className="text-button" onClick={() => { setPoolError(""); setRetry(value => value + 1); }}>重试</button></p>
+      {pool && poolError && !candidates ? <p role="alert">{poolError} <button className="text-button" onClick={() => { setPoolError(""); setRetry(value => value + 1); }}>重试</button></p>
         : pool && !candidates ? <LoadingSkeleton label="正在读取候选题" />
         : filtered.length ? <div ref={scroll} className="table-scroll golden-paper-scroll" tabIndex={0} role="region" aria-label="题目表格滚动区域">
           <DataTable className="golden-paper-table" aria-label={pool ? "候选池题目" : "当前测试集题目"}>
