@@ -1,16 +1,37 @@
 .overview-page .ui-ov { display:grid; gap:14px; }
 .overview-page .ui-ov-hero { padding:20px 26px; border-radius:var(--ui-r-card); }
+.overview-page .ui-ov-main {
+  container-type:inline-size;
+  --score-growth:clamp(0px, calc(19cqi - 3px - var(--ui-ov-kpi)), calc(var(--ui-ov-kpi) * .4));
+}
 .overview-page .ui-ov-label { font-size:var(--ui-fs-meta); }
+/* Reclaim the enlarged score's line height from the adjacent spacing. */
+.overview-page .ui-ov-big {
+  font-size:calc(var(--ui-ov-kpi) + var(--score-growth));
+  margin-bottom:calc(14px - var(--score-growth) * .6);
+}
 .overview-page .ui-ov-big :is(.from,.to,.unit,.arrow) { font-size:inherit; }
 .overview-page .ui-ov-big .from { font-weight:700; }
 .overview-page .ui-ov-facts { gap:12px 20px; }
 .overview-page .ui-ov-fact { align-items:center; padding:0; color:var(--ui-ink); }
 .overview-page .ui-ov-fact:first-child svg { color:var(--ui-green); }
-.overview-page .ui-ov-status { background:transparent; box-shadow:none; padding:0; margin:16px 0 0; }
+.overview-page .ui-ov-status { background:transparent; box-shadow:none; padding:0; margin:calc(16px - var(--score-growth) * .5) 0 0; }
 .overview-page .ui-ov-action { padding:7px 12px; background:var(--ui-accent); color:#fff; }
-.overview-page .ui-ov-side { border-color:#c9ddf7; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 24px; }
+.overview-page .ui-ov-side { container:overview-metrics / inline-size; border-color:#c9ddf7; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 24px; }
 .overview-page .ui-ov-side > div { padding:0; border:0; }
 .overview-page .ui-ov-side dd { font-size:20px; }
+@container overview-metrics (max-width:320px) {
+  .overview-page .ui-ov-side dd { font-size:18px; line-height:30px; }
+  .overview-page .ui-ov-side .ui-transition { gap:5px; }
+}
+@container overview-metrics (max-width:282px) {
+  .overview-page .ui-ov-side dd { font-size:16px; }
+  .overview-page .ui-ov-side .ui-transition { gap:4px; }
+}
+@container overview-metrics (max-width:250px) {
+  .overview-page .ui-ov-side dd { line-height:22px; }
+  .overview-page .ui-ov-side .ui-transition { max-width:100%; flex-wrap:wrap; row-gap:2px; }
+}
 .ui-ov-percent:has(.to) .from::after { content:"%"; }
 .overview-page .ui-ov-flow { gap:4px; padding:10px 14px; border:1px solid var(--ui-rule); }
 .overview-page .ui-ov-step { padding:4px; gap:8px; align-items:center; }

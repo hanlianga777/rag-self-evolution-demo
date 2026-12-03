@@ -131,15 +131,15 @@ export function AssistantPage({ examples = [], examplesLoading = false, examples
 }
 
 function Thinking({ startedAt }: { startedAt: number }) {
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
   useEffect(() => {
-    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    const update = () => setElapsedMs(Math.max(0, Date.now() - startedAt));
     update();
-    const timer = window.setInterval(update, 1000);
+    const timer = window.setInterval(update, 100);
     return () => window.clearInterval(timer);
   }, [startedAt]);
   return <article className="chat-message assistant thinking-message">
-    <div className="message-label"><span>AI 助手</span><span className="qa-latency ui-num">已等待 {elapsed} 秒</span></div>
+    <div className="message-label"><span>AI 助手</span><span className="qa-latency ui-num">已等待 {secondsText(elapsedMs)}</span></div>
     <p role="status">思考中<span className="thinking-dots">…</span></p>
   </article>;
 }

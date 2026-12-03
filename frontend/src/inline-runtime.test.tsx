@@ -28,9 +28,9 @@ it("sends an example card directly, shows inline waiting and renders the answer"
     expect(document.querySelector<HTMLInputElement>(".chat-composer input")!.value).toBe("");
     expect(send().getAttribute("aria-label")).toBe("停止");
     expect(document.querySelector(".thinking-message")?.textContent).toContain("思考中…");
-    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 0 秒");
+    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 0.0 秒");
     await act(async () => { await vi.advanceTimersByTimeAsync(2200); });
-    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 2 秒");
+    expect(document.querySelector(".thinking-message")?.textContent).toContain("已等待 2.2 秒");
     expect(document.querySelector(".ui-run")).toBeNull();
     await act(async () => respond(new Response('data: '+JSON.stringify({type:'done',result:{ baseline: { answer: "完整回答内容", sources: [], evidence: [] }, model: "DeepSeek", mode: "live" }})+'\n\n', { status: 200 })));
     expect(document.querySelector(".thinking-message")).toBeNull();
